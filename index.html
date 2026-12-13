@@ -148,8 +148,11 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .posts b{display:block}
 .posts span{display:block;color:var(--muted);font-size:var(--t-s);line-height:1.7}
 
-footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--line);color:var(--faint);font-size:var(--t-xs);line-height:1.8}
-footer p{margin:0}
+footer{margin-top:72px;color:var(--faint);font-size:var(--t-xs);line-height:1.8}
+footer p{margin:6px 0 0}
+/* 页尾小跑者：画布的地平线就是页脚的分隔线 */
+#runner{display:block;width:100%;height:120px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#runner:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
 
 @media (max-width:760px){
   .hero{grid-template-columns:minmax(0,1fr);gap:32px}
@@ -238,6 +241,7 @@ footer p{margin:0}
   </section>
 
   <footer>
+    <canvas id="runner" tabindex="0" role="img" aria-label="地平线上睡着一个点阵小家伙。点两下叫醒它玩跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
     <p>© 2026 林野。名字、邮箱、履迹和嘉许是示例，待替换成真实信息；配图版权归原画师，署名见图片左下角。</p>
   </footer>
 </div>
@@ -546,6 +550,134 @@ themeBtn.addEventListener('focus',()=>{hovT=1;kick()});themeBtn.addEventListener
 new MutationObserver(kick).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',kick);
 document.addEventListener('visibilitychange',kick);mqReduce.addEventListener('change',kick);
 dark=isDarkNow();if(dark)MOON.forEach((c,i)=>{cur[i][0]=c[0];cur[i][1]=c[1]});kick();
+}
+
+/* ---------- 页尾的小跑者 ----------
+   平时这里只是一条点阵地平线（代替页脚的分隔线），上面趴着一个和背景同色、同样淡的小点阵在睡觉，看起来就是背景的一部分。
+   戳它一下它惊醒、颜色变深；再戳一下（或按空格）就开跑：空格 / ↑ / 点击跳（按得短跳得低），↓ 趴下躲飞虫。
+   撞上以后几秒没人理，它会淡回背景里接着睡。手感照横版跳跃小游戏做，角色和障碍是自己画的。 */
+{
+const cv=$('#runner'),g=cv.getContext('2d'),TAU=Math.PI*2,P=3,DR=P*.38,X0=20,JV=700,G=2700;
+const bm=rows=>{const o=[];rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')o.push([x,y])}));return{pts:o,w:rows[0].length,h:rows.length}};
+const BODY=['...#####...','.#########.','###########','##.#####.##','##.#####.##','###########','####...####','.#########.','...#####...'];
+const SPR={ // 站立的都是 11 行高、底边对齐；眼睛和嘴是“挖空”的点
+  runA:bm([...BODY,'...#...#...','..#.....#..']),runB:bm([...BODY,'....#.#....','....#.#....']),
+  jump:bm([...BODY,'..#.....#..','...........']),
+  dead:bm(['...#####...','.#########.','#.#.###.#.#','##.#####.##','#.#.###.#.#','###########','####...####','.#########.','...#####...','...#...#...','..#.....#..']),
+  sleep:bm(['...........','...........','...#####...','.#########.','###########','#..#####..#','###########','#####.#####','.#########.','..#######..','...........']),
+  peek:bm(['...........','...........','...#####...','.#########.','###########','#..#####.##','########.##','#####.#####','.#########.','..#######..','...........']),
+  duckA:bm(['..#########..','.###########.','###.#####.###','#############','####.....####','.###########.','..#.....#....']),
+  duckB:bm(['..#########..','.###########.','###.#####.###','#############','####.....####','.###########.','....#.....#..'])};
+// 障碍：代码里的符号，按底边对齐拼成一组
+const GLYPH={'{':['..##','.#..','.#..','.#..','#...','.#..','.#..','.#..','..##'],'}':['##..','..#.','..#.','..#.','...#','..#.','..#.','..#.','##..'],
+  ';':['.##','.##','...','...','.##','.##','..#','.#.'],'#':['.#.#.','.#.#.','#####','.#.#.','#####','.#.#.','.#.#.'],'/':['....#','...#.','...#.','..#..','..#..','.#...','.#...','#....']};
+const GROUPS=['}','{','#','/','{}','{;}','##','};'];
+const group=s=>{const gs=[...s].map(c=>bm(GLYPH[c])),h=Math.max(...gs.map(q=>q.h)),pts=[];let x=0;
+  for(const q of gs){for(const[a,b]of q.pts)pts.push([x+a,b+h-q.h]);x+=q.w+1}return{pts,w:x-1,h}};
+const BUG=[bm(['#.....#','##...##','.#####.','..###..','.#.#.#.']),bm(['.......','.......','#######','..###..','.#.#.#.'])];
+const BANG=bm(['#','#','#','.','#']),ZZ=bm(['####','..#.','.#..','####']);
+const fine=matchMedia('(pointer:fine)');
+
+let W=0,H=0,GY=0,dpr=1;
+const size=()=>{dpr=Math.min(devicePixelRatio||1,2);const b=cv.getBoundingClientRect();W=Math.round(b.width);H=Math.round(b.height);
+  cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);GY=H-14;
+  pebbles=Array.from({length:Math.round(W/40)},()=>({x:Math.random()*W,r:1+Math.floor(Math.random()*2)}))};
+// 颜色：背景点的颜色（--wave）和标志的颜色（--mark），主题一换就重读
+const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
+const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};let C={};
+const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint')};C.idle=(root.dataset.theme?root.dataset.theme==='dark':mqDark.matches)?.42:.3};
+
+let pebbles=[],clouds=[],obs=[],state='sleep',since=0,lastIn=0,k=0,hov=0,hovT=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9,fade=1,nextGap=0,best=0;
+try{best=+localStorage.getItem('runner-best')||0}catch(e){/* 存储不可用就不记最高分 */}
+
+const start=now=>{state='run';since=now;speed=360;dist=0;score=0;lvl=0;obs=[];nextGap=W*.5;hgt=0;vh=0;fade=1;
+  clouds=Array.from({length:3},(_,i)=>({x:W*(.3+i*.3),y:16+Math.random()*24}))};
+function press(){const now=performance.now();lastIn=now;held=true;
+  if(state==='sleep'||state==='settle'){state='awake';since=now;vh=300;k=Math.max(k,.15)} // 惊醒：小蹦一下
+  else if(state==='awake')start(now);
+  else if(state==='run'){if(hgt===0&&!duck)vh=JV}
+  else if(state==='dead'&&now-since>450)start(now);
+  kick()}
+const release=()=>{held=false};
+
+function update(dt,now){
+  if(state==='run'){speed=Math.min(800,speed+7*dt);dist+=speed*dt;score=Math.floor(dist/36);
+    if(Math.floor(score/100)>lvl){lvl=Math.floor(score/100);flashT=now} // 每满 100 分，分数闪几下
+    for(const o of obs)o.x-=speed*dt*(o.bug?1.08:1);obs=obs.filter(o=>o.x+o.w*P>-10);
+    for(const c of clouds){c.x-=speed*.15*dt;if(c.x<-40){c.x=W+20+Math.random()*80;c.y=16+Math.random()*24}}
+    const lastX=obs.length?obs[obs.length-1].x:-1e9;
+    if(lastX<W-nextGap){
+      if(score>220&&Math.random()<.3){const lifts=fine.matches?[0,26,46]:[0,46],lift=lifts[Math.floor(Math.random()*lifts.length)];obs.push({x:W+8,bug:true,w:7,h:5,lift})}
+      else obs.push({x:W+8,...group(GROUPS[Math.floor(Math.random()*(score<120?4:GROUPS.length))]),lift:0});
+      nextGap=speed*(.6+Math.random()*.75)+70}
+    // 碰撞：各自的包围盒，四周各留 3px 余量，免得擦边就死
+    const cw=(duck?13:11)*P,ch=(duck?7:11)*P,cb=hgt;
+    for(const o of obs){const ow=o.w*P,oh=o.h*P,ob=o.lift;
+      if(X0+3<o.x+ow-3&&X0+cw-3>o.x+3&&cb+3<ob+oh-3&&cb+ch-3>ob+3){state='dead';since=now;lastIn=now;
+        if(score>best){best=score;try{localStorage.setItem('runner-best',best)}catch(e){/* 同上 */}}break}}}
+  if(state==='run'||state==='awake'){ // 跳跃：按得短就早点落下来；空中按 ↓ 加速下落
+    vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>300&&state==='run')vh=300;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0}
+  if(state==='awake'&&now-lastIn>7000){state='sleep';since=now}
+  if(state==='dead'&&now-lastIn>6000){state='settle';since=now}
+  if(state==='settle'){fade=Math.max(0,1-(now-since)/1100);if(fade===0){state='sleep';since=now;obs=[]}}
+  const kT=state==='awake'||state==='run'||state==='dead'?1:0;k+=(kT-k)*Math.min(1,dt*(kT?6:2.4));
+  hov+=(hovT-hov)*Math.min(1,dt*8)}
+
+// 同一条路径画两遍：一遍是背景点的颜色（醒着的程度 k 越低越明显），一遍是标志的颜色；于是睡着时它和背景几乎分不出来
+const ink=(path,aMark,aIdle=C.idle)=>{g.beginPath();path();g.fillStyle=C.wave;g.globalAlpha=(1-k)*aIdle;g.fill();g.fillStyle=C.mark;g.globalAlpha=k*aMark;g.fill();g.globalAlpha=1};
+const dot=(x,y,r=DR)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)};
+const spr=(s,x,bottom,r)=>{for(const[c,q]of s.pts)dot(x+(c+.5)*P,bottom-(s.h-q-.5)*P,r)};
+
+function draw(now){
+  g.clearRect(0,0,W,H);const t=now/1000,run=state==='run',off=dist%(2*P),base=GY-P;
+  // 地平线：一排点；跑起来时往后流
+  ink(()=>{for(let x=P-off;x<W;x+=2*P)dot(x,GY,DR*.8);for(const p of pebbles){const x=((p.x-dist)%W+W)%W;dot(x,GY+p.r*P*1.1,DR*.6)}},.32,C.idle*.9);
+  if(k>.01&&clouds.length){g.fillStyle=C.wave;g.globalAlpha=k*.55*fade;g.beginPath();for(const c of clouds)for(let i=0;i<7;i++)dot(c.x+i*P*1.6,c.y-Math.sin(i/6*Math.PI)*P*1.4,DR*.7);g.fill();g.globalAlpha=1}
+  // 障碍
+  if(obs.length)ink(()=>{for(const o of obs){const s=o.bug?BUG[Math.floor(t*6)%2]:o;spr(s,o.x,base-o.lift)}},fade,0);
+  // 角色
+  let s;const sleeping=state==='sleep'||state==='settle'&&fade<.5;
+  if(sleeping)s=hov>.5?SPR.peek:SPR.sleep;
+  else if(state==='dead'||state==='settle')s=SPR.dead;
+  else if(run&&duck&&hgt===0)s=Math.floor(dist/22)%2?SPR.duckA:SPR.duckB;
+  else if(hgt>0)s=SPR.jump;
+  else if(run)s=Math.floor(dist/22)%2?SPR.runA:SPR.runB;
+  else s=SPR.runA;
+  const breathe=sleeping&&!mqReduce.matches?Math.round((.5+.5*Math.sin(t*1.6))*.6)*.6:0;
+  ink(()=>spr(s,X0,base-hgt+breathe),1,C.idle*(1+hov*.6));
+  // 睡觉时头上飘 z；刚醒时头上一个感叹号
+  if(sleeping&&!mqReduce.matches){g.fillStyle=C.wave;for(let j=0;j<3;j++){const ph=(t*.3+j/3)%1;g.globalAlpha=C.idle*(1-k)*Math.sin(ph*Math.PI);g.beginPath();
+    spr(ZZ,X0+11*P+ph*14,base-7*P-ph*20,DR*(.45+.35*ph));g.fill()}g.globalAlpha=1}
+  if(state==='awake'){const a=Math.max(0,1-(now-since)/1400);if(a>0)ink(()=>spr(BANG,X0+5*P,base-hgt-12*P),a,0)}
+  // 文字：只在醒着的时候出现
+  g.font='12px ui-monospace,"SF Mono",Consolas,monospace';g.textBaseline='middle';const ty=14;
+  const pad=n=>String(n).padStart(5,'0'),say=(txt,x,align,a)=>{g.textAlign=align;g.fillStyle=C.faint;g.globalAlpha=a;g.fillText(txt,x,ty);g.globalAlpha=1};
+  if(sleeping&&hov>.02)say('戳戳它',X0+12*P+18,'left',hov*.8);
+  if(state==='awake')say('再戳一下，或按空格开跑',W,'right',k);
+  if(run||state==='dead'||state==='settle'){const blink=now-flashT<900&&Math.floor((now-flashT)/150)%2;
+    say(`${best?'最高 '+pad(best)+'   ':''}${blink?'     ':pad(score)}`,W,'right',k);
+    if(state==='dead')say('撞上了。空格或点一下重来',W/2,'center',k)}}
+
+let raf=0,lastT=0,visible=false;
+const frame=now=>{raf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;update(dt,now);draw(now);
+  const busy=state!=='sleep'||hov>.01&&hov<.99||!mqReduce.matches; // 睡着且开了“减少动态效果”时画完一帧就停
+  if(visible&&busy&&!document.hidden)raf=requestAnimationFrame(frame)};
+const kick=()=>{if(!raf&&visible){lastT=performance.now();raf=requestAnimationFrame(frame)}};
+new IntersectionObserver(es=>{visible=es[0].isIntersecting;kick()}).observe(cv);
+document.addEventListener('visibilitychange',kick);
+
+cv.addEventListener('pointerdown',e=>{if(e.button)return;press()});
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+cv.addEventListener('pointerenter',()=>{hovT=1;kick()});cv.addEventListener('pointerleave',()=>{hovT=0;kick()});
+// 键盘：只有它醒着、在屏幕里（或被 Tab 选中）时才接管空格和方向键，平时空格照常翻页
+addEventListener('keydown',e=>{const mine=document.activeElement===cv||visible&&state!=='sleep'&&state!=='settle';if(!mine||e.target.closest&&e.target.closest('input,textarea'))return;
+  if(e.code==='Space'||e.code==='ArrowUp'||(e.code==='Enter'&&document.activeElement===cv)){e.preventDefault();if(!e.repeat)press()}
+  else if(e.code==='ArrowDown'&&state==='run'){e.preventDefault();duck=true}});
+addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter')release();if(e.code==='ArrowDown')duck=false});
+addEventListener('blur',()=>{held=false;duck=false});
+new MutationObserver(()=>{readC();kick()}).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',()=>{readC();kick()});
+addEventListener('resize',()=>{size();kick()});
+readC();size();since=lastIn=performance.now();
 }
 }
 </script>

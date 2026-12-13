@@ -31,8 +31,8 @@
   /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
   --edge:light-dark(rgba(23,46,70,.1),rgba(0,0,0,.5));--lift:light-dark(rgba(21,36,55,.09),rgba(0,0,0,.4));
   --glass-shadow:0 0 0 1px var(--edge),0 4px 16px var(--lift);
-  --sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));
-  --rim-low:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.05));--glint:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08));
+  --sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.12));
+  --rim-low:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.05));--glint:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.07));
   --pill:light-dark(#ffffff,rgba(255,255,255,.12));
   --wave:light-dark(#4f6f92,#7f9dc0);
   --t-xs:13px;--t-s:14px;--t-r:15px;--t-m:16px;--t-l:20px;--t-xl:30px;--t-xxl:40px;
@@ -66,16 +66,21 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #theme{color:var(--mark)} /* 和左上角标志同一种墨色 */
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
 /* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
-.mono,#theme{border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s,color .25s}
-.mono{width:60px;height:48px;border-radius:16px}#theme{width:44px;height:44px;border-radius:50%}
-/* 液态玻璃：滚动后标志、导航、主题按钮各自变成一块玻璃（没有整条白色遮罩），正文从底下滑过时被模糊、提亮。
-   质感来自四层：半透明底 + 从上往下变淡的一层光泽；背景模糊并提高饱和度；上沿一道亮边、下沿一道弱反光；外面一圈极细描边和柔和投影。
+.mono,#theme{border:0;transition:color .25s}
+.mono{width:60px;height:44px;border-radius:22px}#theme{width:44px;height:44px;border-radius:50%}
+/* 液态玻璃：滚动后标志、导航、主题按钮各自垫上一块玻璃，正文从底下滑过时被模糊、提亮。
+   玻璃画在 ::before 这层底板上，这样它能整体淡入、从略小放大到原尺寸（背景渐变本身没法做过渡，直接切换会“啪”地出现）。
+   边缘刻意做软：没有实线描边，只靠一道很淡的上沿亮光、一圈半透明的白和两层很散的投影来勾出轮廓。
    鼠标在玻璃上移动时，一团高光跟着走（--gx/--gy 由脚本更新）。 */
-.lifted :is(.nav,.mono,#theme){
-  background:radial-gradient(120px circle at var(--gx,50%) var(--gy,0%),var(--glint),transparent 60%),linear-gradient(var(--sheen),transparent 70%),var(--glass);
-  border-color:var(--glass-edge);
-  box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 1px var(--rim-low),0 0 0 .5px var(--edge),0 1px 2px var(--lift),0 8px 24px var(--lift);
-  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(1.04);backdrop-filter:blur(14px) saturate(1.8) brightness(1.04)}
+.nav,.mono,#theme{position:relative;isolation:isolate}
+:is(.nav,.mono,#theme)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(90px circle at var(--gx,50%) var(--gy,-20%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 75%),var(--glass);
+  box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim-low),0 1px 3px var(--lift),0 10px 32px var(--lift);
+  -webkit-backdrop-filter:blur(16px) saturate(1.7) brightness(1.03);backdrop-filter:blur(16px) saturate(1.7) brightness(1.03);
+  opacity:0;scale:.94;transition:opacity .45s ease,scale .55s cubic-bezier(.2,.9,.25,1.15)}
+.lifted :is(.nav,.mono,#theme)::before{opacity:1;scale:1}
+.lifted .nav{background:none;border-color:transparent;box-shadow:none}
+@media (prefers-reduced-motion:reduce){:is(.nav,.mono,#theme)::before{transition:opacity .2s;scale:1}}
 
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}

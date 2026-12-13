@@ -672,14 +672,16 @@ const CACTI=[pile(CAC_S),pile(CAC_M,CAC_S),pile(CAC_T),pile(CAC_S,CAC_M),pile(CA
 const BIRD=[bm(['.......#....','.......##...','..#....###..','.##....####.','############','.....#######','......####..','............','............','............']),
   bm(['............','............','..#.........','.##.........','############','.....#######','......####..','......###...','......##....','......#.....'])];
 // 云：只画轮廓的点，底边平直；两种大小
-// 云：几团大小不一的圆并在一起、底边削平，取轮廓上的点；里面淡淡填一层，有体积
-function makeCloud(){const bumps=[],n=3+Math.floor(Math.random()*2);let x=0;
-  for(let i=0;i<n;i++){const mid=i>0&&i<n-1,r=(mid?4.6:3.2)+Math.random()*(mid?1.8:1);if(i)x+=r*.95;bumps.push([x,-r*.4,r]);x+=r*.75}
-  const x0=bumps[0][0],x1=bumps[n-1][0],base=0,top=-12,
-    ins=(i,j)=>j<=base&&(bumps.some(([bx,by,r])=>(i-bx)**2+(j-by)**2<=r*r)||j>=base-2&&i>=x0&&i<=x1),edge=[],fill=[];
-  const L=Math.floor(x0-bumps[0][2])-1,R=Math.ceil(x1+bumps[n-1][2])+1;
-  for(let j=top;j<=base;j++)for(let i=L;i<=R;i++){if(!ins(i,j))continue;(ins(i-1,j)&&ins(i+1,j)&&ins(i,j-1)&&ins(i,j+1)?fill:edge).push([i-L,j])}
-  return{edge,fill,w:R-L}}
+// 云：半调网点（和背景海浪、格言同一种语言——点的大小表示浓淡）。
+// 先用 3–4 团横向拉长的高斯“雾团”叠出一片浓度场，底部比顶部收得快（积云底平、顶蓬松），再按 4px 网格取点：越浓的地方点越大，太淡的不画。
+// far=true 是远处那一层：网格更密、点更小，配合更慢的移动和更淡的颜色，做出空气透视的远近感。
+function makeCloud(far){const k=far?.95:1.35,G=4*k,n=3+Math.floor(Math.random()*2),blobs=[];let x=0;
+  for(let i=0;i<n;i++){const mid=i>0&&i<n-1,sx=(mid?15:10)*k*(.8+Math.random()*.45),sy=(mid?10:6.5)*k*(.8+Math.random()*.4);x+=i?sx*1.25:sx*1.6;blobs.push([x,-sy*(mid?.75:.35),sx,sy])}
+  const w=x+blobs[n-1][2]*1.8,top=-34*k,bot=6*k,field=[];let dmax=0;
+  for(let y=top;y<=bot;y+=G)for(let xx=0;xx<=w;xx+=G){let d=0;for(const[bx,by,sx,sy]of blobs)d+=Math.exp(-((xx-bx)**2/(2*sx*sx)+(y-by)**2/(2*sy*sy)));
+    d/=1+Math.exp((y-1.5*k)/(1.4*k)); /* 底部快速收掉，底边是平的 */field.push([xx,y,d]);dmax=Math.max(dmax,d)}
+  const R=G*.46,dots=[];for(const[xx,y,d]of field){const v=(d/dmax-.22)/.78;if(v>.04)dots.push([xx,y,R*Math.pow(v,.75)])} /* 越浓点越大，边缘的点渐渐变小直到消失 */
+  return{dots,w}}
 const DIGIT={0:['###','#.#','#.#','#.#','###'],1:['.#.','##.','.#.','.#.','###'],2:['###','..#','###','#..','###'],3:['###','..#','.##','..#','###'],4:['#.#','#.#','###','..#','..#'],
   5:['###','#..','###','..#','###'],6:['###','#..','###','#.#','###'],7:['###','..#','.#.','.#.','.#.'],8:['###','#.#','###','#.#','###'],9:['###','#.#','###','..#','###']};
 for(const k in DIGIT)DIGIT[k]=bm(DIGIT[k]);
@@ -713,7 +715,7 @@ function begin(now){state='intro';since=now;lastIn=now;hopped=false;
   for(const p of words){p.sx=p.x;p.sy=p.y;p.vx=-(90+Math.random()*260)*(.6+p.hx/W*.8);p.vy=(Math.random()-.62)*110}} // 往左吹散：越靠右飘得越远
 function run(now){state='run';since=now;dist=0;score=0;lvl=0;obs=[];dust=[];nextGap=W*.35;fade=1;
   bestAtStart=best;
-  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:36+Math.random()*42,z:.06+Math.random()*.06,c:makeCloud()}));
+  clouds=[0,1,2,3].map(i=>{const far=i<2;return{far,x:W*(far?.15+i*.5:.35+(i-2)*.45)+Math.random()*80,y:far?44+Math.random()*12:74+Math.random()*14,z:far?.035:.08+Math.random()*.03,c:makeCloud(far)}});
   // 星星：分数越高天上越多（ad astra），越往上越密；跑起来只缓缓移动
   stars=Array.from({length:Math.round(W/34)},()=>({x:Math.random()*W,y:10+(Math.random()**1.5)*(GY-90),r:.75+Math.random()*.5,ph:Math.random()*TAU,on:Math.random()}))}
 function gather(now){state='gather';since=now;
@@ -754,7 +756,7 @@ function update(dt,now){
       else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?3:CACTI.length))],lift:0});
       nextGap=speed*AIR*1.1+90+Math.random()*speed*.75} // 保证两组障碍之间至少能完整跳一次
     if(collide(sprite(now),now)){state='dead';since=lastIn=now;if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}}}
-  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-c.c.w*P-10){c.x=W+30+Math.random()*120;c.y=36+Math.random()*42;c.c=makeCloud()}}
+  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-c.c.w-10){c.x=W+40+Math.random()*W*.5;c.y=c.far?44+Math.random()*12:74+Math.random()*14;c.c=makeCloud(c.far)}}
   for(const st of stars)if(state==='run'){st.x-=speed*.015*dt;if(st.x<-4)st.x+=W+8}
   if(state==='run'||state==='intro'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0;
     if(wasAir&&hgt===0&&!still()){landT=now;for(let i=0;i<5;i++)dust.push({x:X0+(4+Math.random()*7)*P,y:GY-P,vx:-speed*.25-Math.random()*90,vy:-30-Math.random()*60,t:0})}
@@ -799,9 +801,8 @@ function draw(now){
     g.globalAlpha=a*(.5+.4*tw);g.beginPath();dot(st.x,st.y,1.5*st.r); // 星心
     const arm=(3+2*tw)*st.r;g.globalAlpha=a*(.25+.45*tw);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])dot(st.x+u*arm,st.y+v*arm,.9*st.r); // 十字四角，随明灭伸缩
     g.fill()}g.globalAlpha=1}
-  if(cA>0&&clouds.length){g.fillStyle=C.faint;for(const c of clouds){const sc=c.z/.12; // 远的云（流得慢）小一点、淡一点
-      g.globalAlpha=.14*cA;g.beginPath();for(const[i,j]of c.c.fill)dot(c.x+i*P*sc,c.y+j*P*sc,DR*.55);g.fill();
-      g.globalAlpha=.55*cA*(.6+.4*sc);g.beginPath();for(const[i,j]of c.c.edge)dot(c.x+i*P*sc,c.y+j*P*sc,DR*.7);g.fill()}g.globalAlpha=1}
+  if(cA>0&&clouds.length){g.fillStyle=C.faint;for(const c of clouds){g.globalAlpha=cA*(c.far?.3:.5);g.beginPath();
+      for(const[x,y,r]of c.c.dots){const X=c.x+x,Y=c.y+y;g.moveTo(X+r,Y);g.arc(X,Y,r,0,TAU)}g.fill()}g.globalAlpha=1}
   // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
   g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi*.92;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y,p.r);g.fill()}
   if(lineA>0){g.globalAlpha=lineA;g.fillStyle=C.muted;g.font=`400 13px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in g)g.letterSpacing='6px';

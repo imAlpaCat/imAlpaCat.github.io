@@ -23,7 +23,7 @@
    LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
    SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#18191b,#ececea);--muted:light-dark(#55585f,#a4a7ad);--faint:light-dark(#6b6e75,#8a8d94);
+  --bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#18191b,#ececea);--mark:light-dark(#3a3f47,#cfd4db);--muted:light-dark(#55585f,#a4a7ad);--faint:light-dark(#6b6e75,#8a8d94);
   --accent:light-dark(#1d5c96,#8fbbe6);
   --line:light-dark(rgba(20,22,28,.09),rgba(255,255,255,.09));--ul:light-dark(rgba(29,92,150,.3),rgba(143,187,230,.35));
   --hover:light-dark(rgba(20,22,28,.04),rgba(255,255,255,.05));--surface:light-dark(#f2f3f5,#1a1c20);
@@ -56,7 +56,7 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .top>*{pointer-events:auto}
 /* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动（见脚本），像从点阵里浮起的一朵浪 */
 .mono,.round{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;padding:0;border:0;background:none;cursor:pointer;transition:background-color .25s,color .25s}
-.mono{color:var(--ink);width:44px;height:44px}.mono canvas{display:block;width:44px;height:44px}
+.mono{color:var(--mark);width:44px;height:44px}.mono canvas{display:block;width:44px;height:44px}
 .round{color:var(--muted)}.round:hover{color:var(--ink);background:var(--hover)}
 .round svg{width:18px;height:18px}.round svg[hidden]{display:none}
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
@@ -388,73 +388,84 @@ addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;ripple
 root.addEventListener('mouseleave',()=>{ptr.onT=0});
 
 
-/* ---------- 左上角标志：墨色网点的三叶结 ----------
-   一根首尾相接的三叶结"管子"，由约 880 个墨点组成，像版画里的网点：背光处点大、迎光处点小，所以看上去有体积。
-   三片叶子是具身智能的"感知 → 决策 → 执行"，整条管子首尾相接、表面纹理沿着它不停流动，就是那个一直转下去的闭环。
-   指针越近，它越朝指针倾斜；悬停或键盘聚焦时，点流过去拧成一组 xyz 坐标轴（机器人软件里表示位姿的那个坐标系）；
-   点一下点云炸开再弹回，背景从这里荡出一圈涟漪。 */
+/* ---------- 左上角标志：>_< ----------
+   打开页面时先是一个闪着光标的命令行提示符 >_，1.6 秒后右边"敲"出一个 <，变成颜文字 >_<。
+   之后它对你的操作做出反应：悬停 ^_^，点一下 >ω<（并从这里往背景荡一圈涟漪），滚得太快 @_@，很久没动 -_-（睡着），睡着时一动 o_o（被吵醒）。
+   左眼、嘴、右眼各由同一批点组成，所有字形都对齐在同一张固定间距的点阵格子上；换表情时点按先后顺序流到新字形，带一点弹性。 */
 {
-const mc=$('#mark'),mx=mc.getContext('2d'),SIZE=44;
+const mc=$('#mark'),mx=mc.getContext('2d'),SIZE=44,TAU=Math.PI*2,clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const dpr=Math.min(devicePixelRatio||1,2);mc.width=mc.height=SIZE*dpr;mx.setTransform(dpr,0,0,dpr,0,0);
-const M=110,RING=8,N=M*RING,TUBE=.13;
-// 三叶结中心线，以及沿线的切向、法向、副法向（管子的截面圆就画在法向和副法向张成的平面上）
-const C=t=>[(Math.sin(t)+2*Math.sin(2*t))*.36,(Math.cos(t)-2*Math.cos(2*t))*.36-.07,-Math.sin(3*t)*.36];
-const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nrm=v=>{const l=Math.hypot(...v)||1;return v.map(c=>c/l)},
-      crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
-const frame=t=>{const c=C(t),T=nrm(sub(C(t+.001),C(t-.001))),Nn=nrm(crs(T,[0,0,1])),B=crs(T,Nn);return[c,Nn,B]};
-// 坐标轴形态：每个点按序号分到 x / y / z 一根轴上，沿轴排开，末端收成箭头
-const axisPt=(i)=>{const k=i%3,u=[[1,0,0],[0,-1,0],[0,0,-1]][k],j=Math.floor(i/3),t=(j%M)/M*1.32,ang=j*2.4;
-  const r=t<1.04?.045:.15*(1.32-t)/.28,[p,q]=k===0?[[0,1,0],[0,0,1]]:k===1?[[1,0,0],[0,0,1]]:[[1,0,0],[0,1,0]];
-  return u.map((c,d)=>c*t+(p[d]*Math.cos(ang)+q[d]*Math.sin(ang))*r-.4*[1,-1,-1][d])};
-const AXES=Array.from({length:N},(_,i)=>axisPt(i));
-const off=new Float32Array(N*3),vel=new Float32Array(N*3); // 点击炸开用的偏移和速度
-let flow=0,morph=0,morphT=0,spin=0,tiltX=0,tiltY=0,tx=0,ty=0,ink='#18191b',mraf=0,lastT=performance.now();
-const readMark=()=>{ink=getComputedStyle(mc.parentElement).color}; // .mono 的 color 就是正文墨色，深浅色自动跟随
-const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
-const L=nrm([-.45,-.65,-.6]); // 光从左上前方打过来
-const buf=new Float32Array(N*4),idx=new Uint16Array(N);
-function draw(now){
-  mraf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const still=mqReduce.matches;
-  morph+=(morphT-morph)*Math.min(1,dt*4);const e=ease(Math.min(1,Math.max(0,morph)));
-  if(!still){spin+=dt*.4;flow+=dt*.35}
-  tiltX+=(tx-tiltX)*Math.min(1,dt*6);tiltY+=(ty-tiltY)*Math.min(1,dt*6);
-  for(let i=0;i<N*3;i++){vel[i]+=(-60*off[i]-7*vel[i])*dt;off[i]+=vel[i]*dt} // 炸开的点用阻尼弹簧拉回原位
-  // 三叶结正对着人、轻轻摆动并在纸面内慢慢转；坐标轴绕竖直方向整圈转，好看出是三维的
-  const ay=Math.sin(spin*.8)*.4*(1-e)+spin*1.3*e+tiltY,ax=.15+.35*e+tiltX,rz=spin*.3*(1-e);
-  const cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax),cz=Math.cos(rz),sz=Math.sin(rz),k=SIZE*.29,f=3.6;
-  const rot=([x,y,z])=>{const x0=x*cz-y*sz,y0=x*sz+y*cz,x1=x0*cy+z*sy,z1=-x0*sy+z*cy;return[x1,y0*cx-z1*sx,y0*sx+z1*cx]};
-  for(let i=0,n=0;i<M;i++){
-    const t=i/M*6.2832+flow,[c,Nn,B]=frame(t);
-    for(let j=0;j<RING;j++,n++){
-      const ang=j/RING*6.2832+i*.39,ca=Math.cos(ang),sa=Math.sin(ang);
-      const nv=[Nn[0]*ca+B[0]*sa,Nn[1]*ca+B[1]*sa,Nn[2]*ca+B[2]*sa],a=[c[0]+nv[0]*TUBE,c[1]+nv[1]*TUBE,c[2]+nv[2]*TUBE],b=AXES[n];
-      const [px,py,pz]=rot([a[0]+(b[0]-a[0])*e+off[n*3],a[1]+(b[1]-a[1])*e+off[n*3+1],a[2]+(b[2]-a[2])*e+off[n*3+2]]);
-      const rn=rot(nv),lit=Math.max(0,-(rn[0]*L[0]+rn[1]*L[1]+rn[2]*L[2])),facing=rn[2]<.15; // 朝向观众的那一面才画，像实心管子
-      const p=f/(f+pz);
-      buf[n*4]=SIZE/2+px*k*p;buf[n*4+1]=SIZE/2+py*k*p;buf[n*4+2]=pz;
-      // 网点大小：背光处大、迎光处小；坐标轴形态下统一粗细
-      buf[n*4+3]=(facing||e>.5)?((1-e)*(.62-.5*lit)+e*.42)*p:0;
-      idx[n]=n}
-  }
-  idx.sort((a,b)=>buf[b*4+2]-buf[a*4+2]); // 远的先画
-  mx.clearRect(0,0,SIZE,SIZE);mx.fillStyle=ink;mx.beginPath();
-  for(let m=0;m<N;m++){const n=idx[m],r=buf[n*4+3];if(r<.12)continue;const x=buf[n*4],y=buf[n*4+1];mx.moveTo(x+r,y);mx.arc(x,y,r,0,6.2832)}
-  mx.fill();
-  if(!still&&!document.hidden)mraf=requestAnimationFrame(draw);
-}
-const go=()=>{if(!mraf){lastT=performance.now();mraf=requestAnimationFrame(draw)}};
+const CELL=6,GAP=CELL/48; // 离屏画布上 6px 一格；换算到单位坐标的点距
+let K=0; // 每个部件的点数，取所有字形里最多的；点不够的字形在已有格点上重复（静止时重叠，流动时分开）
+const glyphCache={};
+function glyph(ch,weight){const key=ch+weight;if(glyphCache[key])return glyphCache[key];
+  const N=96,cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true});
+  g.font=`${weight} 72px Geist, "Noto Sans SC", sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(ch,N/2,N/2);
+  const d=g.getImageData(0,0,N,N).data,cells=[];
+  // 格子里被字形盖住四成以上就放一个点
+  for(let y=0;y<N;y+=CELL)for(let x=0;x<N;x+=CELL){let on=0;for(let j=0;j<CELL;j++)for(let i=0;i<CELL;i++)if(d[((y+j)*N+x+i)*4+3]>128)on++;
+    if(on>CELL*CELL*.4)cells.push([x/CELL,y/CELL])}
+  // 以包围盒中心为原点，只平移整数格，点仍落在格子上；按绕中心的角度排序，两个字形配对的点不会乱穿
+  const xs=cells.map(p=>p[0]),ys=cells.map(p=>p[1]),cx=Math.round((Math.min(...xs)+Math.max(...xs))/2),cy=Math.round((Math.min(...ys)+Math.max(...ys))/2);
+  return glyphCache[key]=cells.map(([x,y])=>[(x-cx)*GAP,(y-cy)*GAP]).sort((a,b)=>Math.atan2(a[1],a[0])-Math.atan2(b[1],b[0]))}
+const weightOf=ch=>ch==='ω'?600:700,fit=g=>Array.from({length:K},(_,i)=>g[Math.floor(i*g.length/K)]);
+// 表情：左眼、嘴、右眼；null 表示这个部件收在光标右边、隐藏（开场时右眼还没敲出来）
+const FACES={prompt:['>','_',null],idle:['>','_','<'],happy:['^','_','^'],poke:['>','ω','<'],dizzy:['@','_','@'],sleep:['-','_','-'],wake:['o','_','o']};
+const LAYOUT=[[-6*GAP,-GAP],[0,4*GAP],[6*GAP,-GAP]],HIDE=[2*GAP,4*GAP]; // 位置都是整数格，三个部件落在同一张点阵上
+let parts=[],face='prompt',since=0,bootAt=performance.now(),lastInput=bootAt,pokeT=-1e4,scrollT=-1e4,wakeT=-1e4,hover=false,lookX=0,lookY=0,tx=0,ty=0;
+let markCol='#3a3f47',mouthCol='#1d5c96',mraf=0,lastT=bootAt,ready=false;
+mc.style.color='var(--accent)'; // 画布自己的 color 设成强调色，只为了让浏览器把 light-dark() 解析成具体颜色，嘴用它
+const readMark=()=>{markCol=getComputedStyle(mc.parentElement).color;mouthCol=getComputedStyle(mc).color};
+function wantFace(now){
+  if(now-bootAt<1600)return'prompt';
+  if(now-pokeT<900)return'poke';
+  if(now-scrollT<1100)return'dizzy';
+  if(now-wakeT<900)return'wake';
+  if(hover)return'happy';
+  if(now-lastInput>60000)return'sleep'; // 一分钟没人动就睡着
+  return'idle'}
+const touch=now=>{if(face==='sleep')wakeT=now;lastInput=now;go()};
+const targets=f=>FACES[f].map((ch,k)=>ch?fit(glyph(ch,weightOf(ch))).map(([x,y])=>[LAYOUT[k][0]+x,LAYOUT[k][1]+y]):null);
+function step(now,dt,t){
+  const f=wantFace(now);if(f!==face){face=f;since=now}
+  const T=targets(face),age=(now-since)/1000;
+  lookX+=(tx-lookX)*Math.min(1,dt*4);lookY+=(ty-lookY)*Math.min(1,dt*4);
+  parts.forEach((p,k)=>{const tg=T[k];
+    for(let i=0;i<K;i++){if(tg&&age<(i/K)*.18)continue; // 每个点晚一点点出发，像一股流过去
+      let[x,y]=tg?tg[i]:HIDE;
+      if(face==='dizzy'&&k!==1){const[cx,cy]=LAYOUT[k],a=t*5*(k?1:-1),dx=x-cx,dy=y-cy;x=cx+dx*Math.cos(a)-dy*Math.sin(a);y=cy+dx*Math.sin(a)+dy*Math.cos(a)}
+      const c=p.cur[i],v=p.vel[i];v[0]+=((x-c[0])*90-v[0]*12)*dt;v[1]+=((y-c[1])*90-v[1]*12)*dt;c[0]+=v[0]*dt;c[1]+=v[1]*dt;
+      p.alpha[i]+=((tg?1:0)-p.alpha[i])*Math.min(1,dt*10)}})}
+function render(now,t){const S=SIZE;mx.clearRect(0,0,S,S);
+  let ox=lookX*.06,oy=lookY*.05;if(face==='poke'){const a=(now-since)/1000;ox+=Math.sin(a*48)*.05*Math.max(0,1-a*2.2)}if(face==='sleep')oy+=Math.sin(t*1.6)*.025;
+  const U=v=>S/2+v*S*.33,R=GAP*S*.33*.34;
+  parts.forEach((p,k)=>{let a=1;if(k===1&&(face==='idle'||face==='prompt')&&!mqReduce.matches)a=Math.sin(t*TAU*.9)>-.2?1:.18; // 嘴就是光标，一闪一闪
+    mx.fillStyle=k===1?mouthCol:markCol;
+    for(let i=0;i<K;i++){const al=p.alpha[i]*a;if(al<.02)continue;const[x,y]=p.cur[i];mx.globalAlpha=al;mx.beginPath();mx.arc(U(x+ox),U(y+oy),R*(1+x*lookX*.12),0,TAU);mx.fill()}});
+  if(face==='sleep'){mx.fillStyle=markCol;const z=glyph('z',600);for(let j=0;j<3;j++){const ph=(t*.35+j/3)%1,sc=.12+.12*ph;mx.globalAlpha=Math.sin(ph*Math.PI)*.7;
+    for(const[x,y]of z.filter((_,i)=>i%2===0)){mx.beginPath();mx.arc(U(.72+ph*.25+x*sc+ox),U(-.55-ph*.5+y*sc+oy),R*.6,0,TAU);mx.fill()}}}
+  mx.globalAlpha=1}
+function draw(now){mraf=0;const dt=Math.min(.05,(now-lastT)/1000),t=(now-bootAt)/1000;lastT=now;
+  step(now,mqReduce.matches?1:dt,t);render(now,t);
+  if(!mqReduce.matches&&!document.hidden)mraf=requestAnimationFrame(draw)} // 嘴在闪、睡着时在起伏，所以一直在画；44px 的小画布很便宜
+const go=()=>{if(ready&&!mraf){lastT=performance.now();mraf=requestAnimationFrame(draw)}};
 const mono=mc.parentElement;
-mono.addEventListener('pointerenter',()=>{morphT=1;go()});mono.addEventListener('pointerleave',()=>{morphT=0;go()});
-mono.addEventListener('focus',()=>{morphT=1;go()});mono.addEventListener('blur',()=>{morphT=0;go()});
-// 指针越近，标志越朝它倾斜（只在有鼠标的设备上）
-if(fine.matches)addEventListener('pointermove',e=>{const b=mc.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),
-  near=Math.max(0,1-Math.hypot(dx,dy)/420);ty=Math.max(-1,Math.min(1,dx/160))*.7*near;tx=-Math.max(-1,Math.min(1,dy/160))*.7*near;go()},{passive:true});
-mono.addEventListener('click',()=>{
-  for(let n=0;n<N;n++){const i=Math.floor(n/RING),c=C(i/M*6.2832+flow),l=Math.hypot(...c)||1;for(let d=0;d<3;d++)vel[n*3+d]+=c[d]/l*(4+Math.random()*5)}
-  const b=mc.getBoundingClientRect();ripples.push({x:b.left+b.width/2,y:b.top+b.height/2,age:0});wake();go()});
+mono.addEventListener('pointerenter',()=>{hover=true;touch(performance.now())});mono.addEventListener('pointerleave',()=>{hover=false;go()});
+mono.addEventListener('focus',()=>{hover=true;go()});mono.addEventListener('blur',()=>{hover=false;go()});
+mono.addEventListener('click',()=>{const now=performance.now();pokeT=now;touch(now);
+  const b=mc.getBoundingClientRect();ripples.push({x:b.left+b.width/2,y:b.top+b.height/2,age:0});wake()});
+// 脸轻轻朝鼠标看过去
+addEventListener('pointermove',e=>{const b=mc.getBoundingClientRect();tx=clamp((e.clientX-(b.left+b.width/2))/400,-1,1);ty=clamp((e.clientY-(b.top+b.height/2))/400,-1,1);touch(performance.now())},{passive:true});
+addEventListener('keydown',()=>touch(performance.now()));
+// 一小段时间里滚过的距离超过阈值，就算"转晕了"
+let lastY=scrollY,lastS=performance.now(),acc=0;
+addEventListener('scroll',()=>{const now=performance.now();acc=acc*Math.exp(-(now-lastS)/250)+Math.abs(scrollY-lastY);lastY=scrollY;lastS=now;if(acc>900)scrollT=now;touch(now)},{passive:true});
 new MutationObserver(()=>{readMark();go()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
 mqDark.addEventListener('change',()=>{readMark();go()});document.addEventListener('visibilitychange',go);mqReduce.addEventListener('change',go);
-readMark();go();
+// 等字体加载完再取字形，否则会用回退字体的形状
+document.fonts.ready.then(()=>{for(const f of Object.values(FACES))for(const ch of f)if(ch)K=Math.max(K,glyph(ch,weightOf(ch)).length);
+  parts=[0,1,2].map(()=>({cur:Array.from({length:K},()=>[...HIDE]),vel:Array.from({length:K},()=>[0,0]),alpha:new Float32Array(K)}));
+  bootAt=lastInput=performance.now();readMark();ready=true;go()});
 }
 
 /* ---------- 深浅色：图标显示当前是哪种；手动选过就记住，没选过跟随系统 ---------- */

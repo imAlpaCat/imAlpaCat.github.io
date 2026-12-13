@@ -64,7 +64,10 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
 /* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
 .lifted .nav{background:var(--glass);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
-.fog{position:fixed;inset:0 0 auto;height:96px;z-index:79;pointer-events:none;background:linear-gradient(var(--bg) 25%,transparent);opacity:0;transition:opacity .4s}
+.fog{position:fixed;inset:0 0 auto;height:112px;z-index:79;pointer-events:none;opacity:0;transition:opacity .4s;
+  background:linear-gradient(var(--bg) 54%,color-mix(in srgb,var(--bg) 70%,transparent) 72%,transparent);
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+/* 实心部分一直盖到顶栏下沿（约 60px），所以标志和太阳底下永远是干净的底色；再往下 50px 一边变透明一边变模糊，正文是“沉”进去的，不是被一条线切掉 */
 .lifted .fog{opacity:1}
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
@@ -154,7 +157,7 @@ footer p{margin:6px 0 0}
 .totop{position:fixed;right:20px;bottom:20px;z-index:20;padding:6px;border:0;background:none;cursor:pointer;border-radius:8px;
   opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .4s,transform .4s}
 .totop.on{opacity:1;transform:none;pointer-events:auto}
-.totop canvas{display:block;width:28px;height:40px}
+.totop canvas{display:block;width:32px;height:36px}
 .totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
 #runner{display:block;width:100%;height:220px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -589,8 +592,14 @@ const CACTI=[pile(CAC_S),pile(CAC_M,CAC_S),pile(CAC_T),pile(CAC_S,CAC_M),pile(CA
 const BIRD=[bm(['.......#....','.......##...','..#....###..','.##....####.','############','.....#######','......####..','............','............','............']),
   bm(['............','............','..#.........','.##.........','############','.....#######','......####..','......###...','......##....','......#.....'])];
 // 云：只画轮廓的点，底边平直；两种大小
-const CLOUD=[bm(['......####......','....##....##....','..##........###.','.#.............#','#..............#','.##############.']),
-  bm(['...####...','.##....##.','#.......#.','.########.'])];
+// 云：几团大小不一的圆并在一起、底边削平，取轮廓上的点；里面淡淡填一层，有体积
+function makeCloud(){const bumps=[],n=3+Math.floor(Math.random()*2);let x=0;
+  for(let i=0;i<n;i++){const mid=i>0&&i<n-1,r=(mid?4.6:3.2)+Math.random()*(mid?1.8:1);if(i)x+=r*.95;bumps.push([x,-r*.4,r]);x+=r*.75}
+  const x0=bumps[0][0],x1=bumps[n-1][0],base=0,top=-12,
+    ins=(i,j)=>j<=base&&(bumps.some(([bx,by,r])=>(i-bx)**2+(j-by)**2<=r*r)||j>=base-2&&i>=x0&&i<=x1),edge=[],fill=[];
+  const L=Math.floor(x0-bumps[0][2])-1,R=Math.ceil(x1+bumps[n-1][2])+1;
+  for(let j=top;j<=base;j++)for(let i=L;i<=R;i++){if(!ins(i,j))continue;(ins(i-1,j)&&ins(i+1,j)&&ins(i,j-1)&&ins(i,j+1)?fill:edge).push([i-L,j])}
+  return{edge,fill,w:R-L}}
 const DIGIT={0:['###','#.#','#.#','#.#','###'],1:['.#.','##.','.#.','.#.','###'],2:['###','..#','###','#..','###'],3:['###','..#','.##','..#','###'],4:['#.#','#.#','###','..#','..#'],
   5:['###','#..','###','..#','###'],6:['###','#..','###','#.#','###'],7:['###','..#','.#.','.#.','.#.'],8:['###','#.#','###','#.#','###'],9:['###','#.#','###','..#','###']};
 for(const k in DIGIT)DIGIT[k]=bm(DIGIT[k]);
@@ -613,7 +622,7 @@ function size(){const k=dpr(),b=cv.getBoundingClientRect();W=Math.round(b.width)
   cv.width=W*k;cv.height=H*k;g.setTransform(k,0,0,k,0,0);GY=H-14;words=sampleWords();if(state!=='text')for(const p of words)p.a=0}
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};let C={};
-const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted'),accent:css('accent')}};
+const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted'),accent:css('accent'),bg:css('bg')}};
 
 let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0;
 let hopped=false,bestAtStart=0,stars=[],obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
@@ -623,9 +632,9 @@ function begin(now){state='intro';since=now;lastIn=now;hopped=false;
   for(const p of words){p.sx=p.x;p.sy=p.y;p.vx=-(90+Math.random()*260)*(.6+p.hx/W*.8);p.vy=(Math.random()-.62)*110}} // 往左吹散：越靠右飘得越远
 function run(now){state='run';since=now;dist=0;score=0;lvl=0;obs=[];dust=[];nextGap=W*.35;fade=1;
   bestAtStart=best;
-  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.08+Math.random()*.06,s:CLOUD[i%2]}));
+  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.06+Math.random()*.06,c:makeCloud()}));
   // 星星：分数越高天上越多（ad astra），越往上越密；跑起来只缓缓移动
-  stars=Array.from({length:Math.round(W/16)},()=>({x:Math.random()*W,y:6+(Math.random()**1.6)*(GY-80),r:.6+Math.random()*.6,ph:Math.random()*TAU,on:Math.random()}))}
+  stars=Array.from({length:Math.round(W/34)},()=>({x:Math.random()*W,y:10+(Math.random()**1.5)*(GY-90),r:.75+Math.random()*.5,ph:Math.random()*TAU,on:Math.random()}))}
 function gather(now){state='gather';since=now;
   for(const p of words){p.sx=p.hx-(80+Math.random()*240);p.sy=p.hy+(Math.random()-.5)*70;p.a=0}}
 function press(){const now=performance.now();lastIn=now;held=true;
@@ -664,7 +673,7 @@ function update(dt,now){
       else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?3:CACTI.length))],lift:0});
       nextGap=speed*AIR*1.1+90+Math.random()*speed*.75} // 保证两组障碍之间至少能完整跳一次
     if(collide(sprite(now),now)){state='dead';since=lastIn=now;if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}}}
-  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-60){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22)}}
+  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-c.c.w*P-10){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22);c.c=makeCloud()}}
   for(const st of stars)if(state==='run'){st.x-=speed*.015*dt;if(st.x<-4)st.x+=W+8}
   if(state==='run'||state==='intro'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0;
     if(wasAir&&hgt===0&&!still()){landT=now;for(let i=0;i<5;i++)dust.push({x:X0+(4+Math.random()*7)*P,y:GY-P,vx:-speed*.25-Math.random()*90,vy:-30-Math.random()*60,t:0})}
@@ -692,16 +701,23 @@ function draw(now){
   g.setTransform(dpr(),0,0,dpr(),0,0);g.clearRect(0,0,W,H);
   const t=now/1000,base=GY-P,el=(now-since)/1000,playing=state==='run'||state==='dead'||state==='intro';
   if(state==='dead'&&el<.28&&!still())g.translate(Math.sin(el*70)*3*(1-el/.28),0); // 撞上时轻轻一震
+  const cA=state==='gather'?fade:playing?Math.min(1,(now-since)/600+(state==='intro'?0:1)):0;
+  if(cA>0){const gr=g.createLinearGradient(0,0,W,0),bg=C.bg;gr.addColorStop(0,'transparent');gr.addColorStop(.08,bg);gr.addColorStop(.92,bg);gr.addColorStop(1,'transparent');
+    g.globalAlpha=cA*.9;g.fillStyle=gr;g.fillRect(0,0,W,GY+6);g.globalAlpha=1}
   // 地平线：每 6px 一个点，按世界坐标算，个别点微微隆起，偶尔有一两颗小石子
   g.fillStyle=C.faint;g.globalAlpha=.5;g.beginPath();const step=2*P,i0=Math.floor(dist/step);
   for(let i=i0;;i++){const x=i*step-dist+P;if(x>W+P)break;const h=hash(i);dot(x,GY-(h<6?1.2:0),DR*.72);if(h>90)dot(x+P,GY+P*1.2,DR*.5);else if(h>86)dot(x,GY+P*2.2,DR*.45)}
   g.fill();g.globalAlpha=1;
   // 云：背景点的颜色，跑起来才出现，比地面流得慢（远近层次）
-  const cA=state==='gather'?fade:playing?Math.min(1,(now-since)/600+(state==='intro'?0:1)):0;
   // 星星：300 分开始一颗颗亮起来，800 分时满天；各自明灭
-  const sA=cA*Math.max(0,Math.min(1,(score-300)/500));
-  if(sA>0){g.fillStyle=C.wave;for(const st of stars){if(st.on>sA)continue;g.globalAlpha=Math.min(1,(sA-st.on)*4)*(.45+.4*Math.sin(t*1.3+st.ph));g.beginPath();dot(st.x,st.y,st.r);g.fill()}g.globalAlpha=1}
-  if(cA>0&&clouds.length){g.fillStyle=C.wave;g.globalAlpha=.65*cA;g.beginPath();for(const c of clouds)spr(c.s,c.x,c.y,0,DR*.72);g.fill();g.globalAlpha=1}
+  const sA=cA*Math.max(0,Math.min(1,(score-200)/300));
+  if(sA>0){g.fillStyle=C.mark;for(const st of stars){if(st.on>sA)continue;const tw=.5+.5*Math.sin(t*1.6+st.ph),a=Math.min(1,(sA-st.on)*5);
+    g.globalAlpha=a*(.5+.4*tw);g.beginPath();dot(st.x,st.y,1.5*st.r); // 星心
+    const arm=(3+2*tw)*st.r;g.globalAlpha=a*(.25+.45*tw);for(const[u,v]of[[1,0],[-1,0],[0,1],[0,-1]])dot(st.x+u*arm,st.y+v*arm,.9*st.r); // 十字四角，随明灭伸缩
+    g.fill()}g.globalAlpha=1}
+  if(cA>0&&clouds.length){g.fillStyle=C.faint;for(const c of clouds){const sc=c.z/.12; // 远的云（流得慢）小一点、淡一点
+      g.globalAlpha=.14*cA;g.beginPath();for(const[i,j]of c.c.fill)dot(c.x+i*P*sc,c.y+j*P*sc,DR*.55);g.fill();
+      g.globalAlpha=.55*cA*(.6+.4*sc);g.beginPath();for(const[i,j]of c.c.edge)dot(c.x+i*P*sc,c.y+j*P*sc,DR*.7);g.fill()}g.globalAlpha=1}
   // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
   g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi*.92;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y,p.r);g.fill()}
   if(lineA>0){g.globalAlpha=lineA;g.fillStyle=C.muted;g.font=`400 13px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in g)g.letterSpacing='6px';
@@ -750,20 +766,23 @@ readC();size();document.fonts.ready.then(()=>{size();kick()});
    平时是背景点的颜色，和背景融在一起；读到哪里，箭头就从下往上“染”到哪里（读完整支变成正文色）。
    往下滚过一屏才浮现；悬停时整支变深、点一波波往上流；点一下箭头往上飞走、页面滚回顶部。 */
 {
-const btn=$('#totop'),cv=$('#totop canvas'),Wd=28,Hd=40,P=4,R=1.5,TAU=Math.PI*2,g=cv.getContext('2d');
+const btn=$('#totop'),cv=$('#totop canvas'),Wd=32,Hd=36,P=3.6,R=1.4,TAU=Math.PI*2,g=cv.getContext('2d');
 const k=Math.min(devicePixelRatio||1,2);cv.width=Wd*k;cv.height=Hd*k;g.setTransform(k,0,0,k,0,0);
-const ARROW=[[2,0],[1,1],[3,1],[0,2],[4,2],[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]]; // 箭头尖、两翼和箭杆，最下面是第 6 行
+const ARROW=[];['...#...','..###..','.#####.','#######','..###..','..###..','..###..'].forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')ARROW.push([x-1,y])})); // 实心箭头：三角箭头 + 三点宽的箭杆，最下面是第 6 行
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};
-let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1,show=0;const readC=()=>{C={wave:css('wave'),mark:css('mark')}};readC();
+let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1,glint=0;const readC=()=>{C={wave:css('wave'),mark:css('mark')}};readC();
 const frame=now=>{raf=0;const max=document.documentElement.scrollHeight-innerHeight,prog=max>0?Math.min(1,scrollY/max):0,on=scrollY>innerHeight*.8;
   btn.classList.toggle('on',on);hov+=(hovT-hov)*.2;g.clearRect(0,0,Wd,Hd);
   let lift=0,fa=1;if(fly>0){const t=(now-fly)/700;if(t>=1)fly=-1;else{lift=-ease(Math.min(1,t/.55))*30;fa=t<.55?1-t/.55:0}}
-  for(const[x,y]of ARROW){const filled=(6-y+.5)/7<=prog; // 从箭杆底部往上按阅读进度染色
-    const w=mqReduce.matches?0:hov*Math.max(0,Math.sin(now/120+y*.95))*2;
-    g.fillStyle=filled||hov>.5?C.mark:C.wave;g.globalAlpha=fa*(filled?.85:.55+.4*hov);g.beginPath();g.arc(Wd/2+(x-2)*P,6+y*P+lift-w,R,0,TAU);g.fill()}
+  // 每隔几秒有一道亮光从箭杆底部扫到箭尖，提示“往上”；读到哪里，箭头就从下往上实到哪里
+  const gl=mqReduce.matches?-9:((now/1000)%4.5)/.9*9-2;
+  for(const[x,y]of ARROW){const filled=(6-y+.5)/7<=prog,shine=Math.max(0,1-Math.abs((6-y)-gl)/1.6);
+    const w=mqReduce.matches?0:hov*Math.max(0,Math.sin(now/120+y*.95))*1.6;
+    g.fillStyle=C.mark;g.globalAlpha=fa*Math.min(1,(filled?.82:.34)+.5*hov+.35*shine);
+    g.beginPath();g.arc(Wd/2+(x-2)*P,5+y*P+lift-w,R*(1+.12*shine),0,TAU);g.fill()}
   g.globalAlpha=1;
-  if(Math.abs(hovT-hov)>.01||fly>0||hov>.02&&!mqReduce.matches||prog!==lastProg){lastProg=prog;raf=requestAnimationFrame(frame)}};
+  if(Math.abs(hovT-hov)>.01||fly>0||!mqReduce.matches&&btn.classList.contains('on')||prog!==lastProg){lastProg=prog;raf=requestAnimationFrame(frame)}};
 const ease=t=>1-(1-t)**3,kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);
 btn.addEventListener('pointerenter',()=>{hovT=1;kick()});btn.addEventListener('pointerleave',()=>{hovT=0;kick()});

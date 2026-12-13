@@ -189,7 +189,7 @@ footer p{margin:6px 0 0}
 .totop{position:fixed;right:20px;bottom:20px;z-index:20;padding:6px;border:0;background:none;cursor:pointer;border-radius:8px;
   opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .4s,transform .4s}
 .totop.on{opacity:1;transform:none;pointer-events:auto}
-.totop canvas{display:block;width:32px;height:36px}
+.totop canvas{display:block;width:36px;height:46px}
 .totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
 #runner{display:block;width:100%;height:220px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -848,26 +848,31 @@ readC();size();document.fonts.ready.then(()=>{size();kick()});
 }
 
 /* ---------- 返回顶部：右下角一支点阵箭头，没有外框 ----------
-   平时是背景点的颜色，和背景融在一起；读到哪里，箭头就从下往上“染”到哪里（读完整支变成正文色）。
-   往下滚过一屏才浮现；悬停时整支变深、点一波波往上流；点一下箭头往上飞走、页面滚回顶部。 */
+   箭头是一个粗 V 形，下面拖着一条半调尾迹（越往下点越小越淡），像往上飞时留下的轨迹。
+   尾迹长度就是阅读进度：读得越多、尾巴越长，也就是“要飞回去的距离”。
+   平时略淡，和背景点阵融在一起；每隔几秒有一个光点沿尾迹往上跑进箭头；悬停时变深、尾迹往上流；
+   点一下箭头飞走、尾迹被拉长后跟上，页面滚回顶部。 */
 {
-const btn=$('#totop'),cv=$('#totop canvas'),Wd=32,Hd=36,P=3.6,R=1.4,TAU=Math.PI*2,g=cv.getContext('2d');
+const btn=$('#totop'),cv=$('#totop canvas'),Wd=36,Hd=46,P=3.6,R=1.55,TAU=Math.PI*2,g=cv.getContext('2d');
 const k=Math.min(devicePixelRatio||1,2);cv.width=Wd*k;cv.height=Hd*k;g.setTransform(k,0,0,k,0,0);
-const ARROW=[];['...#...','..###..','.#####.','#######','..###..','..###..','..###..'].forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')ARROW.push([x-1,y])})); // 实心箭头：三角箭头 + 三点宽的箭杆，最下面是第 6 行
+const HEAD=[[0,0],[-1,1],[0,1],[1,1],[-2,2],[-1,2],[1,2],[2,2],[-3,3],[-2,3],[2,3],[3,3]],TAIL=7; // 箭头：4 行的 V；尾迹从 V 的缺口（第 2 行）往下最多 7 个点
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};
-let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1,glint=0;const readC=()=>{C={wave:css('wave'),mark:css('mark')}};readC();
-const frame=now=>{raf=0;const max=document.documentElement.scrollHeight-innerHeight,prog=max>0?Math.min(1,scrollY/max):0,on=scrollY>innerHeight*.8;
+let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1;const readC=()=>{C={mark:css('mark')}};readC();
+const frame=now=>{raf=0;const max=document.documentElement.scrollHeight-innerHeight,prog=max>0?Math.min(1,scrollY/max):0,on=scrollY>innerHeight*.8,still=mqReduce.matches;
   btn.classList.toggle('on',on);hov+=(hovT-hov)*.2;g.clearRect(0,0,Wd,Hd);
-  let lift=0,fa=1;if(fly>0){const t=(now-fly)/700;if(t>=1)fly=-1;else{lift=-ease(Math.min(1,t/.55))*30;fa=t<.55?1-t/.55:0}}
-  // 每隔几秒有一道亮光从箭杆底部扫到箭尖，提示“往上”；读到哪里，箭头就从下往上实到哪里
-  const gl=mqReduce.matches?-9:((now/1000)%4.5)/.9*9-2;
-  for(const[x,y]of ARROW){const filled=(6-y+.5)/7<=prog,shine=Math.max(0,1-Math.abs((6-y)-gl)/1.6);
-    const w=mqReduce.matches?0:hov*Math.max(0,Math.sin(now/120+y*.95))*1.6;
-    g.fillStyle=C.mark;g.globalAlpha=fa*Math.min(1,(filled?.82:.34)+.5*hov+.35*shine);
-    g.beginPath();g.arc(Wd/2+(x-2)*P,5+y*P+lift-w,R*(1+.12*shine),0,TAU);g.fill()}
+  let lift=0,fa=1;if(fly>0){const t=(now-fly)/700;if(t>=1)fly=-1;else{lift=-ease(Math.min(1,t/.6))*34;fa=t<.6?1-t/.6:0}}
+  const base=.62+.38*hov,gp=still?-9:(2+TAIL)-((now/1000)%4.5)/.9*(TAIL+4); // gp：光点所在的行，从尾巴末端往上跑进箭尖
+  const shine=row=>Math.max(0,1-Math.abs(row-gp)/1.4);
+  g.fillStyle=C.mark;
+  const put=(x,y,r,a)=>{g.globalAlpha=fa*Math.min(1,a);g.beginPath();g.arc(x,y,r,0,TAU);g.fill()};
+  for(const[x,y]of HEAD){const s=shine(y);put(Wd/2+x*P,5+y*P+lift,R*(1+.15*s),.86*base+.3*s)}
+  const n=2+prog*(TAIL-2); // 尾迹长度随阅读进度变化，最后一个点按小数部分淡入
+  for(let i=0;i<TAIL;i++){const vis=Math.min(1,Math.max(0,n-i));if(!vis)break;
+    const t=i/TAIL,row=2+i,s=shine(row),flow=still?0:hov*Math.max(0,Math.sin(i*.9+now/140)); // 悬停时一波波往上流
+    put(Wd/2,5+row*P+lift*(1-.1*i),R*(1-t*.8)*(1+.15*s+.35*flow),(.86*(1-t*.55)*base+.3*s)*vis)}
   g.globalAlpha=1;
-  if(Math.abs(hovT-hov)>.01||fly>0||!mqReduce.matches&&btn.classList.contains('on')||prog!==lastProg){lastProg=prog;raf=requestAnimationFrame(frame)}};
+  if(Math.abs(hovT-hov)>.01||fly>0||!still&&btn.classList.contains('on')||prog!==lastProg){lastProg=prog;raf=requestAnimationFrame(frame)}};
 const ease=t=>1-(1-t)**3,kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);
 btn.addEventListener('pointerenter',()=>{hovT=1;kick()});btn.addEventListener('pointerleave',()=>{hovT=0;kick()});

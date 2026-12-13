@@ -23,7 +23,7 @@
    LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
    SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
 :root{color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#18191b,#ececea);--mark:light-dark(#3a3f47,#cfd4db);--muted:light-dark(#55585f,#a4a7ad);--faint:light-dark(#6b6e75,#8a8d94);
+  --bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#18191b,#ececea);--mark:light-dark(#2b2f36,#e2e5ea);--muted:light-dark(#55585f,#a4a7ad);--faint:light-dark(#6b6e75,#8a8d94);
   --accent:light-dark(#1d5c96,#8fbbe6);
   --line:light-dark(rgba(20,22,28,.09),rgba(255,255,255,.09));--ul:light-dark(rgba(29,92,150,.3),rgba(143,187,230,.35));
   --hover:light-dark(rgba(20,22,28,.04),rgba(255,255,255,.05));--surface:light-dark(#f2f3f5,#1a1c20);
@@ -59,6 +59,8 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .mono{color:var(--mark);width:44px;height:44px}.mono canvas{display:block;width:44px;height:44px}
 .round{color:var(--muted)}.round:hover{color:var(--ink);background:var(--hover)}
 .round svg{width:18px;height:18px}.round svg[hidden]{display:none}
+#sunmoon{display:block;width:40px;height:40px}
+#theme{color:var(--mark)} /* 和左上角标志同一种墨色 */
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
 /* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
 .lifted .nav{background:var(--glass);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
@@ -180,7 +182,7 @@ footer p{margin:0}
     <i aria-hidden="true"></i>
     <a href="#about">其人</a><a href="#experience">履迹</a><a href="#projects">所作</a><a href="#writing">札记</a><a href="#awards">嘉许</a>
   </nav>
-  <button class="round" type="button" id="theme" aria-label="切换深浅色"><svg data-when="light" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg><svg data-when="dark" hidden viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+  <button class="round" type="button" id="theme" aria-label="切换深浅色"><canvas id="sunmoon" aria-hidden="true"></canvas></button>
 </header>
 
 <div class="page">
@@ -438,7 +440,7 @@ function step(now,dt,t){
       p.alpha[i]+=((tg?1:0)-p.alpha[i])*Math.min(1,dt*10)}})}
 function render(now,t){const S=SIZE;mx.clearRect(0,0,S,S);
   let ox=lookX*.06,oy=lookY*.05;if(face==='poke'){const a=(now-since)/1000;ox+=Math.sin(a*48)*.05*Math.max(0,1-a*2.2)}if(face==='sleep')oy+=Math.sin(t*1.6)*.025;
-  const U=v=>S/2+v*S*.33,R=GAP*S*.33*.34;
+  const U=v=>S/2+v*S*.4,R=GAP*S*.4*.4; // 脸几乎占满 44px，点的半径约是点距的四成
   parts.forEach((p,k)=>{let a=1;if(k===1&&(face==='idle'||face==='prompt')&&!mqReduce.matches)a=Math.sin(t*TAU*.9)>-.2?1:.18; // 嘴就是光标，一闪一闪
     mx.fillStyle=k===1?mouthCol:markCol;
     for(let i=0;i<K;i++){const al=p.alpha[i]*a;if(al<.02)continue;const[x,y]=p.cur[i];mx.globalAlpha=al;mx.beginPath();mx.arc(U(x+ox),U(y+oy),R*(1+x*lookX*.12),0,TAU);mx.fill()}});
@@ -471,7 +473,6 @@ document.fonts.ready.then(()=>{for(const f of Object.values(FACES))for(const ch 
 /* ---------- 深浅色：图标显示当前是哪种；手动选过就记住，没选过跟随系统 ---------- */
 const themeBtn=$('#theme'),isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;
 const syncTheme=()=>{const d=isDark();themeBtn.setAttribute('aria-label',d?'切换到浅色':'切换到深色');
-  for(const g of themeBtn.querySelectorAll('svg'))g.toggleAttribute('hidden',g.dataset.when!==(d?'dark':'light'));
   if(root.dataset.theme)for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=d?'#0f1012':'#ffffff'};
 themeBtn.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){/* 存储不可用：只在本次打开有效 */}});
 const onTheme=()=>{readCol();syncTheme();wake()};
@@ -479,6 +480,50 @@ let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{layo
 document.addEventListener('visibilitychange',wake);mqReduce.addEventListener('change',wake);mqDark.addEventListener('change',onTheme);
 new MutationObserver(onTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
 readCol();syncTheme();layout();wake();
+
+/* ---------- 右上角开关：点阵的太阳和月亮 ----------
+   和左上角的 >_< 用同一种点阵：浅色时是太阳（圆盘 + 八道光），深色时是一弯月牙。
+   切换时同一批点一边转一边流到新形状；太阳的光芒有一道亮光慢慢绕圈，悬停时光芒往外伸；月亮悬停时旁边亮起两颗小星。 */
+{
+const cv=$('#sunmoon'),g=cv.getContext('2d'),S=40,TAU=Math.PI*2,P=3.1; // P：点距（px）
+const dpr=Math.min(devicePixelRatio||1,2);cv.width=cv.height=S*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+const cells=test=>{const o=[];for(let y=-5;y<=5;y++)for(let x=-5;x<=5;x++)if(test(x,y))o.push([x,y]);return o};
+const RAYS=[[4,0],[3,3],[0,4],[-3,3],[-4,0],[-3,-3],[0,-4],[3,-3]];
+const sunDisc=cells((x,y)=>x*x+y*y<=5.3),moon=cells((x,y)=>x*x+y*y<=17.6&&(x-1.8)**2+(y+1.6)**2>11.6);
+const byAngle=a=>a.sort((p,q)=>Math.atan2(p[1],p[0])-Math.atan2(q[1],q[0]));
+const sun=[...byAngle(sunDisc).map(c=>[...c,0]),...RAYS.map((c,i)=>[...c,1,i])]; // 第三位：是不是光芒；第四位：第几道光芒
+const K=Math.max(sun.length,moon.length),fitK=a=>Array.from({length:K},(_,i)=>a[Math.floor(i*a.length/K)]);
+const SUN=fitK(sun),MOON=fitK(byAngle(moon).map(c=>[...c,0]));
+const cur=SUN.map(c=>[c[0],c[1]]),vel=SUN.map(()=>[0,0]);
+let dark=null,since=0,hov=0,hovT=0,raf=0,last=performance.now();
+const isDarkNow=()=>root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;
+function frame(now){raf=0;const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;const still=mqReduce.matches;
+  const d=isDarkNow();if(d!==dark){if(dark!==null)since=now;dark=d}
+  hov+=(hovT-hov)*Math.min(1,dt*8);
+  const T=dark?MOON:SUN,age=(now-since)/1000,spin=still?0:-Math.PI/2*Math.max(0,1-age/.6)**2; // 切换的那 0.6 秒里整体转过来
+  let moving=false;
+  for(let i=0;i<K;i++){let[x,y,ray,ri]=T[i];
+    if(ray)x*=1+.18*hov,y*=1+.18*hov; // 悬停：光芒往外伸
+    const cs=Math.cos(spin),sn=Math.sin(spin),tx=x*cs-y*sn,ty=x*sn+y*cs,c=cur[i],v=vel[i];
+    if(still){c[0]=tx;c[1]=ty;continue}
+    if(age<(i/K)*.15)continue;
+    v[0]+=((tx-c[0])*110-v[0]*13)*dt;v[1]+=((ty-c[1])*110-v[1]*13)*dt;c[0]+=v[0]*dt;c[1]+=v[1]*dt;
+    if(Math.abs(v[0])+Math.abs(v[1])>.02||Math.abs(tx-c[0])+Math.abs(ty-c[1])>.01)moving=true}
+  g.clearRect(0,0,S,S);const col=getComputedStyle(themeBtn).color;g.fillStyle=col;
+  for(let i=0;i<K;i++){const[,, ray,ri]=T[i];let a=1;
+    if(ray&&!dark&&!still)a=.45+.55*Math.max(0,Math.cos(t*1.4-ri/8*TAU))**3; // 一道亮光绕着光芒慢慢转
+    g.globalAlpha=a;g.beginPath();g.arc(S/2+cur[i][0]*P,S/2+cur[i][1]*P,P*.38,0,TAU);g.fill()}
+  if(dark&&hov>.02){g.globalAlpha=hov*(.6+.4*Math.sin(t*3));for(const[x,y,r]of[[-4.2,-3.4,.32],[-2.6,4.3,.26]]){g.beginPath();g.arc(S/2+x*P,S/2+y*P,P*r*1.2,0,TAU);g.fill()}}
+  g.globalAlpha=1;
+  // 太阳的光一直在绕、月亮悬停时星星在闪，所以这两种情况持续画；其余情况点停稳了就停下
+  if(!still&&!document.hidden&&(moving||!dark||hov>.02||hovT))raf=requestAnimationFrame(frame)}
+const kick=()=>{if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}};
+themeBtn.addEventListener('pointerenter',()=>{hovT=1;kick()});themeBtn.addEventListener('pointerleave',()=>{hovT=0;kick()});
+themeBtn.addEventListener('focus',()=>{hovT=1;kick()});themeBtn.addEventListener('blur',()=>{hovT=0;kick()});
+new MutationObserver(kick).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',kick);
+document.addEventListener('visibilitychange',kick);mqReduce.addEventListener('change',kick);
+dark=isDarkNow();if(dark)MOON.forEach((c,i)=>{cur[i][0]=c[0];cur[i][1]=c[1]});kick();
+}
 }
 </script>
 </body>

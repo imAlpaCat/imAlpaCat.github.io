@@ -151,16 +151,13 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 footer{margin-top:72px;color:var(--faint);font-size:var(--t-xs);line-height:1.8}
 footer p{margin:6px 0 0}
 /* 页尾：点阵格言 + 小恐龙，画布的地平线就是页脚的分隔线 */
-#motto{margin:0 0 4px;text-align:center;color:var(--muted);font-size:var(--t-s);letter-spacing:.3em;transition:opacity .6s}
-#motto.gone{opacity:0}
-.totop{position:fixed;right:24px;bottom:24px;z-index:20;width:44px;height:44px;padding:0;border:0;border-radius:50%;cursor:pointer;
-  background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(10px);box-shadow:0 0 0 1px var(--line),0 4px 16px light-dark(rgba(0,0,0,.06),rgba(0,0,0,.3));
-  opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .25s,transform .25s}
+.totop{position:fixed;right:20px;bottom:20px;z-index:20;padding:6px;border:0;background:none;cursor:pointer;border-radius:8px;
+  opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .4s,transform .4s}
 .totop.on{opacity:1;transform:none;pointer-events:auto}
-.totop canvas{display:block;width:44px;height:44px}
-.totop:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.totop canvas{display:block;width:28px;height:40px}
+.totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
-#runner{display:block;width:100%;height:200px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#runner{display:block;width:100%;height:220px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #runner:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
 
 @media (max-width:760px){
@@ -251,7 +248,6 @@ footer p{margin:6px 0 0}
 
   <footer>
     <canvas id="runner" tabindex="0" role="img" aria-label="Per aspera ad astra，循此苦旅，以达天际。点一下开始小恐龙跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
-    <p id="motto" aria-hidden="true">循此苦旅，以达天际</p>
     <p>© 2026 林野。名字、邮箱、履迹和嘉许是示例，待替换成真实信息；配图版权归原画师，署名见图片左下角。</p>
   </footer>
 </div>
@@ -564,12 +560,15 @@ dark=isDarkNow();if(dark)MOON.forEach((c,i)=>{cur[i][0]=c[0];cur[i][1]=c[1]});ki
 }
 
 /* ---------- 页尾：格言和小恐龙 ----------
-   平时这里是用点拼成的格言 Per aspera ad astra，地平线上站着一只点阵小恐龙；鼠标划过，字上的点会被拨开。
-   点一下（或 Tab 选中后按空格），格言的点四散飘进背景，小恐龙开跑：空格 / ↑ / 点击跳（按得短跳得低），↓ 趴下躲翼龙。
-   撞上后点一下重来；6 秒没人理，障碍淡掉，散开的点重新聚回格言。整个过程不出现任何提示文字，只靠图形表达。 */
+   平时：正中是用点拼成的格言 Per aspera ad astra 和一行中文，地平线上站着一只点阵小恐龙，隔几秒眨眼；
+   鼠标划过，字上的点被拨开，小恐龙微微蹲下、像在等你。
+   点一下（或 Tab 选中后按空格）：格言像被风吹走一样往左飘散、淡进背景，地面由慢到快流动起来，小恐龙蹬地开跑。
+   跑：空格 / ↑ / 点击跳（按得短跳得低），↓ 趴下躲翼龙；落地扬起一点尘土，每满 100 分右上角的分数闪几下。
+   撞上：画面轻轻一震，小恐龙变成叉眼，中间浮出一个点阵的重来箭头；6 秒没人理，散开的点从左边飘回来重新拼成格言。
+   碰撞按“点”判断（两只点真的碰上才算），不会出现看着没碰却死了的情况。全程不出现提示文字。 */
 {
-const cv=$('#runner'),g=cv.getContext('2d'),TAU=Math.PI*2,P=3,DR=P*.4,X0=24,JV=760,G=2700;
-const bm=rows=>{const o=[];rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')o.push([x,y])}));return{pts:o,w:rows[0].length,h:rows.length,rows}};
+const cv=$('#runner'),g=cv.getContext('2d'),TAU=Math.PI*2,P=3,DR=P*.4,X0=28,JV=760,G=2700,AIR=2*JV/G;
+const bm=rows=>{const o=[];rows.forEach((r,y)=>[...r].forEach((c,x)=>{if(c==='#')o.push([x,y])}));return{pts:o,w:rows[0].length,h:rows.length}};
 const HEAD=['..........#####.','.........##.####','.........#######','.........#######','.........###....','.........######.','#.......####....','#......#####....','##....#######...','###..#######.#..','############....','.##########.....','..########......','...######.......'];
 const SPR={ // 小恐龙：16 宽、16 高，眼睛是挖空的一格；全部是自己画的点阵
   runA:bm([...HEAD,'....##..#.......','....#...##......']),runB:bm([...HEAD,'....#..##.......','....##..........']),
@@ -588,100 +587,128 @@ const BIRD=[bm(['....#.......','....##......','.##.###.....','###########.','...
 const DIGIT={0:['###','#.#','#.#','#.#','###'],1:['.#.','##.','.#.','.#.','###'],2:['###','..#','###','#..','###'],3:['###','..#','.##','..#','###'],4:['#.#','#.#','###','..#','..#'],
   5:['###','#..','###','..#','###'],6:['###','#..','###','#.#','###'],7:['###','..#','.#.','.#.','.#.'],8:['###','#.#','###','#.#','###'],9:['###','#.#','###','..#','###']};
 for(const k in DIGIT)DIGIT[k]=bm(DIGIT[k]);
-const fine=matchMedia('(pointer:fine)');
+const fine=matchMedia('(pointer:fine)'),still=()=>mqReduce.matches;
+const hash=i=>(Math.imul(i|0,2654435761)>>>0)%97; // 地面的起伏和小石子按位置算出来，跑多远都不重复存储
+const ease=t=>1-(1-t)**3;
 
-let W=0,H=0,GY=0,dpr=1,words=[],pebbles=[];
-// 格言：把文字画到离屏画布上，按 3px 的固定网格取点，所以点永远不会挤在一起
-function sampleWords(){const fs=Math.min(64,W/10.5),oc=document.createElement('canvas'),ox=oc.getContext('2d');oc.width=W;oc.height=H;
-  ox.font=`600 ${fs}px Geist,"Noto Sans SC",sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText('Per aspera ad astra',W/2,H*.36);
-  const d=ox.getImageData(0,0,W,H).data,o=[];for(let y=P/2;y<H;y+=P)for(let x=P/2;x<W;x+=P){if(d[(Math.floor(y)*W+Math.floor(x))*4+3]>140)o.push({hx:x,hy:y,x,y,vx:0,vy:0,a:1})}
+let W=0,H=0,GY=0,MY=0,FS=0,words=[];
+// 格言：画到离屏画布上，按 3px 网格统计每格被笔画覆盖了多少，覆盖越多点越大——笔画边缘因此是圆润的，不是锯齿
+function sampleWords(){FS=Math.round(Math.min(56,W/11));MY=Math.round(H*.34);
+  const oc=document.createElement('canvas'),ox=oc.getContext('2d',{willReadFrequently:true});oc.width=W;oc.height=H;
+  ox.font=`400 ${FS}px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in ox)ox.letterSpacing=`${-FS*.03}px`;
+  ox.textAlign='center';ox.textBaseline='middle';ox.fillText('Per aspera ad astra',W/2,MY);
+  const d=ox.getImageData(0,0,W,H).data,o=[];
+  for(let y=0;y+P<=H;y+=P)for(let x=0;x+P<=W;x+=P){let s=0;for(let j=0;j<P;j++)for(let i=0;i<P;i++)s+=d[((y+j)*W+x+i)*4+3];const cov=s/(P*P*255);
+    if(cov>.14){const cx=x+P/2,cy=y+P/2;o.push({hx:cx,hy:cy,x:cx,y:cy,sx:cx,sy:cy,vx:0,vy:0,a:1,r:DR*Math.min(1,.4+.7*Math.sqrt(cov))})}}
   return o}
-const size=()=>{dpr=Math.min(devicePixelRatio||1,2);const b=cv.getBoundingClientRect();W=Math.round(b.width);H=Math.round(b.height);
-  cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);GY=H-12;words=sampleWords();
-  if(state!=='text'&&state!=='gather')for(const p of words)p.a=0;
-  pebbles=Array.from({length:Math.round(W/36)},()=>({x:Math.random()*W,r:1+Math.floor(Math.random()*2)}))};
+const dpr=()=>Math.min(devicePixelRatio||1,2);
+function size(){const k=dpr(),b=cv.getBoundingClientRect();W=Math.round(b.width);H=Math.round(b.height);if(!W)return;
+  cv.width=W*k;cv.height=H*k;g.setTransform(k,0,0,k,0,0);GY=H-14;words=sampleWords();if(state!=='text')for(const p of words)p.a=0}
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};let C={};
-const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),accent:css('accent')}};
+const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted')}};
 
-let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0,obs=[],clouds=[],mx=-1e4,my=-1e4,blinkAt=0;
+let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0;
+let hopped=false,obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
 try{best=+localStorage.getItem('dino-best')||0}catch(e){/* 存储不可用就不记最高分 */}
-const still=()=>mqReduce.matches;
 
-const motto=$('#motto');
-let sT=0;
-function scatter(now){state='scatter';since=sT=now;vh=320;motto.classList.add('gone'); // 格言散开：每个点朝外、略向上飘，同时淡进背景
-  for(const p of words){const a=Math.atan2(p.y-H*.36,p.x-W/2)+(Math.random()-.5)*1.4,s=70+Math.random()*170;p.sx=p.x;p.sy=p.y;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s-30}}
-function run(now){state='run';since=now;speed=380;dist=0;score=0;lvl=0;obs=[];nextGap=W*.45;hgt=0;vh=0;fade=1;
-  clouds=Array.from({length:3},(_,i)=>({x:W*(.25+i*.3),y:H*(.12+Math.random()*.25)}))}
-function gather(now){state='gather';since=now;motto.classList.remove('gone'); // 聚回：从散落的地方按从左到右的顺序飞回原位
-  for(const p of words){p.x=p.hx+(Math.random()-.5)*140;p.y=p.hy+(Math.random()-.5)*90;p.vx=p.vy=0;p.a=0}}
+function begin(now){state='intro';since=now;lastIn=now;hopped=false;
+  for(const p of words){p.sx=p.x;p.sy=p.y;p.vx=-(90+Math.random()*260)*(.6+p.hx/W*.8);p.vy=(Math.random()-.62)*110}} // 往左吹散：越靠右飘得越远
+function run(now){state='run';since=now;dist=0;score=0;lvl=0;obs=[];dust=[];nextGap=W*.35;fade=1;
+  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.08+Math.random()*.06}))}
+function gather(now){state='gather';since=now;
+  for(const p of words){p.sx=p.hx-(80+Math.random()*240);p.sy=p.hy+(Math.random()-.5)*70;p.a=0}}
 function press(){const now=performance.now();lastIn=now;held=true;
-  if(state==='text'||state==='gather')scatter(now);
-  else if(state==='run'){if(hgt===0&&!duck)vh=JV}
-  else if(state==='dead'&&now-since>450)run(now);
+  if(state==='text'||state==='gather'){begin(now);if(still()){speed=380;run(now)}}
+  else if(state==='run'||state==='intro'){if(hgt===0&&!duck&&now-since>140)vh=JV}
+  else if(state==='dead'&&now-since>450){speed=380;run(now)}
   kick()}
 const release=()=>{held=false};
 
+const sprite=now=>{
+  if(state==='dead'||state==='gather'&&fade>0)return SPR.dead;
+  if((state==='run')&&duck&&hgt===0)return Math.floor(dist/24)%2?SPR.duckA:SPR.duckB;
+  if(hgt>0)return SPR.jump;
+  if(state==='run'||state==='intro'&&now-since>140)return Math.floor(dist/24)%2?SPR.runA:SPR.runB;
+  if(now>blinkAt+150)blinkAt=now+2400+Math.random()*3200;
+  return now>blinkAt&&!still()?SPR.blink:SPR.stand};
+// 碰撞：先看外框有没有重叠，重叠了再逐点比，两只点的中心距离小于一个点距才算撞上
+function collide(s,now){const base=GY-P,bb=base-hgt;
+  for(const o of obs){const os=o.bird?BIRD[Math.floor(now/200)%2]:o.s,ob=base-o.lift;
+    if(X0+s.w*P<o.x||o.x+os.w*P<X0||bb<ob-os.h*P||ob<bb-s.h*P)continue;
+    for(const[c,q]of s.pts){const x=X0+(c+.5)*P,y=bb-(s.h-q-.5)*P;
+      for(const[c2,q2]of os.pts){if(Math.abs(o.x+(c2+.5)*P-x)<P*.9&&Math.abs(ob-(os.h-q2-.5)*P-y)<P*.9)return true}}}
+  return false}
+
 function update(dt,now){
-  if(state==='scatter'&&now-since>(still()?0:750))run(now);
-  if(state==='run'){speed=Math.min(820,speed+7*dt);dist+=speed*dt;score=Math.floor(dist/36);
+  if(state==='dead'&&now-lastIn>6000)gather(now); // 先切状态，再算这一帧的时间
+  const el=(now-since)/1000,wasAir=hgt>0;
+  if(state==='intro'){speed=380*ease(Math.min(1,el/.9));dist+=speed*dt;if(el>=.9)run(now)}
+  if(state==='intro'&&el>.14&&!hopped){hopped=true;if(!still())vh=JV*.55} // 蹬地起跑：先蹲一下再小跳
+  if(state==='run'){speed=Math.min(840,speed+8*dt);dist+=speed*dt;score=Math.floor(dist/36);
     if(Math.floor(score/100)>lvl){lvl=Math.floor(score/100);flashT=now}
-    for(const o of obs)o.x-=speed*dt*(o.bird?1.1:1);obs=obs.filter(o=>o.x+o.s.w*P>-10);
-    for(const c of clouds){c.x-=speed*.12*dt;if(c.x<-40){c.x=W+20+Math.random()*80;c.y=H*(.12+Math.random()*.25)}}
-    const lastX=obs.length?obs[obs.length-1].x:-1e9;
+    for(const o of obs)o.x-=speed*dt*(o.bird?1.12:1);obs=obs.filter(o=>o.x>-80);
+    const lastX=obs.length?obs[obs.length-1].x+obs[obs.length-1].s.w*P:-1e9;
     if(lastX<W-nextGap){
-      if(score>250&&Math.random()<.3){const lifts=fine.matches?[2,30,62]:[2,62];obs.push({x:W+8,bird:true,s:BIRD[0],lift:lifts[Math.floor(Math.random()*lifts.length)]})}
-      else obs.push({x:W+8,s:CACTI[Math.floor(Math.random()*(score<150?2:CACTI.length))],lift:0});
-      nextGap=speed*(.6+Math.random()*.8)+80}
-    const s=duck&&hgt===0?SPR.duckA:SPR.runA,cw=s.w*P,ch=s.h*P; // 碰撞：包围盒四周各留 5px，擦边不算
-    for(const o of obs){const ow=o.s.w*P,oh=o.s.h*P,ob=o.lift;
-      if(X0+5<o.x+ow-5&&X0+cw-5>o.x+5&&hgt+5<ob+oh-5&&hgt+ch-5>ob+5){state='dead';since=lastIn=now;
-        if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}break}}}
-  if(state==='run'||state==='scatter'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0}
-  if(state==='dead'&&now-lastIn>6000){gather(now)}
-  if(state==='gather'){fade=Math.max(0,1-(now-since)/700);if(fade===0)obs=[];if(now-since>2200)state='text'}
-  // 格言的点
+      if(score>300&&Math.random()<.28){const lifts=fine.matches?[4,34,66]:[4,66];obs.push({x:W+10,bird:true,s:BIRD[0],lift:lifts[Math.floor(Math.random()*lifts.length)]})}
+      else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?2:CACTI.length))],lift:0});
+      nextGap=speed*AIR*1.1+90+Math.random()*speed*.75} // 保证两组障碍之间至少能完整跳一次
+    if(collide(sprite(now),now)){state='dead';since=lastIn=now;if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}}}
+  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-50){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22)}}
+  if(state==='run'||state==='intro'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0;
+    if(wasAir&&hgt===0&&!still()){landT=now;for(let i=0;i<5;i++)dust.push({x:X0+(4+Math.random()*7)*P,y:GY-P,vx:-speed*.25-Math.random()*90,vy:-30-Math.random()*60,t:0})}
+    dustT-=dt;if(state==='run'&&hgt===0&&dustT<0&&!still()){dustT=.11;dust.push({x:X0+4*P,y:GY-P,vx:-speed*.4-Math.random()*40,vy:-10-Math.random()*30,t:0})}}
+  for(const d of dust){d.t+=dt;d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=160*dt}dust=dust.filter(d=>d.t<.5);
+  if(state==='gather'){fade=Math.max(0,1-el/.6);if(!fade)obs=[];speed=0;if(el>1.9){state='text';for(const p of words){p.x=p.hx;p.y=p.hy;p.vx=p.vy=0;p.a=1}}}
+  // 格言的点：吹散和飘回都按时间算（掉帧也不会拖慢）；平时用弹簧跟着目标点，鼠标附近的被拨开
   for(const p of words){
-    if(state==='scatter'||state==='run'||state==='dead'){if(p.a>0){const el=(now-sT)/1000,e=1-Math.exp(-2.5*el); // 按时间算位置和淡出，掉帧也不会拖慢
-      p.x=p.sx+p.vx*e;p.y=p.sy+p.vy*e+18*el*el;p.a=Math.max(0,1-el/.9)}continue}
-    if(state==='gather'){const delay=(p.hx/W)*.9;if(now-since<delay*1000)continue;p.a=Math.min(1,p.a+dt*2.5)}
-    let tx=p.hx,ty=p.hy;const dx=p.hx-mx,dy=p.hy-my,d2=dx*dx+dy*dy; // 鼠标划过：附近的点被拨开
-    if(d2<2500){const d=Math.sqrt(d2)||1,f=(1-d/50)**2*14;tx+=dx/d*f;ty+=dy/d*f}
-    if(still()){p.x=tx;p.y=ty;p.a=1;continue}
-    p.vx+=((tx-p.x)*90-p.vx*12)*dt;p.vy+=((ty-p.y)*90-p.vy*12)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}}
+    if(state==='intro'||state==='run'||state==='dead'){if(p.a>0){const t=(now-since)/1000+(state==='intro'?0:1),e=(1-Math.exp(-1.6*t))/1.6;
+      p.x=p.sx+p.vx*e;p.y=p.sy+p.vy*e-10*t*t;p.a=Math.max(0,1-t/.85)}continue}
+    if(state==='gather'){const t=Math.max(0,Math.min(1,(el-.35-(p.hx/W)*.55)/.9)),e=ease(t);p.x=p.sx+(p.hx-p.sx)*e;p.y=p.sy+(p.hy-p.sy)*e;p.a=e;continue}
+    let tx=p.hx,ty=p.hy;const dx=p.hx-mx,dy=p.hy-my,d2=dx*dx+dy*dy;
+    if(d2<3600){const d=Math.sqrt(d2)||1,f=(1-d/60)**2*12;tx+=dx/d*f;ty+=dy/d*f}
+    if(still()){p.x=tx;p.y=ty;continue}
+    p.vx+=((tx-p.x)*120-p.vx*14)*dt;p.vy+=((ty-p.y)*120-p.vy*14)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
+  lineA=state==='text'?Math.min(1,lineA+dt*2):state==='gather'?Math.max(0,Math.min(1,(el-1.1)/.6)):state==='intro'?Math.max(0,1-el/.35):0; // 中文那行：吹散时先淡掉，聚回时最后出现
+  hov+=((state==='text'&&mx>-1e3?1:0)-hov)*Math.min(1,dt*10)}
 
 const dot=(x,y,r=DR)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)};
-const spr=(s,x,bottom,r)=>{for(const[c,q]of s.pts)dot(x+(c+.5)*P,bottom-(s.h-q-.5)*P,r)};
-const num=(n,xRight,y)=>{const t=String(n).padStart(5,'0');let x=xRight-t.length*10;for(const ch of t){for(const[c,q]of DIGIT[ch].pts)dot(x+c*2.5,y+q*2.5,.95);x+=10}}; // 点阵数字，点距 2.5px
+// 画一个点阵图；sq 是落地时的压扁量（以脚底为基准，纵向压、横向略撑开）
+const spr=(s,x,bottom,sq=0,r=DR)=>{for(const[c,q]of s.pts){const dy=(s.h-q-.5)*P*(1-sq),dx=(c+.5-s.w/2)*P*(1+sq*.5)+s.w*P/2;dot(x+dx,bottom-dy,r)}};
+const num=(n,xRight,y)=>{const t=String(n).padStart(5,'0');let x=xRight-t.length*10;for(const ch of t){for(const[c,q]of DIGIT[ch].pts)dot(x+c*2.5,y+q*2.5,.95);x+=10}};
 
 function draw(now){
-  g.clearRect(0,0,W,H);const t=now/1000,off=dist%(2*P),base=GY-P,playing=state==='run'||state==='dead'||state==='scatter';
-  // 地平线：一排淡点，跑起来往后流
-  g.fillStyle=C.faint;g.globalAlpha=.45;g.beginPath();for(let x=P-off;x<W;x+=2*P)dot(x,GY,DR*.75);
-  for(const p of pebbles){const x=((p.x-dist)%W+W)%W;dot(x,GY+p.r*P*1.1,DR*.55)}g.fill();g.globalAlpha=1;
-  // 格言
-  g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y);g.fill()}g.globalAlpha=1;
-  // 云
-  if(clouds.length&&playing||state==='gather'){g.fillStyle=C.wave;g.globalAlpha=.5*fade;g.beginPath();for(const c of clouds)for(let i=0;i<8;i++)dot(c.x+i*P*1.6,c.y-Math.sin(i/7*Math.PI)*P*1.6,DR*.7);g.fill();g.globalAlpha=1}
+  g.setTransform(dpr(),0,0,dpr(),0,0);g.clearRect(0,0,W,H);
+  const t=now/1000,base=GY-P,el=(now-since)/1000,playing=state==='run'||state==='dead'||state==='intro';
+  if(state==='dead'&&el<.28&&!still())g.translate(Math.sin(el*70)*3*(1-el/.28),0); // 撞上时轻轻一震
+  // 地平线：每 6px 一个点，按世界坐标算，个别点微微隆起，偶尔有一两颗小石子
+  g.fillStyle=C.faint;g.globalAlpha=.5;g.beginPath();const step=2*P,i0=Math.floor(dist/step);
+  for(let i=i0;;i++){const x=i*step-dist+P;if(x>W+P)break;const h=hash(i);dot(x,GY-(h<6?1.2:0),DR*.72);if(h>90)dot(x+P,GY+P*1.2,DR*.5);else if(h>86)dot(x,GY+P*2.2,DR*.45)}
+  g.fill();g.globalAlpha=1;
+  // 云：背景点的颜色，跑起来才出现，比地面流得慢（远近层次）
+  const cA=state==='gather'?fade:playing?Math.min(1,(now-since)/600+(state==='intro'?0:1)):0;
+  if(cA>0&&clouds.length){g.fillStyle=C.wave;g.globalAlpha=.55*cA;g.beginPath();for(const c of clouds)for(let i=0;i<9;i++)dot(c.x+i*P*1.7,c.y-Math.sin(i/8*Math.PI)*P*2+(i%2)*.8,DR*.7);g.fill();g.globalAlpha=1}
+  // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
+  g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi*.92;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y,p.r);g.fill()}
+  if(lineA>0){g.globalAlpha=lineA;g.fillStyle=C.muted;g.font=`400 13px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in g)g.letterSpacing='6px';
+    g.textAlign='center';g.textBaseline='middle';g.fillText('循此苦旅，以达天际',W/2+3,MY+FS*.82);if('letterSpacing'in g)g.letterSpacing='0px'}
+  g.globalAlpha=1;
+  // 尘土
+  if(dust.length){g.fillStyle=C.faint;for(const d of dust){g.globalAlpha=.6*(1-d.t/.5);g.beginPath();dot(d.x,d.y,DR*.6);g.fill()}g.globalAlpha=1}
   // 障碍
-  g.fillStyle=C.mark;g.globalAlpha=fade;g.beginPath();for(const o of obs)spr(o.bird?BIRD[Math.floor(t*5)%2]:o.s,o.x,base-o.lift);g.fill();g.globalAlpha=1;
-  // 小恐龙：平时站着，隔几秒眨一下眼
-  let s;if(state==='dead'||state==='gather'&&fade>0)s=SPR.dead;
-  else if(state==='run'&&duck&&hgt===0)s=Math.floor(dist/26)%2?SPR.duckA:SPR.duckB;
-  else if(hgt>0)s=SPR.jump;
-  else if(state==='run')s=Math.floor(dist/26)%2?SPR.runA:SPR.runB;
-  else{if(now>blinkAt+160)blinkAt=now+2600+Math.random()*3000;s=now>blinkAt&&!still()?SPR.blink:SPR.stand}
-  g.fillStyle=C.mark;g.beginPath();spr(s,X0,base-hgt);g.fill();
-  // 分数：右上角的点阵数字；每满 100 分闪几下；左边淡一点的是最高分
-  if(playing&&state!=='scatter'){const blink=now-flashT<900&&Math.floor((now-flashT)/150)%2;
-    g.fillStyle=C.mark;g.beginPath();if(!blink)num(score,W-4,8);g.fill();
-    if(best){g.fillStyle=C.faint;g.beginPath();num(best,W-64,8);g.fill()}}
-  // 撞上了：中间一个点阵的“重来”箭头，慢慢转
-  if(state==='dead'){const cx=W/2,cy=H*.4,r=11,a0=still()?0:t*1.5;g.fillStyle=C.mark;g.beginPath();
-    for(let i=0;i<14;i++){const a=a0+i/16*TAU;dot(cx+Math.cos(a)*r,cy+Math.sin(a)*r,1.2)}
-    const ae=a0+13/16*TAU,tx=-Math.sin(ae),ty=Math.cos(ae),hx=cx+Math.cos(ae)*r,hy=cy+Math.sin(ae)*r;
-    for(const[u,v]of[[0,0],[-1,-1],[-2,-2],[-1,1],[-2,2]]){dot(hx+tx*u*3-Math.cos(ae)*v*3,hy+ty*u*3-Math.sin(ae)*v*3,1.2)}g.fill()}}
+  if(obs.length){g.fillStyle=C.mark;g.globalAlpha=fade;g.beginPath();for(const o of obs)spr(o.bird?BIRD[Math.floor(now/200)%2]:o.s,o.x,base-o.lift);g.fill();g.globalAlpha=1}
+  // 小恐龙：落地压扁一下；平时鼠标在上面时微微蹲着
+  const s=sprite(now),lt=(now-landT)/1000,sq=still()?0:lt<.12?.12*(1-lt/.12):state==='text'?hov*.05:state==='intro'&&el<.14?.1*Math.sin(el/.14*Math.PI):0;
+  g.fillStyle=C.mark;g.beginPath();spr(s,X0,base-hgt,sq);g.fill();
+  // 分数：右上角点阵数字，左边淡的是最高分；每满 100 分闪三下
+  if(state==='run'||state==='dead'){const blink=now-flashT<900&&Math.floor((now-flashT)/150)%2;g.fillStyle=C.faint;
+    if(best){g.globalAlpha=.55;g.beginPath();num(best,W-66,10);g.fill()}g.globalAlpha=1;if(!blink){g.beginPath();num(score,W-6,10);g.fill()}}
+  // 撞上了：格言的位置浮出一个点阵的重来箭头（一圈点 + 箭头），淡入后保持静止
+  if(state==='dead'||state==='gather'&&fade>0){const a=(state==='gather'?fade:Math.min(1,Math.max(0,(el-.35)/.3)));if(a>0){
+    const cx=W/2,cy=MY,r=12,n=13;g.fillStyle=C.mark;g.globalAlpha=a;g.beginPath();
+    for(let i=0;i<n;i++){const an=-Math.PI*.35+i/(n-1)*TAU*.8;dot(cx+Math.cos(an)*r,cy+Math.sin(an)*r,1.3)}
+    const an=-Math.PI*.35,hx=cx+Math.cos(an)*r,hy=cy+Math.sin(an)*r;for(const[u,v]of[[-4,-1],[-1,-4],[-2.5,-2.5]])dot(hx+u,hy+v,1.3);
+    g.fill();g.globalAlpha=1}}}
 
 let raf=0,lastT=0,visible=false;
 const frame=now=>{raf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;update(dt,now);draw(now);
@@ -689,40 +716,41 @@ const frame=now=>{raf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;update
 const kick=()=>{if(!raf&&visible){lastT=performance.now();raf=requestAnimationFrame(frame)}};
 new IntersectionObserver(es=>{visible=es[0].isIntersecting;kick()}).observe(cv);
 document.addEventListener('visibilitychange',kick);
-
 cv.addEventListener('pointerdown',e=>{if(e.button)return;press()});
 addEventListener('pointerup',release);addEventListener('pointercancel',release);
 cv.addEventListener('pointermove',e=>{const b=cv.getBoundingClientRect();mx=e.clientX-b.left;my=e.clientY-b.top;kick()});
 cv.addEventListener('pointerleave',()=>{mx=my=-1e4});
-// 键盘：只有游戏开着（或画布被 Tab 选中）时才接管空格和方向键，平时空格照常翻页
-addEventListener('keydown',e=>{const active=state==='run'||state==='dead'||state==='scatter',mine=document.activeElement===cv||visible&&active;
+// 键盘：游戏开着（或画布被 Tab 选中）时才接管空格和方向键，平时空格照常翻页
+addEventListener('keydown',e=>{const active=state==='run'||state==='dead'||state==='intro',mine=document.activeElement===cv||visible&&active;
   if(!mine||e.target.closest&&e.target.closest('input,textarea'))return;
   if(e.code==='Space'||e.code==='ArrowUp'||(e.code==='Enter'&&document.activeElement===cv)){e.preventDefault();if(!e.repeat)press()}
-  else if(e.code==='ArrowDown'&&state==='run'){e.preventDefault();duck=true}});
+  else if(e.code==='ArrowDown'&&(state==='run'||state==='intro')){e.preventDefault();duck=true}});
 addEventListener('keyup',e=>{if(e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter')release();if(e.code==='ArrowDown')duck=false});
 addEventListener('blur',()=>{held=false;duck=false});
 new MutationObserver(()=>{readC();kick()}).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',()=>{readC();kick()});
 addEventListener('resize',()=>{size();kick()});
-readC();document.fonts.ready.then(()=>{size();kick()});size();since=lastIn=performance.now();
+readC();size();document.fonts.ready.then(()=>{size();kick()});
 }
 
-/* ---------- 返回顶部：点阵箭头，外面一圈点表示读到了哪里 ----------
-   往下滚过一屏才出现；悬停时箭头的点一波波往上流；点一下箭头飞出去、页面滚回顶部。 */
+/* ---------- 返回顶部：右下角一支点阵箭头，没有外框 ----------
+   平时是背景点的颜色，和背景融在一起；读到哪里，箭头就从下往上“染”到哪里（读完整支变成正文色）。
+   往下滚过一屏才浮现；悬停时整支变深、点一波波往上流；点一下箭头往上飞走、页面滚回顶部。 */
 {
-const btn=$('#totop'),cv=$('#totop canvas'),S=44,P=3.1,R=P*.4,TAU=Math.PI*2,g=cv.getContext('2d');
-const dpr=Math.min(devicePixelRatio||1,2);cv.width=cv.height=S*dpr;g.setTransform(dpr,0,0,dpr,0,0);
-const ARROW=[[2,0],[1,1],[2,1],[3,1],[0,2],[2,2],[4,2],[2,3],[2,4]];
+const btn=$('#totop'),cv=$('#totop canvas'),Wd=28,Hd=40,P=4,R=1.5,TAU=Math.PI*2,g=cv.getContext('2d');
+const k=Math.min(devicePixelRatio||1,2);cv.width=Wd*k;cv.height=Hd*k;g.setTransform(k,0,0,k,0,0);
+const ARROW=[[2,0],[1,1],[3,1],[0,2],[4,2],[2,1],[2,2],[2,3],[2,4],[2,5],[2,6]]; // 箭头尖、两翼和箭杆，最下面是第 6 行
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};
-let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1;const readC=()=>{C={mark:css('mark'),accent:css('accent'),line:css('faint')}};readC();
-const frame=now=>{raf=0;const max=document.documentElement.scrollHeight-innerHeight,prog=max>0?Math.min(1,scrollY/max):0;
-  btn.classList.toggle('on',scrollY>innerHeight*.8);hov+=(hovT-hov)*.18;g.clearRect(0,0,S,S);
-  const N=32;for(let i=0;i<N;i++){const a=-Math.PI/2+i/N*TAU,on=(i+.5)/N<prog;g.fillStyle=on?C.accent:C.line;g.globalAlpha=on?1:.35;g.beginPath();g.arc(S/2+Math.cos(a)*18,S/2+Math.sin(a)*18,on?1.25:1,0,TAU);g.fill()}
-  g.globalAlpha=1;let lift=0;if(fly>0){const t=(now-fly)/650;if(t>=1)fly=-1;else lift=t<.5?-t*2*26:(1-t)*2*26}
-  g.fillStyle=C.mark;g.beginPath();for(const[x,y]of ARROW){const w=mqReduce.matches?0:hov*Math.max(0,Math.sin(now/130-y*.9))*1.8;
-    const px=S/2+(x-2)*P,py=S/2+(y-2)*P+lift-w;g.moveTo(px+R,py);g.arc(px,py,R,0,TAU)}g.fill();
+let C={},hov=0,hovT=0,fly=-1,raf=0,lastProg=-1,show=0;const readC=()=>{C={wave:css('wave'),mark:css('mark')}};readC();
+const frame=now=>{raf=0;const max=document.documentElement.scrollHeight-innerHeight,prog=max>0?Math.min(1,scrollY/max):0,on=scrollY>innerHeight*.8;
+  btn.classList.toggle('on',on);hov+=(hovT-hov)*.2;g.clearRect(0,0,Wd,Hd);
+  let lift=0,fa=1;if(fly>0){const t=(now-fly)/700;if(t>=1)fly=-1;else{lift=-ease(Math.min(1,t/.55))*30;fa=t<.55?1-t/.55:0}}
+  for(const[x,y]of ARROW){const filled=(6-y+.5)/7<=prog; // 从箭杆底部往上按阅读进度染色
+    const w=mqReduce.matches?0:hov*Math.max(0,Math.sin(now/120+y*.95))*2;
+    g.fillStyle=filled||hov>.5?C.mark:C.wave;g.globalAlpha=fa*(filled?.85:.55+.4*hov);g.beginPath();g.arc(Wd/2+(x-2)*P,6+y*P+lift-w,R,0,TAU);g.fill()}
+  g.globalAlpha=1;
   if(Math.abs(hovT-hov)>.01||fly>0||hov>.02&&!mqReduce.matches||prog!==lastProg){lastProg=prog;raf=requestAnimationFrame(frame)}};
-const kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
+const ease=t=>1-(1-t)**3,kick=()=>{if(!raf)raf=requestAnimationFrame(frame)};
 addEventListener('scroll',kick,{passive:true});addEventListener('resize',kick);
 btn.addEventListener('pointerenter',()=>{hovT=1;kick()});btn.addEventListener('pointerleave',()=>{hovT=0;kick()});
 btn.addEventListener('focus',()=>{hovT=1;kick()});btn.addEventListener('blur',()=>{hovT=0;kick()});

@@ -8,37 +8,37 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="林野的个人站">
 <meta property="og:description" content="读论文的笔记、仿真评测里踩过的坑，和一些喜欢的画。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>rect{fill:%23232427}text{fill:%23fff}@media (prefers-color-scheme:dark){rect{fill:%23e9e9e6}text{fill:%23111214}}</style><rect width='64' height='64' rx='14'/><text x='32' y='45' font-size='38' font-weight='700' text-anchor='middle' font-family='Noto Serif SC,Songti SC,SimSun,serif'>林</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>rect{fill:%23232427}text{fill:%23fff}@media (prefers-color-scheme:dark){rect{fill:%23e9e9e6}text{fill:%23111214}}</style><rect width='64' height='64' rx='14'/><text x='32' y='45' font-size='38' font-weight='500' text-anchor='middle' font-family='Noto Sans SC,PingFang SC,Microsoft YaHei,sans-serif'>林</text></svg>">
 <meta name="claude:search" content="一个研究者的个人网站与博客首页设计稿，版式像一本摊开的书：左页是名字、简介、文章、项目和笔记的阅读栏，右页是一幅固定不动的竖幅插画，两页作为一组居中，滚动时一直陪在旁边，鼠标移上去画面会在框里轻轻漂移。鼠标移到文章上，右边的画框会淡入这篇文章的封面，移开后回到插画；项目每一行左边配一张常驻的图。背景是很淡的流动点阵。">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
 <script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){/* 存储不可用：跟随系统 */}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Noto+Sans+SC:wght@400;500&family=Noto+Serif+SC:wght@200..900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Noto+Sans+SC:wght@100..900&display=swap">
 <style>
 /* VOICE: 安静，像一本带扉页插画的书；页面上只有插画一个"响亮"的东西，其余都退后
    IDEA: 左页是文字，右页是一幅装裱好的画，翻动（滚动）时画一直在
    PICTURE: 右侧竖幅插画，高度等于屏幕减去四周相同的留白，固定不动；鼠标移上去画面在框里轻轻漂移、署名浮出；悬停文章时画框换成这篇的封面。框本身不动、没有投影
-   COLOUR and TYPE: 纯白纸面、炭黑文字、两档灰，不用强调色，颜色全部交给插画。名字和正文用思源宋体 + Newsreader，小字用 Geist + 思源黑体
+   COLOUR and TYPE: 纯白纸面、炭黑文字、两档灰，不用强调色，颜色全部交给插画。全站只用一套无衬线：西文 Geist，中文思源黑体；名字用常规字重，层级靠字号和灰度，不靠加粗
    LAYOUT: 一个对开页：560px 文字栏 + 竖幅插画，两者作为一组在屏幕上居中。留白按书页比例：中缝最窄，上边距略宽，下边距最宽，左右外侧随屏幕变宽；1100px 以下变单栏、不放插画
-   SCALE: 字号只用 13 / 15 / 17 / 21 / 32 / 48 六档；间距都是 8 的倍数（8 16 24 32 40 48 64 96 112） */
+   SCALE: 字号只用 13 / 15 / 16 / 21 / 32 / 48 六档；间距都是 8 的倍数（8 16 24 32 40 48 64 96 112） */
 :root{color-scheme:light dark;
   /* 三档文字色都过 WCAG AA（小字 4.5:1）：ink 正文，muted 次要，faint 日期和脚注 */
   --bg:light-dark(#ffffff,#111214);--ink:light-dark(#232427,#e9e9e6);--muted:light-dark(#5c5f67,#a6a9b0);--faint:light-dark(#6b6e75,#868991);
   --line:light-dark(rgba(20,22,28,.1),rgba(255,255,255,.1));--ul:light-dark(rgba(20,22,28,.22),rgba(255,255,255,.26));
   --hover:light-dark(rgba(20,22,28,.045),rgba(255,255,255,.055));--surface:light-dark(#f3f3f2,#1a1b1e);
   --dot:light-dark(#8e929c,#6a6e78);
-  --t-xs:13px;--t-s:15px;--t-m:17px;--t-l:21px;--t-xl:32px;--t-xxl:48px;
+  --t-xs:13px;--t-s:15px;--t-m:16px;--t-l:21px;--t-xl:32px;--t-xxl:48px;
   --r:10px;--measure:560px;--pad:clamp(24px,3.4vw,48px);
   /* 上 / 下边距跟屏幕高度走，下边比上边宽一点，画框不再顶满整屏；中缝和上边距差不多宽 */
   --top:clamp(56px,10vh,112px);--bottom:clamp(64px,12vh,136px);
   --panel:clamp(320px,28vw,500px);--spine:clamp(64px,6.4vw,112px);
-  --serif:Newsreader,"Noto Serif SC",serif;--sans:Geist,"Noto Sans SC",sans-serif}
+  --sans:Geist,"Noto Sans SC",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-m)/1.85 var(--serif);overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-m)/1.8 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 p,.posts .s,.cards .pd{text-wrap:pretty} /* 避免最后一行只剩一两个字 */
 ::selection{background:light-dark(#e4e6ea,#33353b)}
 a{color:inherit;text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:1px;text-underline-offset:4px;transition:text-decoration-color .2s,color .2s}
@@ -57,7 +57,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset
 .layout{padding:var(--top) var(--pad) var(--bottom);display:grid;grid-template-columns:minmax(0,var(--measure)) var(--panel);column-gap:var(--spine);justify-content:center;align-items:start}
 main{min-width:0}
 
-.name{display:flex;margin:-.1em 0 0 -.04em;font:600 var(--t-xxl)/1.15 "Noto Serif SC",serif;letter-spacing:.02em}
+.name{display:flex;margin:-.1em 0 0 -.04em;font:400 var(--t-xxl)/1.15 var(--sans);letter-spacing:-.01em}
 .name span{display:inline-block}
 .role{margin:12px 0 0;font:var(--t-s)/1.6 var(--sans);color:var(--faint)}
 .bio{margin-top:40px}
@@ -78,7 +78,7 @@ main{min-width:0}
 }
 
 .sec{position:relative;margin-top:112px;scroll-margin-top:var(--top)}
-.sec>h2{margin:0 0 24px;font:600 var(--t-l)/1.4 var(--serif);text-wrap:balance}
+.sec>h2{margin:0 0 24px;font:500 var(--t-l)/1.4 var(--sans);text-wrap:balance}
 
 .posts{margin:0;padding:0;list-style:none}
 .posts li+li{margin-top:12px}
@@ -96,7 +96,7 @@ main{min-width:0}
 /* 项目图：有图用图；没图是一张同色系的纸，右下角压一个淡淡的大字 */
 .thumb{aspect-ratio:4/3;background:var(--cp)}
 .thumb i{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .9s cubic-bezier(.2,.7,.1,1)}
-.thumb .g{position:absolute;right:.04em;bottom:-.3em;font:600 88px/1 "Noto Serif SC",serif;color:var(--ci);opacity:.14;transition:transform .9s cubic-bezier(.2,.7,.1,1)}
+.thumb .g{position:absolute;right:.04em;bottom:-.3em;font:500 88px/1 var(--sans);color:var(--ci);opacity:.14;transition:transform .9s cubic-bezier(.2,.7,.1,1)}
 .cards a:hover .thumb i,.cards a:hover .thumb .g{transform:scale(1.045)}
 .cards .pt{display:block;font-weight:500;line-height:1.6}
 .cards .pd{display:block;margin-top:4px;color:var(--muted);font-size:var(--t-s);line-height:1.6}
@@ -124,7 +124,7 @@ footer p:last-child{margin-bottom:0}
 .cover.on{opacity:1}.cover.top{z-index:2}
 .cover.img>*{display:none}
 .cover time{font:var(--t-xs)/1.6 var(--sans);opacity:.75}
-.cover h3{margin:16px 0 0;font:600 var(--t-xl)/1.4 var(--serif);text-wrap:balance}
+.cover h3{margin:16px 0 0;font:500 var(--t-xl)/1.4 var(--sans);text-wrap:balance}
 .cover p{margin:0;font-size:var(--t-s);line-height:1.75;opacity:.8}
 .panel.showing .credit{opacity:0!important}
 
@@ -293,13 +293,13 @@ list.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a)enter(a)}
 list.addEventListener('pointerleave',leave);list.addEventListener('focusout',leave);
 
 /* ---------- 名字：指针越近，笔画越粗（可变字重，弹性跟随） ---------- */
-const chars=[...document.querySelectorAll('.name span')],cw=chars.map(()=>({w:600,t:600}));let nraf=0;
+const chars=[...document.querySelectorAll('.name span')],cw=chars.map(()=>({w:400,t:400}));let nraf=0;
 function nameStep(){let live=false;chars.forEach((el,i)=>{const c=cw[i];c.w+=(c.t-c.w)*.1;if(Math.abs(c.t-c.w)>.5)live=true;el.style.fontWeight=Math.round(c.w)});nraf=live?requestAnimationFrame(nameStep):0}
 if(fine.matches){
   addEventListener('pointermove',e=>{if(mqReduce.matches)return;
-    chars.forEach((el,i)=>{const b=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2)),k=Math.max(0,1-d/(b.width*4));cw[i].t=600+300*k*k});
+    chars.forEach((el,i)=>{const b=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2)),k=Math.max(0,1-d/(b.width*4));cw[i].t=400+400*k*k});
     if(!nraf)nraf=requestAnimationFrame(nameStep)},{passive:true});
-  root.addEventListener('mouseleave',()=>{for(const c of cw)c.t=600;if(!nraf)nraf=requestAnimationFrame(nameStep)});
+  root.addEventListener('mouseleave',()=>{for(const c of cw)c.t=400;if(!nraf)nraf=requestAnimationFrame(nameStep)});
 }
 
 /* ---------- 插画：框不动，画面在框里随指针轻轻漂移（弹簧） ---------- */

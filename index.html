@@ -337,7 +337,7 @@ if(fine.matches){
    正文那一栏底下压淡（mask），两侧留白处最浓；指针附近的点被推开，点击会荡开一圈涟漪。
    系统开了"减少动态效果"时只画一帧静止的。 */
 const cv=$('#waves'),ctx=cv.getContext('2d');
-let W=0,H=0,GAP=16,pts=new Float32Array(0),col='#4f6f92',raf=0,last=0;const t0=performance.now();
+let clear=null,W=0,H=0,GAP=16,pts=new Float32Array(0),col='#4f6f92',raf=0,last=0;const t0=performance.now();
 const ptr={x:-1e4,y:-1e4,sx:-1e4,sy:-1e4,on:0,onT:0},ripples=[];
 const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
 const readCol=()=>{probe.style.color='var(--wave)';col=getComputedStyle(probe).color};
@@ -347,6 +347,7 @@ function layout(){
   const cols=Math.ceil(W/GAP)+1,rows=Math.ceil(H/GAP)+1;pts=new Float32Array(cols*rows*3);
   // 每个点存 x、y 和正文遮罩（正文栏底下 .3，两侧 1，中间平滑过渡）
   const half=Math.min(W,880)/2,soft=W<900?0:1;
+  const mb=$('.mono').getBoundingClientRect();clear=mb.width?{x:mb.left+mb.width/2,y:mb.top+mb.height/2}:null;
   for(let r=0,i=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*GAP+(r%2)*GAP/2,y=r*GAP;
     const e=Math.min(1,Math.max(0,(Math.abs(x-W/2)-half+80)/220));pts[i++]=x;pts[i++]=y;pts[i++]=soft?.3+.7*e*e*(3-2*e):.42}
 }
@@ -371,6 +372,8 @@ function frame(now){
       if(d2<19600){const d=Math.sqrt(d2)||1,f=(1-d/140)**2*ptr.on;x+=dx/d*f*14;y+=dy/d*f*14;size+=f*.6}}
     for(const r of ripples){const dx=x-r.x,dy=y-r.y,d=Math.sqrt(dx*dx+dy*dy)||1,band=d-r.age*320;
       if(band>-40&&band<40){const k=Math.cos(band/40*Math.PI/2)*(1-r.age/2)**1.5;x+=dx/d*k*8;y+=dy/d*k*8;size+=k*.8;a+=k*.2*base}}
+    // 左上角标志周围让出一块空地：36px 内不画，36–68px 渐显，两套点不叠在一起
+    if(clear){const d=Math.hypot(x-clear.x,y-clear.y);if(d<36)continue;if(d<68)a*=((d-36)/32)**1.5}
     if(a<.02)continue;
     buckets[Math.min(B-1,Math.round(a*(B-1)))].push(x,y,size);
   }
@@ -388,43 +391,49 @@ root.addEventListener('mouseleave',()=>{ptr.onT=0});
 
 /* ---------- 左上角标志：一团 3D 点云 ----------
    平时是一只慢慢自转的圆环（向 donut.c 致敬，也像机器人相机看到的点云）；指针越近，它越朝指针倾斜；
-   悬停或键盘聚焦时，同一批点飞过去重组成立体的"LY"；点一下点云炸开再弹回，背景从这里荡出一圈涟漪。 */
+   悬停或键盘聚焦时，同一批点飞过去重组成一组红绿蓝的 xyz 坐标轴；点一下点云炸开再弹回，背景从这里荡出一圈涟漪。 */
 {
 const mc=$('#mark'),mx=mc.getContext('2d'),SIZE=44,N=84;
 const dpr=Math.min(devicePixelRatio||1,2);mc.width=mc.height=SIZE*dpr;mx.setTransform(dpr,0,0,dpr,0,0);
 // 形状一：圆环，大圆 12 份 × 小圆 7 份 = 84 个点
 const torus=[];for(let i=0;i<12;i++)for(let j=0;j<7;j++){const u=i/12*6.2832,v=j/7*6.2832+i*.45,R=1,r=.42;
   torus.push([(R+r*Math.cos(v))*Math.cos(u),r*Math.sin(v),(R+r*Math.cos(v))*Math.sin(u)])}
-// 形状二：5×7 点阵字 L 和 Y，每个像素沿 z 叠 4 层 = 21 × 4 = 84 个点
-const glyph=['10000 10001','10000 10001','10000 01010','10000 00100','10000 00100','10000 00100','11111 00100'],ly=[];
-glyph.forEach((row,r)=>[...row].forEach((ch,c)=>{if(ch==='1')for(const z of[-.27,-.09,.09,.27])ly.push([(c-5)*.23,(r-3)*.23,z])}));
+// 形状二：一组 xyz 坐标轴（机器人软件里到处都是的 TF 坐标系）：每根轴 20 个点的轴杆 + 8 个点的箭头 = 28，三根 84 个点
+const axes=[],axisOf=[];
+[[1,0,0],[0,-1,0],[0,0,-1]].forEach((u,k)=>{ // 屏幕坐标 y 朝下，所以 y 轴取 -1 让它朝上；z 轴朝向观众
+  const [p,q]=k===0?[[0,1,0],[0,0,1]]:k===1?[[1,0,0],[0,0,1]]:[[1,0,0],[0,1,0]];
+  const at=(t,ra,ang)=>u.map((c,j)=>c*t+(p[j]*Math.cos(ang)+q[j]*Math.sin(ang))*ra-.38*[1,-1,-1][j]);
+  for(let i=0;i<20;i++){axes.push(at(i/19*1.05,0,0));axisOf.push(k)}
+  for(let i=0;i<6;i++){axes.push(at(1.08,.15,i/6*6.2832));axisOf.push(k)}
+  axes.push(at(1.24,.06,0));axes.push(at(1.36,0,0));axisOf.push(k,k)});
 // 两个形状的点随机配对，变形时点会交错着飞，而不是整体平移
 const order=[...Array(N).keys()];for(let i=N-1,s=11;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[order[i],order[j]]=[order[j],order[i]]}
 const off=new Float32Array(N*3),vel=new Float32Array(N*3); // 点击炸开用的偏移和速度
-let morph=0,morphT=0,spin=0,tiltX=0,tiltY=0,tx=0,ty=0,color='#1d5c96',mraf=0,lastT=performance.now(),idle=0;
-const readMark=()=>{color=getComputedStyle(mc.parentElement).color};
+let morph=0,morphT=0,spin=0,tiltX=0,tiltY=0,tx=0,ty=0,color=[29,92,150],AX=[],mraf=0,lastT=performance.now(),idle=0;
+const readMark=()=>{color=getComputedStyle(mc.parentElement).color.match(/\d+/g).slice(0,3).map(Number);
+  const dark=root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;AX=dark?[[240,124,116],[95,207,142],color]:[[212,72,63],[47,158,91],color]};
 const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
 function draw(now){
   mraf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const still=mqReduce.matches;
   morph+=(morphT-morph)*Math.min(1,dt*5);const e=ease(Math.min(1,Math.max(0,morph)));
-  if(!still)spin+=dt*.7*(1-e);
+  if(!still)spin+=dt*(.7-.3*e);
   tiltX+=(tx-tiltX)*Math.min(1,dt*6);tiltY+=(ty-tiltY)*Math.min(1,dt*6);
   // 炸开的点用阻尼弹簧拉回原位
   let energy=0;for(let i=0;i<N*3;i++){vel[i]+=(-60*off[i]-7*vel[i])*dt;off[i]+=vel[i]*dt;energy+=Math.abs(vel[i])+Math.abs(off[i])}
   // 变成字母时，自转角度收回到正面（取最近的整圈）
-  const ay=spin*(1-e)+Math.round(spin/6.2832)*6.2832*e+tiltY,ax=.5*(1-e)+tiltX;
+  const ay=spin+tiltY,ax=.48+tiltX;
   const cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax),k=SIZE*.3,f=3.4;
   const out=[];
-  for(let i=0;i<N;i++){const a=torus[i],b=ly[order[i]];
+  for(let i=0;i<N;i++){const a=torus[i],b=axes[order[i]];
     let x=a[0]+(b[0]-a[0])*e+off[i*3],y=a[1]+(b[1]-a[1])*e+off[i*3+1],z=a[2]+(b[2]-a[2])*e+off[i*3+2];
     const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cx-z1*sx,z2=y*sx+z1*cx,p=f/(f+z2);
-    out.push([SIZE/2+x1*k*p,SIZE/2+y1*k*p,z2])}
+    out.push([SIZE/2+x1*k*p,SIZE/2+y1*k*p,z2,axisOf[order[i]]])}
   out.sort((a,b)=>b[2]-a[2]); // 远的先画
-  mx.clearRect(0,0,SIZE,SIZE);mx.fillStyle=color;
-  for(const[x,y,z]of out){const d=Math.max(0,Math.min(1,(1.5-z)/3));mx.globalAlpha=.25+.75*d;mx.beginPath();mx.arc(x,y,.55+1.05*d,0,6.2832);mx.fill()}
+  mx.clearRect(0,0,SIZE,SIZE);
+  const fill=AX.map(c=>`rgb(${c.map((v,j)=>Math.round(color[j]+(v-color[j])*e)).join(',')})`);
+  for(const[x,y,z,ax3]of out){mx.fillStyle=fill[ax3];const d=Math.max(0,Math.min(1,(1.5-z)/3));mx.globalAlpha=.25+.75*d;mx.beginPath();mx.arc(x,y,.55+1.05*d,0,6.2832);mx.fill()}
   mx.globalAlpha=1;
-  const busy=Math.abs(morphT-morph)>.002||energy>.01||Math.abs(tx-tiltX)+Math.abs(ty-tiltY)>.001;
-  if(!still&&!document.hidden&&(busy||morph<.99))mraf=requestAnimationFrame(draw); // 圆环一直在转；字母静止且没别的动静时就停
+  if(!still&&!document.hidden)mraf=requestAnimationFrame(draw); // 两种形态都在慢慢自转
 }
 const go=()=>{if(!mraf){lastT=performance.now();mraf=requestAnimationFrame(draw)}};
 const mono=mc.parentElement;

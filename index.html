@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="林野的个人站">
 <meta property="og:description" content="具身智能研究工程师：VLA 模型的评测与复现、实验工具链，以及一些喜欢的画。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>rect{fill:%2318191b}text{fill:%23fff}@media (prefers-color-scheme:dark){rect{fill:%23ececea}text{fill:%230f1012}}</style><rect width='64' height='64' rx='32'/><text x='32' y='44' font-size='34' font-weight='500' text-anchor='middle' font-family='Noto Sans SC,PingFang SC,Microsoft YaHei,sans-serif'>林</text></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><style>rect{fill:%23ffffff}g{fill:%231d5c96}@media (prefers-color-scheme:dark){rect{fill:%230f1012}g{fill:%238fbbe6}}</style><rect width='24' height='24' rx='12'/><g><circle cx='4' cy='12.5' r='1.1'/><circle cx='8' cy='9.5' r='1.6'/><circle cx='12' cy='8.2' r='2'/><circle cx='16' cy='9.6' r='1.6'/><circle cx='20' cy='12.6' r='1.1'/><circle cx='6' cy='16.4' r='.85'/><circle cx='10' cy='14.4' r='1.2'/><circle cx='14' cy='14.6' r='1.1'/><circle cx='18' cy='16.6' r='.8'/></g></svg>">
 <meta name="claude:search" content="研究者个人主页：顶部居中一条玻璃质感的胶囊导航（左边圆形字标、右边深浅色切换），背景是实时计算、缓慢起伏的蓝灰色点阵海浪，正文两侧更浓、文字底下更淡。首屏左边是一幅每次随机的竖幅插画和联系方式，右边是名字和简介；下面依次是近况、经历、项目（带横幅配图和标签）、文章和荣誉。">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
@@ -57,6 +57,9 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .glass{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
 .mono,.round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;padding:0;color:var(--ink);cursor:pointer;font:500 var(--t-m)/1 var(--sans);transition:transform .2s}
 .mono:hover,.round:hover{transform:translateY(-1px)}
+.mono{color:var(--accent)}.mono svg{width:24px;height:24px}
+.mono:hover circle{animation:bob .9s cubic-bezier(.3,.7,.3,1)}.mono circle:nth-child(odd){animation-delay:.08s}
+@keyframes bob{40%{transform:translateY(-1.5px)}}
 .round svg{width:18px;height:18px}.round svg[hidden]{display:none}
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px}
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
@@ -169,7 +172,7 @@ footer p{margin:0}
 <canvas id="waves" aria-hidden="true"></canvas>
 
 <header class="top">
-  <a class="mono glass" href="#about" aria-label="回到顶部">林</a>
+  <a class="mono glass" href="#about" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="12.5" r="1.1"/><circle cx="8" cy="9.5" r="1.6"/><circle cx="12" cy="8.2" r="2"/><circle cx="16" cy="9.6" r="1.6"/><circle cx="20" cy="12.6" r="1.1"/><circle cx="6" cy="16.4" r=".85"/><circle cx="10" cy="14.4" r="1.2"/><circle cx="14" cy="14.6" r="1.1"/><circle cx="18" cy="16.6" r=".8"/></g></svg></a>
   <nav class="nav glass" aria-label="主导航">
     <i aria-hidden="true"></i>
     <a href="#about">其人</a><a href="#experience">履迹</a><a href="#projects">所作</a><a href="#writing">札记</a><a href="#awards">嘉许</a>

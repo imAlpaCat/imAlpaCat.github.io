@@ -389,15 +389,16 @@ addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;ripple
 root.addEventListener('mouseleave',()=>{ptr.onT=0});
 
 
-/* ---------- 左上角标志：一团 3D 点云 ----------
-   平时是一只慢慢自转的圆环（向 donut.c 致敬，也像机器人相机看到的点云）；指针越近，它越朝指针倾斜；
+/* ---------- 左上角标志：一条首尾相接的三叶结 ----------
+   平时 84 个点沿一条三叶结闭环流动，三道光脉冲绕着它追逐：三片叶子是具身智能的"感知 → 决策 → 执行"，
+   整条线首尾相接、永不停下，就是机器人和世界之间不断转下去的那个闭环。指针越近，它越朝指针倾斜；
    悬停或键盘聚焦时，同一批点飞过去重组成一组红绿蓝的 xyz 坐标轴；点一下点云炸开再弹回，背景从这里荡出一圈涟漪。 */
 {
 const mc=$('#mark'),mx=mc.getContext('2d'),SIZE=44,N=84;
 const dpr=Math.min(devicePixelRatio||1,2);mc.width=mc.height=SIZE*dpr;mx.setTransform(dpr,0,0,dpr,0,0);
-// 形状一：圆环，大圆 12 份 × 小圆 7 份 = 84 个点
-const torus=[];for(let i=0;i<12;i++)for(let j=0;j<7;j++){const u=i/12*6.2832,v=j/7*6.2832+i*.45,R=1,r=.42;
-  torus.push([(R+r*Math.cos(v))*Math.cos(u),r*Math.sin(v),(R+r*Math.cos(v))*Math.sin(u)])}
+// 形状一：三叶结（参数 t 走一圈回到起点），在纸面内慢慢转 rz
+const knot=(t,rz)=>{const x=(Math.sin(t)+2*Math.sin(2*t))*.38,y=(Math.cos(t)-2*Math.cos(2*t))*.38-.08,z=-Math.sin(3*t)*.38,c=Math.cos(rz),s=Math.sin(rz);
+  return[x*c-y*s,x*s+y*c,z]};
 // 形状二：一组 xyz 坐标轴（机器人软件里到处都是的 TF 坐标系）：每根轴 20 个点的轴杆 + 8 个点的箭头 = 28，三根 84 个点
 const axes=[],axisOf=[];
 [[1,0,0],[0,-1,0],[0,0,-1]].forEach((u,k)=>{ // 屏幕坐标 y 朝下，所以 y 轴取 -1 让它朝上；z 轴朝向观众
@@ -409,29 +410,34 @@ const axes=[],axisOf=[];
 // 两个形状的点随机配对，变形时点会交错着飞，而不是整体平移
 const order=[...Array(N).keys()];for(let i=N-1,s=11;i>0;i--){s=(s*16807)%2147483647;const j=s%(i+1);[order[i],order[j]]=[order[j],order[i]]}
 const off=new Float32Array(N*3),vel=new Float32Array(N*3); // 点击炸开用的偏移和速度
-let morph=0,morphT=0,spin=0,tiltX=0,tiltY=0,tx=0,ty=0,color=[29,92,150],AX=[],mraf=0,lastT=performance.now(),idle=0;
+let flow=0,morph=0,morphT=0,spin=0,tiltX=0,tiltY=0,tx=0,ty=0,color=[29,92,150],AX=[],mraf=0,lastT=performance.now(),idle=0;
 const readMark=()=>{color=getComputedStyle(mc.parentElement).color.match(/\d+/g).slice(0,3).map(Number);
   const dark=root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;AX=dark?[[240,124,116],[95,207,142],color]:[[212,72,63],[47,158,91],color]};
 const ease=x=>x<.5?4*x*x*x:1-(-2*x+2)**3/2;
 function draw(now){
   mraf=0;const dt=Math.min(.05,(now-lastT)/1000);lastT=now;const still=mqReduce.matches;
   morph+=(morphT-morph)*Math.min(1,dt*5);const e=ease(Math.min(1,Math.max(0,morph)));
-  if(!still)spin+=dt*(.7-.3*e);
+  if(!still){spin+=dt*.4;flow+=dt*.5}
   tiltX+=(tx-tiltX)*Math.min(1,dt*6);tiltY+=(ty-tiltY)*Math.min(1,dt*6);
   // 炸开的点用阻尼弹簧拉回原位
   let energy=0;for(let i=0;i<N*3;i++){vel[i]+=(-60*off[i]-7*vel[i])*dt;off[i]+=vel[i]*dt;energy+=Math.abs(vel[i])+Math.abs(off[i])}
-  // 变成字母时，自转角度收回到正面（取最近的整圈）
-  const ay=spin+tiltY,ax=.48+tiltX;
+  // 三叶结正对着人、轻轻左右摆（侧过去就只剩一条线了）；坐标轴绕竖直方向整圈转，好看出是三维的
+  const ay=Math.sin(spin*.8)*.45*(1-e)+spin*1.4*e+tiltY,ax=.18+.3*e+tiltX,rz=spin*.35;
   const cy=Math.cos(ay),sy=Math.sin(ay),cx=Math.cos(ax),sx=Math.sin(ax),k=SIZE*.3,f=3.4;
-  const out=[];
-  for(let i=0;i<N;i++){const a=torus[i],b=axes[order[i]];
-    let x=a[0]+(b[0]-a[0])*e+off[i*3],y=a[1]+(b[1]-a[1])*e+off[i*3+1],z=a[2]+(b[2]-a[2])*e+off[i*3+2];
-    const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cx-z1*sx,z2=y*sx+z1*cx,p=f/(f+z2);
-    out.push([SIZE/2+x1*k*p,SIZE/2+y1*k*p,z2,axisOf[order[i]]])}
-  out.sort((a,b)=>b[2]-a[2]); // 远的先画
+  const P=(x,y,z)=>{const x1=x*cy+z*sy,z1=-x*sy+z*cy,y1=y*cx-z1*sx,z2=y*sx+z1*cx,p=f/(f+z2);return[SIZE/2+x1*k*p,SIZE/2+y1*k*p,z2]};
   mx.clearRect(0,0,SIZE,SIZE);
+  // 先画一根极细的轨道线，点在上面流
+  if(e<.98){mx.beginPath();for(let j=0;j<=120;j++){const[x,y]=P(...knot(j/120*6.2832,rz));j?mx.lineTo(x,y):mx.moveTo(x,y)}
+    mx.strokeStyle=`rgb(${color})`;mx.globalAlpha=.22*(1-e);mx.lineWidth=.6;mx.stroke()}
+  const out=[];
+  for(let i=0;i<N;i++){const ti=i/N*6.2832+flow,a=knot(ti,rz),b=axes[order[i]];
+    const w=.5+.5*Math.cos(3*(ti-flow*3.2)); // 三道光脉冲，比点流得快，像信号沿环路传递
+    let x=a[0]+(b[0]-a[0])*e+off[i*3],y=a[1]+(b[1]-a[1])*e+off[i*3+1],z=a[2]+(b[2]-a[2])*e+off[i*3+2];
+    out.push([...P(x,y,z),axisOf[order[i]],w*w*(1-e)+e])}
+  out.sort((a,b)=>b[2]-a[2]); // 远的先画
   const fill=AX.map(c=>`rgb(${c.map((v,j)=>Math.round(color[j]+(v-color[j])*e)).join(',')})`);
-  for(const[x,y,z,ax3]of out){mx.fillStyle=fill[ax3];const d=Math.max(0,Math.min(1,(1.5-z)/3));mx.globalAlpha=.25+.75*d;mx.beginPath();mx.arc(x,y,.55+1.05*d,0,6.2832);mx.fill()}
+  for(const[x,y,z,ax3,w]of out){mx.fillStyle=fill[ax3];const d=Math.max(0,Math.min(1,(1.5-z)/3));
+    mx.globalAlpha=(.25+.75*d)*(.3+.7*w);mx.beginPath();mx.arc(x,y,(.45+.9*d)*(.75+.55*w),0,6.2832);mx.fill()}
   mx.globalAlpha=1;
   if(!still&&!document.hidden)mraf=requestAnimationFrame(draw); // 两种形态都在慢慢自转
 }
@@ -443,7 +449,7 @@ mono.addEventListener('focus',()=>{morphT=1;go()});mono.addEventListener('blur',
 if(fine.matches)addEventListener('pointermove',e=>{const b=mc.getBoundingClientRect(),dx=e.clientX-(b.left+b.width/2),dy=e.clientY-(b.top+b.height/2),
   near=Math.max(0,1-Math.hypot(dx,dy)/420);ty=Math.max(-1,Math.min(1,dx/160))*.7*near;tx=-Math.max(-1,Math.min(1,dy/160))*.7*near;go()},{passive:true});
 mono.addEventListener('click',()=>{
-  for(let i=0;i<N;i++){const t=torus[i],l=Math.hypot(...t)||1;for(let j=0;j<3;j++)vel[i*3+j]+=t[j]/l*(5+Math.random()*4)}
+  for(let i=0;i<N;i++){const t=knot(i/N*6.2832+flow,spin*.35),l=Math.hypot(...t)||1;for(let j=0;j<3;j++)vel[i*3+j]+=t[j]/l*(5+Math.random()*4)}
   const b=mc.getBoundingClientRect();ripples.push({x:b.left+b.width/2,y:b.top+b.height/2,age:0});wake();go()});
 new MutationObserver(()=>{readMark();go()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
 mqDark.addEventListener('change',()=>{readMark();go()});document.addEventListener('visibilitychange',go);mqReduce.addEventListener('change',go);

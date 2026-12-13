@@ -33,7 +33,7 @@
   --glass-shadow:0 0 0 1px var(--edge),0 4px 16px var(--lift);
   --sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.12));
   --rim-low:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.05));--glint:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.07));
-  --tint:light-dark(rgba(255,255,255,.34),rgba(22,24,28,.36));--inner-glow:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.06));
+  --tint:light-dark(rgba(255,255,255,.34),rgba(22,24,28,.36));--tint-s:light-dark(rgba(255,255,255,.12),rgba(22,24,28,.18));--edge-dark:light-dark(rgba(20,30,45,.1),rgba(0,0,0,.35));--inner-glow:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.06));
   --spec:light-dark(rgba(255,255,255,1),rgba(255,255,255,.5));--spec2:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.18));
   --pill:light-dark(#ffffff,rgba(255,255,255,.12));
   --wave:light-dark(#4f6f92,#7f9dc0);
@@ -79,7 +79,7 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
    4. 手感：按下时玻璃像果冻一样被压扁再弹回。 */
 .nav,.mono,#theme{position:relative;isolation:isolate}
 :is(.nav,.mono,#theme)::before,:is(.nav,.mono,#theme)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
-  opacity:0;transition:opacity .45s ease,scale .6s cubic-bezier(.2,.9,.25,1.12)}
+  opacity:0;transition:opacity .45s ease,scale .6s cubic-bezier(.2,.9,.25,1.12),transform .5s cubic-bezier(.3,1.4,.5,1)}
 :is(.nav,.mono,#theme)::before{scale:.96;
   background:radial-gradient(80px circle at var(--gx,50%) var(--gy,-30%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 60%),var(--glass);
   box-shadow:inset 0 0 10px var(--inner-glow),inset 0 -6px 12px -8px var(--rim-low),0 1px 2px var(--lift),0 12px 36px var(--lift);
@@ -93,6 +93,11 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
 .lifted :is(.nav,.mono,#theme)::before,.lifted :is(.nav,.mono,#theme)::after{opacity:1;scale:1}
 .lifted .nav{background:none;border-color:transparent;box-shadow:none}
+.lg :is(.mono,#theme)::before{background:radial-gradient(60px circle at var(--gx,50%) var(--gy,-30%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 50%),var(--tint-s);
+  box-shadow:inset 0 0 8px var(--inner-glow),inset 0 -8px 10px -9px var(--edge-dark),inset 0 0 0 .5px var(--edge-dark),0 1px 2px var(--lift),0 10px 28px var(--lift)}
+.lg :is(.mono,#theme)::after{padding:1.5px}
+/* 弹性：鼠标靠近时，玻璃会被“吸”过去一点、朝那个方向微微拉长（--ex/--ey 平移，--sx/--sy 拉伸，由脚本算） */
+:is(.nav,.mono,#theme)::before,:is(.nav,.mono,#theme)::after{transform:translate(var(--ex,0),var(--ey,0)) scale(var(--sx,1),var(--sy,1))}
 .lifted :is(.mono,#theme):active{scale:.92}
 @media (prefers-reduced-motion:reduce){:is(.nav,.mono,#theme)::before,:is(.nav,.mono,#theme)::after{transition:opacity .2s;scale:1}.lifted :is(.mono,#theme):active{scale:1}}
 
@@ -603,18 +608,18 @@ if(chromium&&CSS.supports('backdrop-filter','blur(1px)')){
   const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('aria-hidden','true');
   svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';document.body.prepend(svg);
   const S=42,BEZEL=14,els=[['nav',$('.nav')],['mono',$('.mono')],['theme',$('#theme')]];let disps=[],k=0,kT=0,raf=0;
-  const mapURL=(w,h,r)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+  const mapURL=(w,h,r,B)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
     for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=i+.5,py=j+.5,cx=Math.min(Math.max(px,r),w-r),cy=Math.min(Math.max(py,r),h-r),vx=cx-px,vy=cy-py,l=Math.hypot(vx,vy),o=(j*w+i)*4;
-      let dx=0,dy=0;if(l>0){const t=Math.max(0,Math.min(1,1-(r-l)/BEZEL)),f=t*t;dx=vx/l*f;dy=vy/l*f}
+      let dx=0,dy=0;if(l>0){const t=Math.max(0,Math.min(1,1-(r-l)/B)),f=t*t*(1.6-.6*t); /* 越靠边越陡，像凸透镜的边缘 */dx=vx/l*f;dy=vy/l*f}
       d[o]=128+dx*127;d[o+1]=128+dy*127;d[o+2]=128;d[o+3]=255}
     x.putImageData(im,0,0);return c.toDataURL()};
   const chan=(n,sc)=>{const m=['1 0 0 0 0','0 1 0 0 0','0 0 1 0 0'].map((row,i)=>i===n?row:'0 0 0 0 0').join(' ');
     return`<feDisplacementMap in="SourceGraphic" in2="m" scale="0" data-s="${sc}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" type="matrix" values="${m} 0 0 0 1 0" result="c${n}"/>`};
   function build(){let defs='';
     for(const[id,el]of els){const b=el.getBoundingClientRect(),w=Math.round(b.width),h=Math.round(b.height);if(!w||!h)continue;
-      const r=Math.min(h/2,w/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||h/2);
+      const r=Math.min(h/2,w/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||h/2),B=Math.min(BEZEL,Math.min(w,h)*.36);
       defs+=`<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
-        <feImage href="${mapURL(w,h,r)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
+        <feImage href="${mapURL(w,h,r,B)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
         ${chan(0,S)}${chan(1,S*1.05)}${chan(2,S*1.1)}
         <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"/></filter>`;
       el.style.setProperty('--lgf',`url(#lg-${id})`)}
@@ -630,7 +635,11 @@ if(chromium&&CSS.supports('backdrop-filter','blur(1px)')){
 // 亮边朝着鼠标：算出鼠标相对每块玻璃中心的方向，渐变从那一侧开始最亮
 let lr=0,lx=0,ly=0;const glassEls=[$('.nav'),$('.mono'),$('#theme')];
 addEventListener('pointermove',e=>{lx=e.clientX;ly=e.clientY;if(lr||!root.classList.contains('lifted'))return;lr=requestAnimationFrame(()=>{lr=0;
-  for(const el of glassEls){const b=el.getBoundingClientRect(),dx=b.left+b.width/2-lx,dy=b.top+b.height/2-ly;el.style.setProperty('--la',`${Math.atan2(dx,-dy)*180/Math.PI}deg`)}})},{passive:true});
+  for(const el of glassEls){const b=el.getBoundingClientRect(),dx=b.left+b.width/2-lx,dy=b.top+b.height/2-ly;el.style.setProperty('--la',`${Math.atan2(dx,-dy)*180/Math.PI}deg`);
+    // 鼠标到玻璃外框的距离；90px 以内开始被吸，越近吸得越多（最多 3px），并朝鼠标方向拉长一点
+    const ox=Math.max(b.left-lx,0,lx-b.right),oy=Math.max(b.top-ly,0,ly-b.bottom),d=Math.hypot(ox,oy),pull=mqReduce.matches?0:Math.max(0,1-d/90)**2,l=Math.hypot(dx,dy)||1;
+    const ux=-dx/l,uy=-dy/l;el.style.setProperty('--ex',`${(ux*pull*3).toFixed(2)}px`);el.style.setProperty('--ey',`${(uy*pull*3).toFixed(2)}px`);
+    el.style.setProperty('--sx',(1+Math.abs(ux)*pull*.05).toFixed(3));el.style.setProperty('--sy',(1+Math.abs(uy)*pull*.05).toFixed(3))}})},{passive:true});
 }
 
 /* ---------- 页尾：格言和小恐龙 ----------

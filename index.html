@@ -338,7 +338,7 @@ function showPortrait(tries=3){
   const x=tall[ti++%tall.length];if(!x)return;
   const box=$('#portrait'),old=box.querySelector('img'),im=new Image();
   im.decoding='async';im.alt='随机插画';im.className='out';
-  im.onload=()=>{box.prepend(im);requestAnimationFrame(()=>im.classList.remove('out'));
+  im.onload=()=>{box.prepend(im);tintFrom(im);requestAnimationFrame(()=>im.classList.remove('out'));
     if(old){old.classList.add('out');setTimeout(()=>old.remove(),500)}
     $('#credit').innerHTML=credit(x);$('#credit').hidden=false;box.querySelector('.ph')?.remove()};
   im.onerror=()=>{if(tries>1)showPortrait(tries-1)}; // 这张坏了就换下一张
@@ -386,12 +386,26 @@ if(fine.matches){
 /* ---------- 背景：点阵海浪 ----------
    每个点的大小和浓淡由几道不同方向、不同速度的正弦波叠加决定，看起来像缓慢起伏的水面；
    正文那一栏底下压淡（mask），两侧留白处最浓；指针附近的点被推开，点击会荡开一圈涟漪。
+   越往页面下方海越平静：按点在整页里的位置把浪高压低，读到页尾几乎是一片平静的水面，接上小恐龙的地平线。
+   点的颜色带一点当前插画的主色（见 tintFrom），换图时慢慢过渡过去。
    系统开了"减少动态效果"时只画一帧静止的。 */
 const cv=$('#waves'),ctx=cv.getContext('2d');
-let W=0,H=0,GAP=16,pts=new Float32Array(0),col='#4f6f92',raf=0,last=0;const t0=performance.now();
+const TAU2=Math.PI*2;let W=0,H=0,GAP=16,pts=new Float32Array(0),col='#4f6f92',raf=0,last=0,baseRGB=[79,111,146],curRGB=null,tint=null;const t0=performance.now();
 const ptr={x:-1e4,y:-1e4,sx:-1e4,sy:-1e4,on:0,onT:0},ripples=[];
 const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
-const readCol=()=>{probe.style.color='var(--wave)';col=getComputedStyle(probe).color};
+const readCol=()=>{probe.style.color='var(--wave)';baseRGB=getComputedStyle(probe).color.match(/[\d.]+/g).slice(0,3).map(Number)};
+const isDk=()=>root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;
+// 插画取色：缩成 24×32 的小图，挑饱和、不太暗也不太亮的像素，按饱和度加权统计色相直方图，取最多的那一档（取平均会把红蓝两色混成发灰的紫）。
+// 得到的色相只用来给点阵染色（固定的饱和度和亮度，按主题分深浅），按六四开和原来的蓝灰色混合，所以再艳的画也只是微微泛色。
+function tintFrom(img){const c=document.createElement('canvas');c.width=24;c.height=32;const g=c.getContext('2d',{willReadFrequently:true});
+  let d;try{g.drawImage(img,0,0,24,32);d=g.getImageData(0,0,24,32).data}
+  catch(e){if(e.name==='SecurityError'){tint=null;return}throw e} // 跨域的原图读不了像素：保持原来的蓝灰色（纯装饰，不影响内容）
+  const bins=new Float32Array(24),hs=new Float32Array(24);let sw=0;for(let i=0;i<d.length;i+=4){const r=d[i]/255,gg=d[i+1]/255,b=d[i+2]/255,mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),sat=mx?(mx-mn)/mx:0;
+    if(sat<.22||mx<.25||mx>.97)continue;let h=mx===r?(gg-b)/(mx-mn):mx===gg?2+(b-r)/(mx-mn):4+(r-gg)/(mx-mn);h=(h*Math.PI/3+TAU2)%TAU2;const w=sat*sat,k=Math.floor(h/TAU2*24)%24;bins[k]+=w;hs[k]+=h*w;sw+=w}
+  let best=0;for(let k=1;k<24;k++)if(bins[k]+.5*(bins[(k+1)%24]+bins[(k+23)%24])>bins[best]+.5*(bins[(best+1)%24]+bins[(best+23)%24]))best=k;
+  tint=sw>3?hs[best]/bins[best]:null;wake()}
+const hsl=(h,S,L)=>{const f=n=>{const k=(n+h/(Math.PI/6))%12;return 255*(L-S*Math.min(L,1-L)*Math.max(-1,Math.min(k-3,9-k,1)))};return[f(0),f(8),f(4)]};
+const targetRGB=()=>{if(tint===null)return baseRGB;const t=hsl(tint,.38,isDk()?.66:.46);return baseRGB.map((v,i)=>v*.6+t[i]*.4)};
 function layout(){
   const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;GAP=W<600?18:16;
   cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -412,12 +426,17 @@ function frame(now){
   ptr.sx+=(ptr.x-ptr.sx)*.2;ptr.sy+=(ptr.y-ptr.sy)*.2;ptr.on+=(ptr.onT-ptr.on)*.08;
   for(const r of ripples)r.age+=.033;while(ripples.length&&ripples[0].age>2)ripples.shift();
   for(const b of buckets)b.length=0;
+  // 平静程度：点在整页的相对位置从 30% 到 95%，浪高从原来降到不到两成（平滑过渡）
+  const docH=document.documentElement.scrollHeight||1,sy0=scrollY,calmAt=y=>{let u=((y+sy0)/docH-.3)/.65;u=u<0?0:u>1?1:u;return u*u*(3-2*u)};
+  const tg=targetRGB();if(!curRGB)curRGB=tg.slice();
+  for(let i=0;i<3;i++)curRGB[i]+=(tg[i]-curRGB[i])*(still?1:.05); // 换图后约一秒半慢慢变过去
+  col=`rgb(${curRGB.map(Math.round).join(',')})`;
   for(let i=0;i<pts.length;i+=3){
     let x=pts[i],y=pts[i+1];const m=pts[i+2];
-    const h=wave(x,y,t);
+    const calm=calmAt(y),h=wave(x,y,t)*(1-.82*calm);
     let v=(h+1)/2;v=v*v*(3-2*v);
     let size=.45+1.55*v*v,a=(.12+.88*v)*m*base;
-    y+=Math.cos(h*2.2)*2.2;
+    y+=Math.cos(h*2.2)*2.2*(1-calm);
     if(!still&&ptr.on>.01){const dx=x-ptr.sx,dy=y-ptr.sy,d2=dx*dx+dy*dy;
       if(d2<19600){const d=Math.sqrt(d2)||1,f=(1-d/140)**2*ptr.on;x+=dx/d*f*14;y+=dy/d*f*14;size+=f*.6}}
     for(const r of ripples){const dx=x-r.x,dy=y-r.y,d=Math.sqrt(dx*dx+dy*dy)||1,band=d-r.age*320;
@@ -549,7 +568,7 @@ const syncTheme=()=>{const d=isDark();themeBtn.setAttribute('aria-label',d?'切�
 themeBtn.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){/* 存储不可用：只在本次打开有效 */}});
 const onTheme=()=>{readCol();syncTheme();wake()};
 let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();wake()},120)});
-document.addEventListener('visibilitychange',wake);mqReduce.addEventListener('change',wake);mqDark.addEventListener('change',onTheme);
+document.addEventListener('visibilitychange',wake);addEventListener('scroll',wake,{passive:true});mqReduce.addEventListener('change',wake);mqDark.addEventListener('change',onTheme);
 new MutationObserver(onTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
 readCol();syncTheme();layout();wake();
 

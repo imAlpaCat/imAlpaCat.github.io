@@ -54,14 +54,16 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* ---------- 顶栏：三块玻璃，左字标、中导航、右深浅色 ---------- */
 .top{position:fixed;top:16px;left:50%;z-index:80;width:min(var(--w),calc(100% - 2*var(--pad)));translate:-50% 0;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .top>*{pointer-events:auto}
-.glass{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
-.mono,.round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;padding:0;color:var(--ink);cursor:pointer;font:500 var(--t-m)/1 var(--sans);transition:transform .2s}
-.mono:hover,.round:hover{transform:translateY(-1px)}
-.mono{color:var(--accent)}.mono svg{width:24px;height:24px}
-.mono:hover circle{animation:bob .9s cubic-bezier(.3,.7,.3,1)}.mono circle:nth-child(odd){animation-delay:.08s}
-@keyframes bob{40%{transform:translateY(-1.5px)}}
+/* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动（见脚本），像从点阵里浮起的一朵浪 */
+.mono,.round{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;padding:0;border:0;background:none;cursor:pointer;transition:background-color .25s,color .25s}
+.mono{color:var(--accent)}.mono svg{width:28px;height:28px;overflow:visible}
+.round{color:var(--muted)}.round:hover{color:var(--ink);background:var(--hover)}
 .round svg{width:18px;height:18px}.round svg[hidden]{display:none}
-.nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px}
+.nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
+/* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
+.lifted .nav{background:var(--glass);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
+.fog{position:fixed;inset:0 0 auto;height:96px;z-index:79;pointer-events:none;background:linear-gradient(var(--bg) 25%,transparent);opacity:0;transition:opacity .4s}
+.lifted .fog{opacity:1}
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
 /* 选中态是一块滑动的白色胶囊，跟着滚动位置移动 */
@@ -77,7 +79,7 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .portrait img.out{opacity:0}
 .portrait:hover img{scale:1.03}
 .ph{position:absolute;inset:0;display:grid;place-items:center;font:300 88px/1 var(--sans);color:var(--faint);opacity:.35}
-.shuffle{position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .25s,transform .4s}
+.shuffle{background:rgba(15,17,22,.45);color:#fff!important;border:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .25s,transform .4s}
 .shuffle svg{width:15px;height:15px}
 .shuffle:active{transform:rotate(-90deg)}
 .credit{position:absolute;left:10px;bottom:10px;z-index:2;max-width:calc(100% - 20px);padding:2px 10px;border-radius:999px;background:rgba(15,17,22,.5);color:#fff;font-size:12px;line-height:1.8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
@@ -171,13 +173,14 @@ footer p{margin:0}
 <a class="skip" href="#about">跳到正文</a>
 <canvas id="waves" aria-hidden="true"></canvas>
 
+<div class="fog" aria-hidden="true"></div>
 <header class="top">
-  <a class="mono glass" href="#about" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="12.5" r="1.1"/><circle cx="8" cy="9.5" r="1.6"/><circle cx="12" cy="8.2" r="2"/><circle cx="16" cy="9.6" r="1.6"/><circle cx="20" cy="12.6" r="1.1"/><circle cx="6" cy="16.4" r=".85"/><circle cx="10" cy="14.4" r="1.2"/><circle cx="14" cy="14.6" r="1.1"/><circle cx="18" cy="16.6" r=".8"/></g></svg></a>
-  <nav class="nav glass" aria-label="主导航">
+  <a class="mono" href="#about" aria-label="回到顶部"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><circle cx="4" cy="12.5" r="1.1"/><circle cx="8" cy="9.5" r="1.6"/><circle cx="12" cy="8.2" r="2"/><circle cx="16" cy="9.6" r="1.6"/><circle cx="20" cy="12.6" r="1.1"/><circle cx="6" cy="16.4" r=".85"/><circle cx="10" cy="14.4" r="1.2"/><circle cx="14" cy="14.6" r="1.1"/><circle cx="18" cy="16.6" r=".8"/></g></svg></a>
+  <nav class="nav" aria-label="主导航">
     <i aria-hidden="true"></i>
     <a href="#about">其人</a><a href="#experience">履迹</a><a href="#projects">所作</a><a href="#writing">札记</a><a href="#awards">嘉许</a>
   </nav>
-  <button class="round glass" type="button" id="theme" aria-label="切换深浅色"><svg data-when="light" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg><svg data-when="dark" hidden viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+  <button class="round" type="button" id="theme" aria-label="切换深浅色"><svg data-when="light" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg><svg data-when="dark" hidden viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
 </header>
 
 <div class="page">
@@ -185,7 +188,7 @@ footer p{margin:0}
     <aside>
       <figure class="portrait" id="portrait" style="margin:0">
         <div class="ph" aria-hidden="true">林</div>
-        <button class="shuffle glass" type="button" id="shuffle" aria-label="换一张插画" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></g></svg></button>
+        <button class="shuffle" type="button" id="shuffle" aria-label="换一张插画" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></g></svg></button>
         <figcaption class="credit" id="credit" hidden></figcaption>
       </figure>
       <nav class="contact" aria-label="在别处找到我">
@@ -316,7 +319,8 @@ function spy(){
   if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)return select('awards');
   let cur='about';for(const s of secs)if(s.getBoundingClientRect().top<innerHeight*.33)cur=owner[s.id];select(cur);
 }
-addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);document.fonts.ready.then(spy);spy();
+const lift=()=>root.classList.toggle('lifted',scrollY>48);
+addEventListener('scroll',()=>{spy();lift()},{passive:true});lift();addEventListener('resize',spy);document.fonts.ready.then(spy);spy();
 
 /* ---------- 名字：指针越近，笔画越粗 ---------- */
 const chars=[...document.querySelectorAll('.name .zh span')],cw=chars.map(()=>({w:400,t:400}));let nraf=0;
@@ -339,12 +343,23 @@ const probe=document.createElement('i');probe.hidden=true;document.body.append(p
 const readCol=()=>{probe.style.color='var(--wave)';col=getComputedStyle(probe).color};
 function layout(){
   const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;GAP=W<600?18:16;
-  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  mrect=mono.getBoundingClientRect();cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
   const cols=Math.ceil(W/GAP)+1,rows=Math.ceil(H/GAP)+1;pts=new Float32Array(cols*rows*3);
   // 每个点存 x、y 和正文遮罩（正文栏底下 .3，两侧 1，中间平滑过渡）
   const half=Math.min(W,880)/2,soft=W<900?0:1;
   for(let r=0,i=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*GAP+(r%2)*GAP/2,y=r*GAP;
     const e=Math.min(1,Math.max(0,(Math.abs(x-W/2)-half+80)/220));pts[i++]=x;pts[i++]=y;pts[i++]=soft?.3+.7*e*e*(3-2*e):.42}
+}
+// 三道波：主浪斜着往右上走、被一道慢波扭弯；一道交叉浪；一道细碎的短波。返回 -1..1
+const wave=(x,y,t)=>.55*Math.sin(x*.0055-y*.0032+t*.55+1.4*Math.sin(y*.0035+x*.001-t*.18))
+  +.3*Math.sin((x+y*1.6)*.0042-t*.8)+.15*Math.sin(x*.013+y*.009+t*1.1);
+// 左上角标志：9 个点按自己在屏幕上的位置取同一道海浪，大小和高低跟着背景一起起伏
+const mono=$('.mono'),mdots=[...mono.querySelectorAll('circle')].map(c=>({c,x:+c.getAttribute('cx'),y:+c.getAttribute('cy'),r:+c.getAttribute('r')}));
+let mrect=mono.getBoundingClientRect();
+function markStep(t){
+  const k=mrect.width/24;
+  for(const d of mdots){const h=wave(mrect.left+d.x*k,mrect.top+d.y*k,t),v=(h+1)/2;
+    d.c.setAttribute('r',(d.r*(.7+.6*v)).toFixed(2));d.c.setAttribute('cy',(d.y+Math.cos(h*2.2)*.6).toFixed(2))}
 }
 const B=10,buckets=Array.from({length:B},()=>[]);
 function frame(now){
@@ -356,10 +371,7 @@ function frame(now){
   for(const b of buckets)b.length=0;
   for(let i=0;i<pts.length;i+=3){
     let x=pts[i],y=pts[i+1];const m=pts[i+2];
-    // 三道波：主浪斜着往右上走、被一道慢波扭弯；一道交叉浪；一道细碎的短波
-    const h=.55*Math.sin(x*.0055-y*.0032+t*.55+1.4*Math.sin(y*.0035+x*.001-t*.18))
-           +.3*Math.sin((x+y*1.6)*.0042-t*.8)
-           +.15*Math.sin(x*.013+y*.009+t*1.1);
+    const h=wave(x,y,t);
     let v=(h+1)/2;v=v*v*(3-2*v);
     let size=.45+1.55*v*v,a=(.12+.88*v)*m*base;
     y+=Math.cos(h*2.2)*2.2;
@@ -370,6 +382,7 @@ function frame(now){
     if(a<.02)continue;
     buckets[Math.min(B-1,Math.round(a*(B-1)))].push(x,y,size);
   }
+  if(!still)markStep(t);
   ctx.clearRect(0,0,W,H);ctx.fillStyle=col;
   for(let b=1;b<B;b++){const l=buckets[b];if(!l.length)continue;ctx.globalAlpha=b/(B-1);ctx.beginPath();
     for(let j=0;j<l.length;j+=3){ctx.moveTo(l[j]+l[j+2],l[j+1]);ctx.arc(l[j],l[j+1],l[j+2],0,6.2832)}ctx.fill()}

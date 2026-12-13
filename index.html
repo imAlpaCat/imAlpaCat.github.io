@@ -33,6 +33,8 @@
   --glass-shadow:0 0 0 1px var(--edge),0 4px 16px var(--lift);
   --sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.12));
   --rim-low:light-dark(rgba(255,255,255,.35),rgba(255,255,255,.05));--glint:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.07));
+  --tint:light-dark(rgba(255,255,255,.34),rgba(22,24,28,.36));--inner-glow:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.06));
+  --spec:light-dark(rgba(255,255,255,1),rgba(255,255,255,.5));--spec2:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.18));
   --pill:light-dark(#ffffff,rgba(255,255,255,.12));
   --wave:light-dark(#4f6f92,#7f9dc0);
   --t-xs:13px;--t-s:14px;--t-r:15px;--t-m:16px;--t-l:20px;--t-xl:30px;--t-xxl:40px;
@@ -66,21 +68,33 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #theme{color:var(--mark)} /* 和左上角标志同一种墨色 */
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
 /* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
-.mono,#theme{border:0;transition:color .25s}
+.mono,#theme{border:0;transition:color .25s,scale .45s cubic-bezier(.34,1.56,.64,1)}
 .mono{width:60px;height:44px;border-radius:22px}#theme{width:44px;height:44px;border-radius:50%}
-/* 液态玻璃：滚动后标志、导航、主题按钮各自垫上一块玻璃，正文从底下滑过时被模糊、提亮。
-   玻璃画在 ::before 这层底板上，这样它能整体淡入、从略小放大到原尺寸（背景渐变本身没法做过渡，直接切换会“啪”地出现）。
-   边缘刻意做软：没有实线描边，只靠一道很淡的上沿亮光、一圈半透明的白和两层很散的投影来勾出轮廓。
-   鼠标在玻璃上移动时，一团高光跟着走（--gx/--gy 由脚本更新）。 */
+/* 液态玻璃（照苹果 iOS 26 的 Liquid Glass 思路）：滚动后标志、导航、主题按钮各自垫上一块“透镜”。
+   1. 透镜折射：玻璃边缘一圈会把底下的内容往里弯（像凸透镜的边），中间基本是清的——这是它和普通毛玻璃最大的区别，
+      由脚本按每块玻璃的尺寸生成一张位移图，交给 SVG 滤镜做；边缘的红绿蓝三色弯曲程度略有不同，出现一丝色散。
+      这一步只有 Chrome / Edge 支持，其他浏览器退回到普通毛玻璃（根元素没有 .lg 类时）。
+   2. 出现方式：不是淡入，而是折射从 0 慢慢加强，玻璃像是“凝结”出来的（脚本里动画）。
+   3. 高光：一圈 1px 的亮边，亮的那一侧朝着鼠标的方向（--la），鼠标在玻璃上时还有一团高光跟着走。
+   4. 手感：按下时玻璃像果冻一样被压扁再弹回。 */
 .nav,.mono,#theme{position:relative;isolation:isolate}
-:is(.nav,.mono,#theme)::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
-  background:radial-gradient(90px circle at var(--gx,50%) var(--gy,-20%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 75%),var(--glass);
-  box-shadow:inset 0 1px .5px var(--rim),inset 0 0 0 .5px var(--rim-low),0 1px 3px var(--lift),0 10px 32px var(--lift);
-  -webkit-backdrop-filter:blur(16px) saturate(1.7) brightness(1.03);backdrop-filter:blur(16px) saturate(1.7) brightness(1.03);
-  opacity:0;scale:.94;transition:opacity .45s ease,scale .55s cubic-bezier(.2,.9,.25,1.15)}
-.lifted :is(.nav,.mono,#theme)::before{opacity:1;scale:1}
+:is(.nav,.mono,#theme)::before,:is(.nav,.mono,#theme)::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+  opacity:0;transition:opacity .45s ease,scale .6s cubic-bezier(.2,.9,.25,1.12)}
+:is(.nav,.mono,#theme)::before{scale:.96;
+  background:radial-gradient(80px circle at var(--gx,50%) var(--gy,-30%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 60%),var(--glass);
+  box-shadow:inset 0 0 10px var(--inner-glow),inset 0 -6px 12px -8px var(--rim-low),0 1px 2px var(--lift),0 12px 36px var(--lift);
+  -webkit-backdrop-filter:blur(16px) saturate(1.7) brightness(1.03);backdrop-filter:blur(16px) saturate(1.7) brightness(1.03)}
+.lg :is(.nav,.mono,#theme)::before{background:radial-gradient(80px circle at var(--gx,50%) var(--gy,-30%),var(--glint),transparent 70%),linear-gradient(var(--sheen),transparent 55%),var(--tint);
+  -webkit-backdrop-filter:var(--lgf) saturate(1.9) brightness(1.06);backdrop-filter:var(--lgf) saturate(1.9) brightness(1.06)}
+/* 亮边：一张斜向的渐变，用遮罩只留下 1px 的一圈；两端亮、中间透明，像光从一侧打过来 */
+:is(.nav,.mono,#theme)::after{padding:1px;scale:.96;
+  background:linear-gradient(var(--la,160deg),var(--spec) 0%,transparent 32%,transparent 64%,var(--spec2) 100%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.lifted :is(.nav,.mono,#theme)::before,.lifted :is(.nav,.mono,#theme)::after{opacity:1;scale:1}
 .lifted .nav{background:none;border-color:transparent;box-shadow:none}
-@media (prefers-reduced-motion:reduce){:is(.nav,.mono,#theme)::before{transition:opacity .2s;scale:1}}
+.lifted :is(.mono,#theme):active{scale:.92}
+@media (prefers-reduced-motion:reduce){:is(.nav,.mono,#theme)::before,:is(.nav,.mono,#theme)::after{transition:opacity .2s;scale:1}.lifted :is(.mono,#theme):active{scale:1}}
 
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
@@ -576,6 +590,47 @@ themeBtn.addEventListener('focus',()=>{hovT=1;kick()});themeBtn.addEventListener
 new MutationObserver(kick).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',kick);
 document.addEventListener('visibilitychange',kick);mqReduce.addEventListener('change',kick);
 dark=isDarkNow();if(dark)MOON.forEach((c,i)=>{cur[i][0]=c[0];cur[i][1]=c[1]});kick();
+}
+
+/* ---------- 液态玻璃的透镜（只在 Chrome / Edge 上开） ----------
+   每块玻璃生成一张位移图：红通道存横向、绿通道存纵向的偏移（128 = 不动）。
+   离边缘 14px 以内的像素朝玻璃中心方向偏，越靠边偏得越多（平滑的二次曲线），中间不动——效果就是边缘一圈像凸透镜一样把内容往里弯。
+   红绿蓝三个通道用略有差别的偏移量各做一次再合起来，边缘会有一丝几乎察觉不到的色散。 */
+{
+const chromium=!!navigator.userAgentData?.brands?.some(b=>/Chromium/.test(b.brand));
+if(chromium&&CSS.supports('backdrop-filter','blur(1px)')){
+  root.classList.add('lg');
+  const NS='http://www.w3.org/2000/svg',svg=document.createElementNS(NS,'svg');svg.setAttribute('aria-hidden','true');
+  svg.style.cssText='position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';document.body.prepend(svg);
+  const S=42,BEZEL=14,els=[['nav',$('.nav')],['mono',$('.mono')],['theme',$('#theme')]];let disps=[],k=0,kT=0,raf=0;
+  const mapURL=(w,h,r)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+    for(let j=0;j<h;j++)for(let i=0;i<w;i++){const px=i+.5,py=j+.5,cx=Math.min(Math.max(px,r),w-r),cy=Math.min(Math.max(py,r),h-r),vx=cx-px,vy=cy-py,l=Math.hypot(vx,vy),o=(j*w+i)*4;
+      let dx=0,dy=0;if(l>0){const t=Math.max(0,Math.min(1,1-(r-l)/BEZEL)),f=t*t;dx=vx/l*f;dy=vy/l*f}
+      d[o]=128+dx*127;d[o+1]=128+dy*127;d[o+2]=128;d[o+3]=255}
+    x.putImageData(im,0,0);return c.toDataURL()};
+  const chan=(n,sc)=>{const m=['1 0 0 0 0','0 1 0 0 0','0 0 1 0 0'].map((row,i)=>i===n?row:'0 0 0 0 0').join(' ');
+    return`<feDisplacementMap in="SourceGraphic" in2="m" scale="0" data-s="${sc}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" type="matrix" values="${m} 0 0 0 1 0" result="c${n}"/>`};
+  function build(){let defs='';
+    for(const[id,el]of els){const b=el.getBoundingClientRect(),w=Math.round(b.width),h=Math.round(b.height);if(!w||!h)continue;
+      const r=Math.min(h/2,w/2,parseFloat(getComputedStyle(el).borderTopLeftRadius)||h/2);
+      defs+=`<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+        <feImage href="${mapURL(w,h,r)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
+        ${chan(0,S)}${chan(1,S*1.05)}${chan(2,S*1.1)}
+        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"/></filter>`;
+      el.style.setProperty('--lgf',`url(#lg-${id})`)}
+    svg.innerHTML=`<defs>${defs}</defs>`;disps=[...svg.querySelectorAll('feDisplacementMap')];apply()}
+  const apply=()=>{for(const d of disps)d.setAttribute('scale',(+d.dataset.s*k).toFixed(2))};
+  // “凝结”：滚下去时折射强度从 0 长到满，滚回顶部时反过来
+  const tick=()=>{raf=0;k+=(kT-k)*(mqReduce.matches?1:.14);if(Math.abs(kT-k)<.01)k=kT;apply();if(k!==kT)raf=requestAnimationFrame(tick)};
+  const sync=()=>{kT=root.classList.contains('lifted')?1:0;if(!raf)raf=requestAnimationFrame(tick)};
+  new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:['class']});
+  let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(build,150)});
+  build();document.fonts.ready.then(build);sync();
+}
+// 亮边朝着鼠标：算出鼠标相对每块玻璃中心的方向，渐变从那一侧开始最亮
+let lr=0,lx=0,ly=0;const glassEls=[$('.nav'),$('.mono'),$('#theme')];
+addEventListener('pointermove',e=>{lx=e.clientX;ly=e.clientY;if(lr||!root.classList.contains('lifted'))return;lr=requestAnimationFrame(()=>{lr=0;
+  for(const el of glassEls){const b=el.getBoundingClientRect(),dx=b.left+b.width/2-lx,dy=b.top+b.height/2-ly;el.style.setProperty('--la',`${Math.atan2(dx,-dy)*180/Math.PI}deg`)}})},{passive:true});
 }
 
 /* ---------- 页尾：格言和小恐龙 ----------

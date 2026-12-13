@@ -4,389 +4,391 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>林野的个人站</title>
-<meta name="description" content="林野，具身智能研究工程师。读论文的笔记、仿真评测里踩过的坑，和一些喜欢的画。">
+<meta name="description" content="林野，具身智能研究工程师，关注视觉-语言-动作模型的评测与复现。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="林野的个人站">
-<meta property="og:description" content="读论文的笔记、仿真评测里踩过的坑，和一些喜欢的画。">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>rect{fill:%23232427}text{fill:%23fff}@media (prefers-color-scheme:dark){rect{fill:%23e9e9e6}text{fill:%23111214}}</style><rect width='64' height='64' rx='14'/><text x='32' y='45' font-size='38' font-weight='500' text-anchor='middle' font-family='Noto Sans SC,PingFang SC,Microsoft YaHei,sans-serif'>林</text></svg>">
-<meta name="claude:search" content="一个研究者的个人网站与博客首页设计稿，版式像一本摊开的书：左页是名字、简介、文章、项目和笔记的阅读栏，右页是一幅固定不动的竖幅插画，两页作为一组居中，滚动时一直陪在旁边，鼠标移上去画面会在框里轻轻漂移。鼠标移到文章上，右边的画框会淡入这篇文章的封面，移开后回到插画；项目每一行左边配一张常驻的图。背景是很淡的流动点阵。">
+<meta property="og:description" content="具身智能研究工程师：VLA 模型的评测与复现、实验工具链，以及一些喜欢的画。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><style>rect{fill:%2318191b}text{fill:%23fff}@media (prefers-color-scheme:dark){rect{fill:%23ececea}text{fill:%230f1012}}</style><rect width='64' height='64' rx='32'/><text x='32' y='44' font-size='34' font-weight='500' text-anchor='middle' font-family='Noto Sans SC,PingFang SC,Microsoft YaHei,sans-serif'>林</text></svg>">
+<meta name="claude:search" content="研究者个人主页：顶部居中一条玻璃质感的胶囊导航（左边圆形字标、右边深浅色切换），背景是实时计算、缓慢起伏的蓝灰色点阵海浪，正文两侧更浓、文字底下更淡。首屏左边是一幅每次随机的竖幅插画和联系方式，右边是名字和简介；下面依次是近况、经历、项目（带横幅配图和标签）、文章和荣誉。">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111214" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){/* 存储不可用：跟随系统 */}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Noto+Sans+SC:wght@100..900&display=swap">
 <style>
-/* VOICE: 安静，像一本带扉页插画的书；页面上只有插画一个"响亮"的东西，其余都退后
-   IDEA: 左页是文字，右页是一幅装裱好的画，翻动（滚动）时画一直在
-   PICTURE: 右侧竖幅插画，高度等于屏幕减去四周相同的留白，固定不动；鼠标移上去画面在框里轻轻漂移、署名浮出；悬停文章时画框换成这篇的封面。框本身不动、没有投影
-   COLOUR and TYPE: 纯白纸面、炭黑文字、两档灰，不用强调色，颜色全部交给插画。全站只用一套无衬线：西文 Geist，中文思源黑体；名字用常规字重，层级靠字号和灰度，不靠加粗
-   LAYOUT: 一个对开页：560px 文字栏 + 竖幅插画，两者作为一组在屏幕上居中。留白按书页比例：中缝最窄，上边距略宽，下边距最宽，左右外侧随屏幕变宽；1100px 以下变单栏、不放插画
-   SCALE: 字号只用 13 / 15 / 16 / 21 / 32 / 48 六档；间距都是 8 的倍数（8 16 24 32 40 48 64 96 112） */
+/* VOICE: 一个认真做实验的人的主页：信息密、排得整齐，安静但不空
+   PICTURE: 背景是缓慢起伏的蓝灰色点阵"海浪"，页面两侧浓、正文底下淡；首屏左边一幅随机竖幅插画当作个人形象
+   COLOUR and TYPE: 白底炭黑字，一个深蓝强调色只给正文里的链接和导航选中态；全站一套无衬线：西文 Geist，中文思源黑体，层级靠字号和灰度
+   LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
+   SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
 :root{color-scheme:light dark;
-  /* 三档文字色都过 WCAG AA（小字 4.5:1）：ink 正文，muted 次要，faint 日期和脚注 */
-  --bg:light-dark(#ffffff,#111214);--ink:light-dark(#232427,#e9e9e6);--muted:light-dark(#5c5f67,#a6a9b0);--faint:light-dark(#6b6e75,#868991);
-  --line:light-dark(rgba(20,22,28,.1),rgba(255,255,255,.1));--ul:light-dark(rgba(20,22,28,.22),rgba(255,255,255,.26));
-  --hover:light-dark(rgba(20,22,28,.045),rgba(255,255,255,.055));--surface:light-dark(#f3f3f2,#1a1b1e);
-  --dot:light-dark(#8e929c,#6a6e78);
-  --t-xs:13px;--t-s:15px;--t-m:16px;--t-l:21px;--t-xl:32px;--t-xxl:48px;
-  --r:10px;--measure:560px;--pad:clamp(24px,3.4vw,48px);
-  /* 上 / 下边距跟屏幕高度走，下边比上边宽一点，画框不再顶满整屏；中缝和上边距差不多宽 */
-  --top:clamp(56px,10vh,112px);--bottom:clamp(64px,12vh,136px);
-  --panel:clamp(320px,28vw,500px);--spine:clamp(64px,6.4vw,112px);
+  --bg:light-dark(#ffffff,#0f1012);--ink:light-dark(#18191b,#ececea);--muted:light-dark(#55585f,#a4a7ad);--faint:light-dark(#6b6e75,#8a8d94);
+  --accent:light-dark(#1d5c96,#8fbbe6);
+  --line:light-dark(rgba(20,22,28,.09),rgba(255,255,255,.09));--ul:light-dark(rgba(29,92,150,.3),rgba(143,187,230,.35));
+  --hover:light-dark(rgba(20,22,28,.04),rgba(255,255,255,.05));--surface:light-dark(#f2f3f5,#1a1c20);
+  --glass:light-dark(rgba(255,255,255,.62),rgba(28,30,34,.58));--glass-edge:light-dark(rgba(255,255,255,.8),rgba(255,255,255,.08));
+  /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
+  --edge:light-dark(rgba(23,46,70,.1),rgba(0,0,0,.5));--lift:light-dark(rgba(21,36,55,.09),rgba(0,0,0,.4));
+  --glass-shadow:0 0 0 1px var(--edge),0 4px 16px var(--lift);
+  --pill:light-dark(#ffffff,rgba(255,255,255,.12));
+  --wave:light-dark(#4f6f92,#7f9dc0);
+  --t-xs:13px;--t-s:14px;--t-r:15px;--t-m:16px;--t-l:20px;--t-xl:30px;--t-xxl:40px;
+  --r:12px;--w:880px;--pad:24px;
   --sans:Geist,"Noto Sans SC",sans-serif}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-m)/1.8 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-p,.posts .s,.cards .pd{text-wrap:pretty} /* 避免最后一行只剩一两个字 */
-::selection{background:light-dark(#e4e6ea,#33353b)}
-a{color:inherit;text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:1px;text-underline-offset:4px;transition:text-decoration-color .2s,color .2s}
-a:hover{text-decoration-color:currentColor}
+html{scroll-behavior:smooth;scroll-padding-top:96px}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-r)/1.75 var(--sans);overflow-x:clip;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+p,li{text-wrap:pretty}
+::selection{background:light-dark(#dbe6f2,#2b3644)}
+a{color:inherit;text-decoration:none}
+.prose a,.link{color:var(--accent);text-decoration:underline;text-decoration-color:var(--ul);text-decoration-thickness:1px;text-underline-offset:3px;transition:text-decoration-color .2s}
+.prose a:hover,.link:hover{text-decoration-color:currentColor}
 a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
-.skip{position:fixed;left:16px;top:-60px;z-index:20;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font:var(--t-xs) var(--sans);transition:top .2s}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:6px}
+.skip{position:fixed;left:16px;top:-60px;z-index:90;padding:8px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-size:var(--t-xs);transition:top .2s}
 .skip:focus-visible{top:12px}
-#dots{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+#waves{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
 
-/* 统一的图片框：10px 圆角 + 一圈细边 + 细颗粒，没有投影 */
-.frame{position:relative;border-radius:var(--r);overflow:hidden;isolation:isolate;background:var(--surface);box-shadow:0 0 0 1px var(--line)}
-.frame::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.22;mix-blend-mode:overlay;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+/* ---------- 顶栏：三块玻璃，左字标、中导航、右深浅色 ---------- */
+.top{position:fixed;top:16px;left:50%;z-index:80;width:min(var(--w),calc(100% - 2*var(--pad)));translate:-50% 0;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+.top>*{pointer-events:auto}
+.glass{background:var(--glass);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
+.mono,.round{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;padding:0;color:var(--ink);cursor:pointer;font:500 var(--t-m)/1 var(--sans);transition:transform .2s}
+.mono:hover,.round:hover{transform:translateY(-1px)}
+.round svg{width:18px;height:18px}.round svg[hidden]{display:none}
+.nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px}
+.nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
+.nav a:hover,.nav a[aria-current]{color:var(--ink)}
+/* 选中态是一块滑动的白色胶囊，跟着滚动位置移动 */
+.nav i{position:absolute;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:var(--pill);box-shadow:0 1px 3px light-dark(rgba(21,36,55,.14),transparent);transition:translate .45s cubic-bezier(.3,.8,.2,1),width .45s cubic-bezier(.3,.8,.2,1),opacity .3s;opacity:0}
 
-/* ---------- 版面：对开页。文字栏和插画作为一组居中，中缝固定，不再让文字贴左、中间空出一大块 ---------- */
-.layout{padding:var(--top) var(--pad) var(--bottom);display:grid;grid-template-columns:minmax(0,var(--measure)) var(--panel);column-gap:var(--spine);justify-content:center;align-items:start}
-main{min-width:0}
+.page{width:min(var(--w),calc(100% - 2*var(--pad)));margin:0 auto;padding:128px 0 96px}
 
-.name{display:flex;margin:-.1em 0 0 -.04em;font:400 var(--t-xxl)/1.15 var(--sans);letter-spacing:-.01em}
-.name span{display:inline-block}
-.role{margin:12px 0 0;font:var(--t-s)/1.6 var(--sans);color:var(--faint)}
-.bio{margin-top:40px}
-.bio p{margin:0;text-align:justify}.bio p+p{margin-top:16px} /* 中文正文两端对齐，右边缘和日期列一样齐 */
-/* 图标行：左边是对外链接，右边是两个开关；图标 18px、点击区域 36px，左右各缩进 9px 让图形和文字边缘对齐 */
-.bar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:24px -9px 0}
-.icons{display:flex;gap:4px}
-.ic{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:none;color:var(--muted);cursor:pointer;text-decoration:none;transition:color .2s,background-color .2s}
-.ic:hover,.ic:focus-visible{color:var(--ink);background:var(--hover)}
-.ic:focus-visible{border-radius:8px}
-.ic svg{width:18px;height:18px}.ic svg.sm{width:15px;height:15px}
-.ic svg[hidden]{display:none}
-@media (pointer:coarse){.bar{margin-inline:-13px}.ic{width:44px;height:44px}.icons{gap:0}}
-/* 悬停稍等一下浮出名字，只在有鼠标的设备上 */
+/* ---------- 首屏：插画 + 简介 ---------- */
+.hero{display:grid;grid-template-columns:240px minmax(0,1fr);gap:56px;align-items:start}
+.portrait{position:relative;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:var(--surface);box-shadow:0 0 0 1px var(--line),0 12px 32px var(--lift);animation:unveil 1.4s cubic-bezier(.2,.75,.1,1) .1s backwards}
+@keyframes unveil{from{clip-path:inset(10% 12% 10% 12% round 16px);scale:1.04}to{clip-path:inset(0 round 16px)}}
+.portrait img{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .5s,scale 1.2s cubic-bezier(.2,.7,.1,1)}
+.portrait img.out{opacity:0}
+.portrait:hover img{scale:1.03}
+.ph{position:absolute;inset:0;display:grid;place-items:center;font:300 88px/1 var(--sans);color:var(--faint);opacity:.35}
+.shuffle{position:absolute;top:10px;right:10px;z-index:2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;opacity:0;transition:opacity .25s,transform .4s}
+.shuffle svg{width:15px;height:15px}
+.shuffle:active{transform:rotate(-90deg)}
+.credit{position:absolute;left:10px;bottom:10px;z-index:2;max-width:calc(100% - 20px);padding:2px 10px;border-radius:999px;background:rgba(15,17,22,.5);color:#fff;font-size:12px;line-height:1.8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transition:opacity .25s}
+.credit a{text-decoration:underline;text-underline-offset:2px;text-decoration-color:rgba(255,255,255,.5)}
+.portrait:hover .shuffle,.portrait:hover .credit,.portrait:focus-within .shuffle,.portrait:focus-within .credit{opacity:1}
+@media (hover:none){.shuffle{opacity:1}}
+.contact{display:flex;justify-content:center;gap:4px;margin-top:16px}
+.ic{position:relative;display:grid;place-items:center;width:36px;height:36px;border-radius:10px;color:var(--muted);transition:color .2s,background-color .2s}
+.ic:hover{color:var(--ink);background:var(--hover)}
+.ic svg{width:18px;height:18px}
 @media (hover:hover){
-  .ic::after{content:attr(aria-label);position:absolute;top:calc(100% + 6px);left:50%;z-index:5;translate:-50% -4px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font:var(--t-xs)/1.6 var(--sans);white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,translate .15s}
-  .ic:hover::after,.ic:focus-visible::after{opacity:1;translate:-50% 0;transition-delay:.35s}
+  .ic::after{content:attr(aria-label);position:absolute;top:calc(100% + 6px);left:50%;z-index:5;translate:-50% -4px;padding:2px 8px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;line-height:1.7;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .15s,translate .15s}
+  .ic:hover::after{opacity:1;translate:-50% 0;transition-delay:.3s}
 }
+.mail{display:block;margin-top:4px;text-align:center;font-size:var(--t-xs);color:var(--faint)}
+.mail:hover{color:var(--ink)}
 
-.sec{position:relative;margin-top:112px;scroll-margin-top:var(--top)}
-.sec>h2{margin:0 0 24px;font:500 var(--t-l)/1.4 var(--sans);text-wrap:balance}
+.name{display:flex;align-items:baseline;gap:12px;margin:0;font:400 var(--t-xxl)/1.15 var(--sans);letter-spacing:-.02em}
+.name .zh{display:flex}.name .zh span{display:inline-block;animation:ink 1.1s cubic-bezier(.2,.7,.1,1) backwards;animation-delay:calc(.15s + var(--i)*.1s)}
+@keyframes ink{from{opacity:0;font-weight:200;filter:blur(6px);transform:translateY(8%)}}
+.name small{font-size:var(--t-m);letter-spacing:0;color:var(--faint)}
+.role{margin:8px 0 0;color:var(--muted);font-size:var(--t-r)}
+.prose{margin-top:24px}
+.prose p{margin:0;font-size:var(--t-m);line-height:1.85}.prose p+p{margin-top:14px}
+.prose .quiet{color:var(--muted)}
 
-.posts{margin:0;padding:0;list-style:none}
-.posts li+li{margin-top:12px}
-.posts a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:24px;padding:12px 16px;margin-inline:-16px;border-radius:var(--r);text-decoration:none;transition:background-color .25s}
-.posts a:hover,.posts a:focus-visible{background:var(--hover)}
-.posts .t{font-weight:500;line-height:1.6}
-.posts time{font:var(--t-xs)/1.6 var(--sans);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap}
-.posts .s{grid-column:1/-1;margin-top:4px;color:var(--muted);font-size:var(--t-s);line-height:1.6}
+/* ---------- 各节：标题 + 同一套左窄列对齐 ---------- */
+.sec{margin-top:96px}
+.sec>h2{display:flex;align-items:baseline;gap:12px;margin:0 0 28px;font:400 var(--t-xl)/1.2 var(--sans);letter-spacing:-.025em}
+.sec>h2 small{font-size:var(--t-s);letter-spacing:.02em;color:var(--faint);font-weight:400}
+.rows{margin:0;padding:0;list-style:none}
+.rows>li{display:grid;grid-template-columns:96px minmax(0,1fr);column-gap:24px;padding:10px 0}
+.rows>li+li{border-top:1px solid var(--line)}
+.rows time,.when{font-size:var(--t-xs);color:var(--faint);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:2}
+.rows b{font-weight:500}
 
-/* 项目：和文章同样的行，左边一张常驻的图，右边标题和说明（三列小卡片会把说明挤成每行十来个字） */
-.cards{margin:0;padding:0;list-style:none}
-.cards li+li{margin-top:12px}
-.cards a{display:grid;grid-template-columns:clamp(112px,28%,160px) minmax(0,1fr);column-gap:24px;align-items:center;padding:12px 16px;margin-inline:-16px;border-radius:var(--r);text-decoration:none;transition:background-color .25s}
-.cards a:hover,.cards a:focus-visible{background:var(--hover)}
-/* 项目图：有图用图；没图是一张同色系的纸，右下角压一个淡淡的大字 */
-.thumb{aspect-ratio:4/3;background:var(--cp)}
-.thumb i{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .9s cubic-bezier(.2,.7,.1,1)}
-.thumb .g{position:absolute;right:.04em;bottom:-.3em;font:500 88px/1 var(--sans);color:var(--ci);opacity:.14;transition:transform .9s cubic-bezier(.2,.7,.1,1)}
-.cards a:hover .thumb i,.cards a:hover .thumb .g{transform:scale(1.045)}
-.cards .pt{display:block;font-weight:500;line-height:1.6}
-.cards .pd{display:block;margin-top:4px;color:var(--muted);font-size:var(--t-s);line-height:1.6}
+/* 经历：机构字标 + 名称、职位、时间、说明 */
+.jobs{margin:0;padding:0;list-style:none}
+.jobs>li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;column-gap:20px;padding:20px 0}
+.jobs>li+li{border-top:1px solid var(--line)}
+.logo{width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font:500 var(--t-l)/1 var(--sans);background:var(--lb);color:var(--lc)}
+.jobs h3{margin:0;font-size:var(--t-m);font-weight:500;line-height:1.5}
+.jobs .pos{margin:2px 0 0;color:var(--muted);font-size:var(--t-s)}
+.jobs .what{margin:10px 0 0;padding-left:18px;color:var(--muted);font-size:var(--t-s);line-height:1.75}
+.jobs .when{text-align:right}
 
-.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin:0;padding:0;list-style:none}
-.notes a{display:inline-block;padding:4px 0;text-decoration-color:transparent}
-.notes a:hover,.notes a:focus-visible{text-decoration-color:currentColor}
+/* 项目：横幅配图 + 标题、年份、标签、说明 */
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:0;padding:0;list-style:none}
+.proj{display:flex;flex-direction:column;height:100%;border-radius:16px;overflow:hidden;background:light-dark(rgba(255,255,255,.72),rgba(24,26,30,.6));box-shadow:0 0 0 1px var(--line);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);transition:transform .3s cubic-bezier(.2,.7,.1,1),box-shadow .3s}
+.proj:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--line),0 14px 30px var(--lift)}
+.banner{position:relative;aspect-ratio:16/8;background:var(--surface) center/cover no-repeat;transition:opacity .4s}
+.banner .g{position:absolute;inset:0;display:grid;place-items:center;font:300 56px/1 var(--sans);color:var(--faint);opacity:.3}
+.proj .body{flex:1;display:flex;flex-direction:column;padding:16px 20px 18px}
+.proj h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0;font-size:var(--t-m);font-weight:500;line-height:1.5}
+.proj h3 span{font-size:var(--t-xs);font-weight:400;color:var(--faint);font-variant-numeric:tabular-nums}
+.proj p{margin:8px 0 0;color:var(--muted);font-size:var(--t-s);line-height:1.75}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:14px}
+.tags span{padding:1px 10px;border-radius:999px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;line-height:1.9;color:var(--muted)}
+.proj .more{margin-top:12px;font-size:var(--t-xs)}
 
-footer.sec{padding-top:24px;border-top:1px solid var(--line)}
-footer p{margin:0 0 8px;color:var(--muted)}
-footer p:last-child{margin-bottom:0}
-.small{font:var(--t-xs)/1.7 var(--sans);color:var(--faint)!important}
+/* 文章：标题 + 一句话 */
+.posts a{display:block;margin:-6px -12px;padding:6px 12px;border-radius:10px;transition:background-color .2s}
+.posts a:hover{background:var(--hover)}
+.posts b{display:block}
+.posts span{display:block;color:var(--muted);font-size:var(--t-s);line-height:1.7}
 
-/* ---------- 右侧插画：高度 = 屏幕 - 上下相同留白，滚动时固定 ---------- */
-.visual{position:sticky;top:var(--top);height:calc(100svh - var(--top) - var(--bottom));min-height:min(60svh,640px)}
-.panel{height:100%;margin:0}
-.pic{position:absolute;inset:-4%;transform:translate3d(var(--ix,0px),var(--iy,0px),0) scale(var(--ps,1))}
-.pic img{display:block;width:100%;height:100%;object-fit:cover}
-.empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font:var(--t-xs)/1.8 var(--sans);color:var(--faint)}
-.credit{position:absolute;left:16px;bottom:16px;z-index:3;max-width:calc(100% - 32px);padding:4px 12px;border-radius:999px;background:rgba(18,20,26,.5);color:#fff;font:var(--t-xs)/1.6 var(--sans);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;transform:translateY(4px);transition:opacity .35s,transform .35s}
-.panel:hover .credit{opacity:1;transform:none}
-/* 文章封面：悬停某篇文章时，右侧画框里淡入这篇的封面（有图用图，没图是纸面 + 标题排版），移开后回到插画 */
-.cover{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(32px,2.8vw,48px);opacity:0;pointer-events:none;
-  background:var(--cp) center/cover no-repeat;color:var(--ci);transition:opacity .45s ease}
-.cover.on{opacity:1}.cover.top{z-index:2}
-.cover.img>*{display:none}
-.cover time{font:var(--t-xs)/1.6 var(--sans);opacity:.75}
-.cover h3{margin:16px 0 0;font:500 var(--t-xl)/1.4 var(--sans);text-wrap:balance}
-.cover p{margin:0;font-size:var(--t-s);line-height:1.75;opacity:.8}
-.panel.showing .credit{opacity:0!important}
+footer{margin-top:96px;padding-top:24px;border-top:1px solid var(--line);color:var(--faint);font-size:var(--t-xs);line-height:1.8}
+footer p{margin:0}
 
-/* ---------- 打开页面时只有一个入场：名字落墨 + 插画从中间展开；其余文字直接在，不逐段浮现 ---------- */
-.name span{animation:ink 1.2s cubic-bezier(.2,.7,.1,1) backwards;animation-delay:calc(.1s + var(--i)*.1s)}
-@keyframes ink{from{opacity:0;font-weight:200;filter:blur(8px);transform:translateY(10%)}}
-.panel{animation:unveil 1.6s cubic-bezier(.2,.75,.1,1) .15s backwards}
-@keyframes unveil{from{clip-path:inset(14% 16% 14% 16% round 10px)}to{clip-path:inset(0 round 10px)}}
-.pic{animation:settle 2s cubic-bezier(.2,.75,.1,1) .15s backwards}
-@keyframes settle{from{scale:1.25}}
-
-@media (max-width:1099px){
-  .layout{grid-template-columns:minmax(0,var(--measure))}
-  .visual{display:none}
-  .sec{margin-top:80px}
+@media (max-width:760px){
+  .hero{grid-template-columns:minmax(0,1fr);gap:32px}
+  .hero aside{width:200px;margin:0 auto}
+  .name{justify-content:center}.role{text-align:center}
+  .projects{grid-template-columns:minmax(0,1fr)}
+  .sec{margin-top:72px}
 }
-@media (max-width:520px){.notes{grid-template-columns:minmax(0,1fr)}.cards a{column-gap:16px}.posts a{grid-template-columns:minmax(0,1fr)}.posts time{order:-1}}
+@media (max-width:560px){
+  :root{--pad:16px}
+  .mono{display:none}
+  .nav a{padding:6px 11px}
+  .rows>li{grid-template-columns:minmax(0,1fr)}
+  .jobs>li{grid-template-columns:40px minmax(0,1fr)}.logo{width:40px;height:40px}
+  /* 窄屏：时间挪到机构名上面，字标跨两行 */
+  .jobs .logo{grid-row:1/3}.jobs .when{grid-column:2;grid-row:1;text-align:left}.jobs li>div{grid-column:2;grid-row:2}
+  .page{padding-top:104px}
+}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
-<a class="skip" href="#writing">跳到文章</a>
-<canvas id="dots" aria-hidden="true"></canvas>
+<a class="skip" href="#about">跳到正文</a>
+<canvas id="waves" aria-hidden="true"></canvas>
 
-<div class="layout">
-  <main>
-    <header>
-      <h1 class="name"><span style="--i:0">林</span><span style="--i:1">野</span></h1>
-      <p class="role">具身智能研究工程师</p>
-      <div class="bio">
-        <p>我研究机器人怎样在真实世界里，把一件小事稳稳做对。日常和视觉&#8209;语言&#8209;动作模型、仿真评测打交道：搭评测脚手架，复现论文结果，弄清楚模型在什么条件下会失败。</p>
-        <p>这里放读论文的笔记、实验里踩过的坑，也放一些我喜欢的画。</p>
+<header class="top">
+  <a class="mono glass" href="#about" aria-label="回到顶部">林</a>
+  <nav class="nav glass" aria-label="主导航">
+    <i aria-hidden="true"></i>
+    <a href="#about">其人</a><a href="#experience">履迹</a><a href="#projects">所作</a><a href="#writing">札记</a><a href="#awards">嘉许</a>
+  </nav>
+  <button class="round glass" type="button" id="theme" aria-label="切换深浅色"><svg data-when="light" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg><svg data-when="dark" hidden viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+</header>
+
+<div class="page">
+  <section class="hero" id="about" aria-label="关于我">
+    <aside>
+      <figure class="portrait" id="portrait" style="margin:0">
+        <div class="ph" aria-hidden="true">林</div>
+        <button class="shuffle glass" type="button" id="shuffle" aria-label="换一张插画" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></g></svg></button>
+        <figcaption class="credit" id="credit" hidden></figcaption>
+      </figure>
+      <nav class="contact" aria-label="在别处找到我">
+        <a class="ic" href="https://github.com/zeya-labs" aria-label="GitHub" translate="no"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
+        <a class="ic" href="mailto:hi@example.com" aria-label="写信"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></svg></a>
+        <a class="ic" href="#writing" aria-label="札记"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></g></svg></a>
+      </nav>
+      <a class="mail" href="mailto:hi@example.com">hi@example.com</a>
+    </aside>
+
+    <div>
+      <h1 class="name"><span class="zh"><span style="--i:0">林</span><span style="--i:1">野</span></span><small translate="no">Lin Ye</small></h1>
+      <p class="role">具身智能研究工程师，关注 VLA 模型的评测与复现</p>
+      <div class="prose">
+        <p>我和视觉&#8209;语言&#8209;动作（VLA）模型打交道：把论文里的模型在仿真里跑起来，做公平、可复现的评测，再弄清楚它们在什么条件下会失败。</p>
+        <p>最近在做大模型 VLA 的扰动评测：同一个模型，换掉物体位置、指令措辞和相机角度之后，成功率掉了多少、是在哪一步掉的。我也在意工程本身，好的实验脚手架能让下一个想法的成本低很多，相关的工具都放在 <a href="https://github.com/zeya-labs">GitHub</a> 上。</p>
+        <p class="quiet">工作之外喜欢看插画。左边这幅每次打开都会换，都是从一万多张里一张张挑出来的。</p>
       </div>
-      <div class="bar">
-        <nav class="icons" aria-label="在别处找到我">
-          <a class="ic" href="#" aria-label="GitHub" translate="no"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
-          <a class="ic" href="#" aria-label="X" translate="no"><svg class="sm" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.901 1.153h3.68l-8.04 9.19L24 22.846h-7.406l-5.8-7.584-6.638 7.584H.474l8.6-9.83L0 1.154h7.594l5.243 6.932ZM17.61 20.644h2.039L6.486 3.24H4.298Z"/></svg></a>
-          <a class="ic" href="#" aria-label="RSS 订阅" translate="no"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></g></svg></a>
-          <a class="ic" href="mailto:hi@example.com" aria-label="写信"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></g></svg></a>
-        </nav>
-        <div class="icons" role="group" aria-label="页面设置">
-          <button class="ic" type="button" id="theme" aria-label="切换深浅色"><svg data-when="light" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></g></svg><svg data-when="dark" hidden viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></g></svg></button>
-          <button class="ic" type="button" id="motion" aria-label="暂停背景动效" aria-pressed="false"><svg data-when="running" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></g></svg><svg data-when="paused" hidden viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4.5v15a.5.5 0 0 0 .76.43l12.5-7.5a.5.5 0 0 0 0-.86l-12.5-7.5A.5.5 0 0 0 7 4.5Z"/></g></svg></button>
-        </div>
-      </div>
-    </header>
+    </div>
+  </section>
 
-    <section class="sec" id="writing">
-      <h2>文章</h2>
-      <ul class="posts" id="posts"></ul>
-    </section>
-    <section class="sec" id="projects">
-      <h2>项目</h2>
-      <ul class="cards" id="proj"></ul>
-    </section>
-    <section class="sec" id="notes">
-      <h2>笔记</h2>
-      <ul class="notes" id="note-list"></ul>
-    </section>
-    <footer class="sec">
-      <p class="small">© 2026 林野。名字、文章、项目和图片都是示例内容。</p>
-    </footer>
-  </main>
+  <section class="sec" id="news" aria-labelledby="news-h">
+    <h2 id="news-h">近事 <small translate="no">News</small></h2>
+    <ul class="rows" id="news-list"></ul>
+  </section>
 
-  <aside class="visual" aria-label="插画">
-    <figure class="frame panel" id="panel">
-      <div class="pic" id="pic"><div class="empty" id="empty">这里放一幅竖幅插画<br>建议比例约 9:16，宽 1000px 以上</div></div>
-      <figcaption class="credit" id="credit" hidden></figcaption>
-    </figure>
-  </aside>
+  <section class="sec" id="experience" aria-labelledby="exp-h">
+    <h2 id="exp-h">履迹 <small translate="no">Experience</small></h2>
+    <ul class="jobs" id="jobs"></ul>
+  </section>
+
+  <section class="sec" id="projects" aria-labelledby="proj-h">
+    <h2 id="proj-h">所作 <small translate="no">Projects</small></h2>
+    <ul class="projects" id="proj"></ul>
+  </section>
+
+  <section class="sec" id="writing" aria-labelledby="writing-h">
+    <h2 id="writing-h">札记 <small translate="no">Writing</small></h2>
+    <ul class="rows posts" id="posts"></ul>
+  </section>
+
+  <section class="sec" id="awards" aria-labelledby="awards-h">
+    <h2 id="awards-h">嘉许 <small translate="no">Honors</small></h2>
+    <ul class="rows" id="award-list"></ul>
+  </section>
+
+  <footer>
+    <p>© 2026 林野。名字、邮箱、履迹和嘉许是示例，待替换成真实信息；配图版权归原画师，署名见图片左下角。</p>
+  </footer>
 </div>
 
 <script>
 {
-/* ---------- 你的内容都在这里改 ----------
-   图片：把图片放在本文件旁边，在 src / img 里填文件名（例如 'covers/vla.webp'）；留空就用占位图 */
-const ART={src:'',credit:''}; // 右侧插画，例如 {src:'art.webp',credit:'插画：某某某'}；留空就从图池随机挑
-// 随机配图：插画、文章封面、项目图里没填图的，每次打开页面从这个图池随机挑。图池由 scripts/wallhaven-pool.mjs 生成；不想随机就写 ''
-const POOL='art/pool.json';
-// c 是没有图时占位用的 [纸色, 墨色]，都取低饱和的同色系，不和插画抢
+/* ---------- 你的内容都在这里改 ---------- */
+const POOL='art/pool.json'; // 随机配图池，由 scripts/wallhaven-pool.mjs 生成；写 '' 就不用随机图
+const news=[ // d：日期；t：一句话，可以带 <a> 链接
+  {d:'2026.12',t:'把这个个人站重写成单页：配图从一万多张插画里先用模型筛、再人工打标三轮，留下约四百张。'},
+  {d:'2026.12',t:'开始在单张 A800 上复现 RoMA&#8209;27B 在 LIBERO&#8209;Pro 上的结果。'},
+  {d:'2026.12',t:'整理出一套给几个 AI 编程助手共用的服务器规范：集群任务、联网下载、哪些文件不能碰。'}];
+// 经历：示例，换成你自己的。l 是字标（机构名第一个字），c 是 [底色, 字色]
+const jobs=[
+  {org:'某具身智能实验室',pos:'研究工程师',when:'2025.07 – 至今',l:'具',c:['#e3ebf5','#244b78'],
+   what:['负责 VLA 模型的仿真评测平台：扰动基准、集群并行评测、结果复现','把 27B 模型的单卡评测从跑不起来做到一小时一轮']},
+  {org:'某大学 机器人方向',pos:'硕士研究生',when:'2022.09 – 2025.06',l:'大',c:['#e6efe4','#2f5a3a'],
+   what:['研究模仿学习策略在新物体、新场景下的泛化']}];
+const projects=[ // img 留空就从图池随机挑横图
+  {t:'RoMA‑27B × LIBERO‑Pro 复现',y:'2026',s:'在单张 A800 上跑通 27B 的视觉‑语言‑动作模型，按 LIBERO‑Pro 的扰动设置重测，记下每一步的显存和吞吐优化。',tags:['VLA','仿真评测','单卡推理'],img:''},
+  {t:'插画挑图器',y:'2026',s:'从一万多张动漫插画里挑出合口味的：现成模型先筛掉擦边和画工差的，再用几百个人工标注训一个“口味分”小模型，三轮打标后通过率从 89% 升到 94%。',tags:['SigLIP','小样本','人在回路'],img:''},
+  {t:'agent‑infra',y:'2026',s:'让 Claude Code、Codex 等几个编程助手共用一套服务器规范和技能：怎么提交集群任务、怎么联网下载、哪些文件不能碰。',tags:['工具链','知识库'],img:''},
+  {t:'这个网站',y:'2026',s:'一个 HTML 文件，没有构建步骤。背景是实时计算的点阵海浪，配图每次打开随机换。',tags:['HTML','Canvas'],img:'',href:'https://github.com/zeya-labs/personal-site'}];
 const posts=[
-  {t:'在扰动下重测一个 VLA 模型',y:2026,m:11,s:'换掉物体位置、指令措辞和相机角度之后，成功率掉了多少，又是在哪一步掉的。',img:'',c:['#e3eaf3','#29466d']},
-  {t:'仿真评测里那些不报错的错误',y:2026,m:10,s:'坐标系、单位和随机种子：三个不会报错、却会让结果全错的地方。',img:'',c:['#e2eade','#33553e']},
-  {t:'把大模型塞进一张显卡做评测',y:2026,m:8,s:'27B 的模型、80GB 的显卡，从跑不起来到一小时跑完一轮的记录。',img:'',c:['#e9e8e4','#3f4147']},
-  {t:'读论文：Diffusion Policy 为什么好用',y:2026,m:6,s:'把动作当成要去噪的序列，换来了多峰分布和更平滑的轨迹。',img:'',c:['#f1e7d8','#6a4c27']},
-  {t:'第一次让机械臂把杯子递给我',y:2025,m:12,s:'从标定相机到真的递到手里，中间失败了四十多次。',img:'',c:['#f2e3df','#763b35']},
-  {t:'坐标系速查：从相机到末端执行器',y:2025,m:9,s:'一张表理清相机、基座、末端之间的变换，以及最容易写反的那一步。',img:'',c:['#dde8f0','#22506f']}];
-const projects=[
-  {t:'扰动评测脚手架',s:'让同一个模型在视觉、语言和布局扰动下各跑一遍，结果可复现、可对比。',img:'',c:['#e3eaf3','#29466d']},
-  {t:'单卡推理笔记',s:'把大模型塞进一张 80GB 显卡跑评测，每一步优化都记下吞吐和显存。',img:'',c:['#e2eade','#33553e']},
-  {t:'机器人学习读书会',s:'每两周读一篇论文，笔记整理成博客。',img:'',c:['#f1e7d8','#6a4c27']}];
-const notes=['我相信的几件事','评测清单','坐标系速查','读论文的方法','仿真环境踩坑','常用命令','喜欢的插画师','在用的工具','书单','片单'];
+  {t:'在扰动下重测一个 VLA 模型',d:'2026.11',s:'换掉物体位置、指令措辞和相机角度之后，成功率掉了多少，又是在哪一步掉的。'},
+  {t:'仿真评测里那些不报错的错误',d:'2026.10',s:'坐标系、单位和随机种子：三个不会报错、却会让结果全错的地方。'},
+  {t:'把大模型塞进一张显卡做评测',d:'2026.08',s:'27B 的模型、80GB 的显卡，从跑不起来到一小时跑完一轮的记录。'},
+  {t:'读论文：Diffusion Policy 为什么好用',d:'2026.06',s:'把动作当成要去噪的序列，换来了多峰分布和更平滑的轨迹。'}];
+const awards=[ // 示例，换成你自己的
+  {d:'2024',t:'研究生国家奖学金'},
+  {d:'2023',t:'某机器人抓取挑战赛 一等奖'}];
 
 const $=s=>document.querySelector(s);
 const root=document.documentElement;
 const mqReduce=matchMedia('(prefers-reduced-motion: reduce)'),mqDark=matchMedia('(prefers-color-scheme: dark)'),fine=matchMedia('(hover:hover) and (pointer:fine)');
 const esc=s=>s.replace(/[&<>"']/g,ch=>`&#${ch.charCodeAt(0)};`);
-// 占位用的纸色和墨色；深色模式下纸变成墨色压暗、字变成纸色
-const tone=([paper,ink])=>`--cp:light-dark(${paper},color-mix(in oklab,${ink} 40%,#111214));--ci:light-dark(${ink},${paper})`;
-const url=img=>`url("${encodeURI(img)}")`;
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-// 右侧插画只在宽屏（≥1100px，和下面 CSS 的断点一致）显示；窄屏先不下载，窗口拉宽时再加载
-const wideMQ=matchMedia('(min-width:1100px)');
-const whenWide=fn=>{if(wideMQ.matches)return fn();const h=e=>{if(e.matches){wideMQ.removeEventListener('change',h);fn()}};wideMQ.addEventListener('change',h)};
+const tone=([b,c])=>`--lb:light-dark(${b},color-mix(in oklab,${c} 45%,#0f1012));--lc:light-dark(${c},${b})`;
 
 /* ---------- 渲染 ---------- */
-const ym=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'long'});
-const when=p=>ym.format(new Date(p.y,p.m-1,1));
-$('#posts').innerHTML=posts.map((p,i)=>`<li><a href="#" data-i="${i}"><span class="t">${esc(p.t)}</span><time datetime="${p.y}-${String(p.m).padStart(2,'0')}">${when(p)}</time><span class="s">${esc(p.s)}</span></a></li>`).join('');
-$('#proj').innerHTML=projects.map(p=>`<li><a href="#"><div class="frame thumb" style="${tone(p.c)}"><i></i>${p.img?'':`<span class="g" aria-hidden="true">${esc(p.t[0])}</span>`}</div><div><b class="pt">${esc(p.t)}</b><span class="pd">${esc(p.s)}</span></div></a></li>`).join('');
-document.querySelectorAll('#proj .thumb i').forEach((el,i)=>{if(projects[i].img)el.style.backgroundImage=url(projects[i].img)});
-$('#note-list').innerHTML=notes.map(t=>`<li><a href="#">${esc(t)}</a></li>`).join('');
+$('#news-list').innerHTML=news.map(n=>`<li><time>${n.d}</time><span>${n.t}</span></li>`).join('');
+$('#jobs').innerHTML=jobs.map(j=>`<li><span class="logo" style="${tone(j.c)}" aria-hidden="true">${esc(j.l)}</span><div><h3>${esc(j.org)}</h3><p class="pos">${esc(j.pos)}</p><ul class="what">${j.what.map(w=>`<li>${esc(w)}</li>`).join('')}</ul></div><span class="when">${esc(j.when)}</span></li>`).join('');
+$('#proj').innerHTML=projects.map(p=>`<li><article class="proj"><div class="banner">${p.img?'':`<span class="g" aria-hidden="true">${esc(p.t[0])}</span>`}</div><div class="body"><h3>${esc(p.t)}<span>${p.y}</span></h3><p>${esc(p.s)}</p>${p.href?`<a class="link more" href="${esc(p.href)}">查看代码</a>`:''}<div class="tags">${p.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div></div></article></li>`).join('');
+document.querySelectorAll('#proj .banner').forEach((b,i)=>{if(projects[i].img)b.style.backgroundImage=`url("${encodeURI(projects[i].img)}")`});
+$('#posts').innerHTML=posts.map(p=>`<li><time>${p.d}</time><a href="#"><b>${esc(p.t)}</b><span>${esc(p.s)}</span></a></li>`).join('');
+$('#award-list').innerHTML=awards.map(a=>`<li><time>${a.d}</time><span>${esc(a.t)}</span></li>`).join('');
 document.addEventListener('click',e=>{if(e.target.closest('a[href="#"]'))e.preventDefault()});
-/* ---------- 配图：填了图的用你填的；没填的从图池随机挑，每次打开页面都不一样 ---------- */
-// 右侧插画：按顺序试候选图，加载失败就换下一张
-function showArt([a,...rest]){
-  if(!a)return;
-  const im=new Image();im.decoding='async';im.alt=a.alt;
-  im.onload=()=>{$('#pic').replaceChildren(im);if(a.credit){$('#credit').innerHTML=a.credit;$('#credit').hidden=false}};
-  im.onerror=()=>{if(rest.length)showArt(rest);else $('#empty').innerHTML=`图片加载失败：${esc(a.src)}<br>检查文件名、位置或网络`};
-  im.src=a.src;
-}
-if(ART.src)whenWide(()=>showArt([{src:ART.src,alt:ART.credit||'插画',credit:esc(ART.credit)}]));
-// 文章封面在鼠标第一次移到文章列表上时才预加载（图池里是原图，每张几 MB，不在打开页面时一起下）
-const preloadCovers=()=>{if(wideMQ.matches)for(const p of posts)if(p.img)new Image().src=p.img};
-$('#posts').addEventListener('pointerenter',preloadCovers,{once:true});
-$('#posts').addEventListener('focusin',preloadCovers,{once:true});
-if(POOL)fetch(POOL).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(usePool).catch(e=>{
-  console.warn(`随机图池 ${POOL} 没加载到：`,e);
-  if(!ART.src)$('#empty').innerHTML=`随机图池没加载到（${esc(e.message)}）<br>先运行 node scripts/wallhaven-pool.mjs，再用本地服务器打开本页`;
-});
-function usePool(pool){
-  const tall=shuffle(pool.portrait.slice()),wide=shuffle(pool.landscape.slice());
-  const credit=x=>`图：<a href="${esc(x.page)}" target="_blank" rel="noopener">Wallhaven</a>${x.source?`，<a href="${esc(x.source)}" target="_blank" rel="noopener">原出处</a>`:''}`;
-  // x.img 是 scripts/make-webp.mjs 转好的本地小图；没转过的回退到 Wallhaven 原图
-  if(!ART.src)whenWide(()=>showArt(tall.splice(0,3).map(x=>({src:x.img||x.full,alt:'随机插画',credit:credit(x)}))));
-  for(const p of posts)if(!p.img&&tall.length){const x=tall.pop();p.img=x.img||x.full} // 竖图：文章封面也显示在右侧竖框里
-  document.querySelectorAll('#proj .thumb').forEach((t,i)=>{ // 横图：项目图用小缩略图，几十 KB
-    const x=wide[i];if(projects[i].img||!x)return;const s=x.img||x.thumb;
-    const im=new Image();im.onload=()=>{t.querySelector('i').style.backgroundImage=url(s);t.querySelector('.g')?.remove()};im.src=s;
-  });
-}
 
-/* ---------- 文章悬停：右侧画框换成这篇的封面 ----------
-   页面上只有一个图片区：悬停文章时画框淡入封面，移开后回到插画。
-   两层轮换：新封面盖在旧封面上淡入，淡入完成后再撤掉旧的，中途不会透出插画 */
-const panel=$('#panel'),visual=$('.visual'),list=$('#posts');
-const covers=[0,1].map(()=>{const d=document.createElement('div');d.className='cover';d.setAttribute('aria-hidden','true');panel.append(d);return d});
-let front=0,cur=-1,tIn=0,tOut=0,tSwap=0;
-function showCover(i){
-  if(getComputedStyle(visual).display==='none'||i===cur)return;
-  const p=posts[i],d=covers[front^=1],old=covers[front^1];
-  d.style.cssText=tone(p.c)+(p.img?`;background-image:${url(p.img)}`:'');
-  d.classList.toggle('img',!!p.img);
-  d.innerHTML=`<div><time>${when(p)}</time><h3>${esc(p.t).replace('：','：<br>')}</h3></div><p>${esc(p.s)}</p>`;
-  old.classList.remove('top');d.classList.add('top','on');
-  clearTimeout(tSwap);tSwap=setTimeout(()=>old.classList.remove('on'),460);
-  panel.classList.add('showing');cur=i;
+/* ---------- 配图：竖图当个人插画（可点"换一张"），横图当项目横幅 ---------- */
+let tall=[],ti=0;
+const credit=x=>`图：<a href="${esc(x.page)}" target="_blank" rel="noopener">Wallhaven</a>${x.source?`，<a href="${esc(x.source)}" target="_blank" rel="noopener">原出处</a>`:''}`;
+function showPortrait(tries=3){
+  const x=tall[ti++%tall.length];if(!x)return;
+  const box=$('#portrait'),old=box.querySelector('img'),im=new Image();
+  im.decoding='async';im.alt='随机插画';im.className='out';
+  im.onload=()=>{box.prepend(im);requestAnimationFrame(()=>im.classList.remove('out'));
+    if(old){old.classList.add('out');setTimeout(()=>old.remove(),500)}
+    $('#credit').innerHTML=credit(x);$('#credit').hidden=false;box.querySelector('.ph')?.remove()};
+  im.onerror=()=>{if(tries>1)showPortrait(tries-1)}; // 这张坏了就换下一张
+  im.src=x.img||x.full;
 }
-function hideCover(){clearTimeout(tSwap);for(const d of covers)d.classList.remove('on');panel.classList.remove('showing');cur=-1}
-// 稍等一下再换，鼠标只是划过时不闪
-const enter=a=>{clearTimeout(tOut);clearTimeout(tIn);tIn=setTimeout(()=>showCover(+a.dataset.i),cur<0?140:60)};
-const leave=()=>{clearTimeout(tIn);tOut=setTimeout(hideCover,160)};
-list.addEventListener('pointerover',e=>{const a=e.target.closest('a');if(a)enter(a)});
-list.addEventListener('focusin',e=>{const a=e.target.closest('a');if(a)enter(a)});
-list.addEventListener('pointerleave',leave);list.addEventListener('focusout',leave);
+if(POOL)fetch(POOL).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(pool=>{
+  tall=shuffle(pool.portrait.slice());showPortrait();$('#shuffle').hidden=false;
+  const wide=shuffle(pool.landscape.slice());
+  document.querySelectorAll('#proj .banner').forEach((b,i)=>{const x=wide[i];if(projects[i].img||!x)return;const s=x.img||x.thumb;
+    const im=new Image();im.onload=()=>{b.style.backgroundImage=`url("${encodeURI(s)}")`;b.querySelector('.g')?.remove()};im.src=s});
+}).catch(e=>console.warn(`随机图池 ${POOL} 没加载到（需要用本地服务器打开，并先生成 art/pool.json）：`,e));
+$('#shuffle').addEventListener('click',()=>showPortrait());
 
-/* ---------- 名字：指针越近，笔画越粗（可变字重，弹性跟随） ---------- */
-const chars=[...document.querySelectorAll('.name span')],cw=chars.map(()=>({w:400,t:400}));let nraf=0;
+/* ---------- 导航：滚到哪一节，白色胶囊就滑到哪一项 ---------- */
+const nav=$('.nav'),pill=nav.querySelector('i'),links=[...nav.querySelectorAll('a')];
+const owner={about:'about',news:'about',experience:'experience',projects:'projects',writing:'writing',awards:'awards'};
+function select(id){
+  const a=links.find(l=>l.hash==='#'+id);if(!a)return;
+  for(const l of links)l.toggleAttribute('aria-current',l===a);
+  pill.style.width=a.offsetWidth+'px';pill.style.translate=a.offsetLeft+'px 0';pill.style.opacity=1;
+}
+const secs=Object.keys(owner).map(id=>document.getElementById(id));
+function spy(){
+  // 到底了就选最后一节；否则选顶部已经越过屏幕三分之一的最后一节
+  if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)return select('awards');
+  let cur='about';for(const s of secs)if(s.getBoundingClientRect().top<innerHeight*.33)cur=owner[s.id];select(cur);
+}
+addEventListener('scroll',spy,{passive:true});addEventListener('resize',spy);document.fonts.ready.then(spy);spy();
+
+/* ---------- 名字：指针越近，笔画越粗 ---------- */
+const chars=[...document.querySelectorAll('.name .zh span')],cw=chars.map(()=>({w:400,t:400}));let nraf=0;
 function nameStep(){let live=false;chars.forEach((el,i)=>{const c=cw[i];c.w+=(c.t-c.w)*.1;if(Math.abs(c.t-c.w)>.5)live=true;el.style.fontWeight=Math.round(c.w)});nraf=live?requestAnimationFrame(nameStep):0}
 if(fine.matches){
   addEventListener('pointermove',e=>{if(mqReduce.matches)return;
-    chars.forEach((el,i)=>{const b=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2)),k=Math.max(0,1-d/(b.width*4));cw[i].t=400+400*k*k});
+    chars.forEach((el,i)=>{const b=el.getBoundingClientRect(),d=Math.hypot(e.clientX-(b.left+b.width/2),e.clientY-(b.top+b.height/2)),k=Math.max(0,1-d/(b.width*4));cw[i].t=400+380*k*k});
     if(!nraf)nraf=requestAnimationFrame(nameStep)},{passive:true});
   root.addEventListener('mouseleave',()=>{for(const c of cw)c.t=400;if(!nraf)nraf=requestAnimationFrame(nameStep)});
 }
 
-/* ---------- 插画：框不动，画面在框里随指针轻轻漂移（弹簧） ---------- */
-const K=['ix','iy','ps'],S={ix:0,iy:0,ps:1},V={ix:0,iy:0,ps:0},T={...S};let sraf=0;
-const unit={ix:'px',iy:'px',ps:''};
-function spring(){let live=false;for(const k of K){V[k]=(V[k]+(T[k]-S[k])*.05)*.82;S[k]+=V[k];if(Math.abs(V[k])>.0005||Math.abs(T[k]-S[k])>.002)live=true;panel.style.setProperty('--'+k,S[k].toFixed(4)+unit[k])}sraf=live?requestAnimationFrame(spring):0}
-const kick=()=>{if(!sraf)sraf=requestAnimationFrame(spring)};
-if(fine.matches){
-  panel.addEventListener('pointermove',e=>{if(mqReduce.matches)return;const b=panel.getBoundingClientRect(),px=(e.clientX-b.left)/b.width-.5,py=(e.clientY-b.top)/b.height-.5;
-    Object.assign(T,{ix:-px*14,iy:-py*14,ps:1.035});kick()});
-  panel.addEventListener('pointerleave',()=>{Object.assign(T,{ix:0,iy:0,ps:1});kick()});
-}
-
-/* ---------- 点阵背景：流场漂移 + 指针推开 + 拖动涟漪（调淡，不和插画抢） ---------- */
-const cv=$('#dots'),ctx=cv.getContext('2d'),GAP=18,BUCKETS=12;
-let W=0,H=0,grid=new Float32Array(0),col='#999',paused=false,raf=0,t0=performance.now(),tLive=0,lastDraw=0,lastMove=0;
-let COLS=0,ROWS=0,fx,fy,fd,lsx,lcx,lsy,lcy; // 每帧按列、行、对角线预先算好的三角函数
-const ptr={x:-999,y:-999,sx:-999,sy:-999,vx:0,vy:0,on:0,onT:0,down:false,lx:0,ly:0},ripples=[];
+/* ---------- 背景：点阵海浪 ----------
+   每个点的大小和浓淡由几道不同方向、不同速度的正弦波叠加决定，看起来像缓慢起伏的水面；
+   正文那一栏底下压淡（mask），两侧留白处最浓；指针附近的点被推开，点击会荡开一圈涟漪。
+   系统开了"减少动态效果"时只画一帧静止的。 */
+const cv=$('#waves'),ctx=cv.getContext('2d');
+let W=0,H=0,GAP=16,pts=new Float32Array(0),col='#4f6f92',raf=0,last=0;const t0=performance.now();
+const ptr={x:-1e4,y:-1e4,sx:-1e4,sy:-1e4,on:0,onT:0},ripples=[];
 const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
-const readCol=()=>{probe.style.color='var(--dot)';col=getComputedStyle(probe).color};
+const readCol=()=>{probe.style.color='var(--wave)';col=getComputedStyle(probe).color};
 function layout(){
-  const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-  const cols=Math.ceil(W/GAP)+1,rows=Math.ceil(H/GAP)+1;grid=new Float32Array(cols*rows*3);let i=0,s=7;
-  COLS=cols;ROWS=rows;fx=new Float32Array(cols);lsx=new Float32Array(cols);lcx=new Float32Array(cols);
-  fy=new Float32Array(rows);lsy=new Float32Array(rows);lcy=new Float32Array(rows);fd=new Float32Array(cols+rows);
-  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){s=(s*16807)%2147483647;grid[i++]=x*GAP+GAP/2;grid[i++]=y*GAP+GAP/2;grid[i++]=.55+(s/2147483647)*.45}
+  const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;GAP=W<600?18:16;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cols=Math.ceil(W/GAP)+1,rows=Math.ceil(H/GAP)+1;pts=new Float32Array(cols*rows*3);
+  // 每个点存 x、y 和正文遮罩（正文栏底下 .3，两侧 1，中间平滑过渡）
+  const half=Math.min(W,880)/2,soft=W<900?0:1;
+  for(let r=0,i=0;r<rows;r++)for(let c=0;c<cols;c++){const x=c*GAP+(r%2)*GAP/2,y=r*GAP;
+    const e=Math.min(1,Math.max(0,(Math.abs(x-W/2)-half+80)/220));pts[i++]=x;pts[i++]=y;pts[i++]=soft?.3+.7*e*e*(3-2*e):.42}
 }
-const lists=Array.from({length:BUCKETS},()=>[]);
+const B=10,buckets=Array.from({length:B},()=>[]);
 function frame(now){
-  const still=mqReduce.matches||paused;
-  // 闲置（鼠标 0.8 秒没动、没有涟漪、没按住）时隔一帧画一次
-  if(!still&&now-lastMove>800&&!ripples.length&&!ptr.down&&now-lastDraw<30){raf=document.hidden?0:requestAnimationFrame(frame);return}
-  lastDraw=now;if(!still)tLive=(now-t0)/9000;
-  // base 控制点阵整体浓淡
-  const t=tLive,dt=1/60,dark=(root.dataset.theme?root.dataset.theme==='dark':mqDark.matches),base=dark?.32:.26;
-  // 指针平滑跟随，速度用于"尾流"
-  const px=ptr.sx,py=ptr.sy;ptr.sx+=(ptr.x-ptr.sx)*.18;ptr.sy+=(ptr.y-ptr.sy)*.18;ptr.vx=ptr.vx*.85+(ptr.sx-px)*.15;ptr.vy=ptr.vy*.85+(ptr.sy-py)*.15;
-  ptr.on+=(ptr.onT-ptr.on)*.08;
-  for(const r of ripples)r.age+=dt;while(ripples.length&&ripples[0].age>1.8)ripples.shift();
-  for(const l of lists)l.length=0;
-  const R=ptr.down?220:160,R2=R*R;
-  // 流场：a = sin(列) + cos(行) + sin(对角线)，len = sin(列 + 行) 用和角公式拆开，逐点只剩 cos(a)、sin(a)
-  for(let c=0;c<COLS;c++){const x=c*GAP+GAP/2,u=x*.004+t*7.8;fx[c]=Math.sin(x*.0062+t*6);lsx[c]=Math.sin(u);lcx[c]=Math.cos(u)}
-  for(let r=0;r<ROWS;r++){const y=r*GAP+GAP/2,v=y*.005;fy[r]=Math.cos(y*.0071-t*4.8);lsy[r]=Math.sin(v);lcy[r]=Math.cos(v)}
-  for(let k=0;k<COLS+ROWS-1;k++)fd[k]=Math.sin((k-ROWS+1)*GAP*.0043+t*3.3);
-  for(let r=0,i=0;r<ROWS;r++)for(let c=0;c<COLS;c++,i+=3){
-    let x=grid[i],y=grid[i+1];const o=grid[i+2];
-    const a=(fx[c]+fy[r]+fd[c-r+ROWS-1])*1.05,len=((lsx[c]*lcy[r]+lcx[c]*lsy[r])*.5+.5)*4.5,ca=Math.cos(a);
-    let alpha=(Math.abs(ca)*.75+.25)*o*base,size=1;
-    x+=ca*len;y+=Math.sin(a)*len;
-    if(!still){
-      const dx=x-ptr.sx,dy=y-ptr.sy,d2=dx*dx+dy*dy;
-      if(d2<R2&&ptr.on>.01){const d=Math.sqrt(d2)||1,f=(1-d/R)**2*ptr.on;x+=dx/d*f*16+ptr.vx*f*2.2;y+=dy/d*f*16+ptr.vy*f*2.2;alpha+=f*.1;size+=f*.3}/* 只推开、几乎不加深：指针在文字上时，字底下不会冒出一团深色的点 */
-      for(const r of ripples){const ddx=x-r.x,ddy=y-r.y,d=Math.sqrt(ddx*ddx+ddy*ddy)||1,band=d-r.age*380;if(band>-44&&band<44){const k=Math.cos(band/44*Math.PI/2)*(1-r.age/1.8)**1.6;x+=ddx/d*k*9;y+=ddy/d*k*9;alpha+=k*.18;size+=k*.35}}
-    }
-    lists[Math.min(BUCKETS-1,Math.max(0,Math.round(alpha*(BUCKETS-1))))].push(x,y,size);
+  raf=0;const still=mqReduce.matches;
+  if(!still&&now-last<33){raf=requestAnimationFrame(frame);return} // 约 30 帧/秒就够平滑，省电
+  last=now;const t=(now-t0)/1000,dark=root.dataset.theme?root.dataset.theme==='dark':mqDark.matches,base=dark?.62:.42;
+  ptr.sx+=(ptr.x-ptr.sx)*.2;ptr.sy+=(ptr.y-ptr.sy)*.2;ptr.on+=(ptr.onT-ptr.on)*.08;
+  for(const r of ripples)r.age+=.033;while(ripples.length&&ripples[0].age>2)ripples.shift();
+  for(const b of buckets)b.length=0;
+  for(let i=0;i<pts.length;i+=3){
+    let x=pts[i],y=pts[i+1];const m=pts[i+2];
+    // 三道波：主浪斜着往右上走、被一道慢波扭弯；一道交叉浪；一道细碎的短波
+    const h=.55*Math.sin(x*.0055-y*.0032+t*.55+1.4*Math.sin(y*.0035+x*.001-t*.18))
+           +.3*Math.sin((x+y*1.6)*.0042-t*.8)
+           +.15*Math.sin(x*.013+y*.009+t*1.1);
+    let v=(h+1)/2;v=v*v*(3-2*v);
+    let size=.45+1.55*v*v,a=(.12+.88*v)*m*base;
+    y+=Math.cos(h*2.2)*2.2;
+    if(!still&&ptr.on>.01){const dx=x-ptr.sx,dy=y-ptr.sy,d2=dx*dx+dy*dy;
+      if(d2<19600){const d=Math.sqrt(d2)||1,f=(1-d/140)**2*ptr.on;x+=dx/d*f*14;y+=dy/d*f*14;size+=f*.6}}
+    for(const r of ripples){const dx=x-r.x,dy=y-r.y,d=Math.sqrt(dx*dx+dy*dy)||1,band=d-r.age*320;
+      if(band>-40&&band<40){const k=Math.cos(band/40*Math.PI/2)*(1-r.age/2)**1.5;x+=dx/d*k*8;y+=dy/d*k*8;size+=k*.8;a+=k*.2*base}}
+    if(a<.02)continue;
+    buckets[Math.min(B-1,Math.round(a*(B-1)))].push(x,y,size);
   }
   ctx.clearRect(0,0,W,H);ctx.fillStyle=col;
-  for(let b=1;b<BUCKETS;b++){const l=lists[b];if(!l.length)continue;ctx.globalAlpha=b/(BUCKETS-1);ctx.beginPath();for(let j=0;j<l.length;j+=3){ctx.moveTo(l[j]+l[j+2],l[j+1]);ctx.arc(l[j],l[j+1],l[j+2],0,6.2832)}ctx.fill()}
+  for(let b=1;b<B;b++){const l=buckets[b];if(!l.length)continue;ctx.globalAlpha=b/(B-1);ctx.beginPath();
+    for(let j=0;j<l.length;j+=3){ctx.moveTo(l[j]+l[j+2],l[j+1]);ctx.arc(l[j],l[j+1],l[j+2],0,6.2832)}ctx.fill()}
   ctx.globalAlpha=1;
-  raf=!still&&!document.hidden?requestAnimationFrame(frame):0;
+  if(!still&&!document.hidden)raf=requestAnimationFrame(frame);
 }
 const wake=()=>{if(!raf)raf=requestAnimationFrame(frame)};
-addEventListener('pointermove',e=>{lastMove=performance.now();ptr.x=e.clientX;ptr.y=e.clientY;if(ptr.sx<-900){ptr.sx=ptr.x;ptr.sy=ptr.y}ptr.onT=1;
-  if(ptr.down&&Math.hypot(ptr.x-ptr.lx,ptr.y-ptr.ly)>34){ripples.push({x:ptr.x,y:ptr.y,age:0});ptr.lx=ptr.x;ptr.ly=ptr.y;if(ripples.length>14)ripples.shift()}},{passive:true});
-addEventListener('pointerdown',e=>{lastMove=performance.now();ptr.down=true;ptr.x=ptr.lx=e.clientX;ptr.y=ptr.ly=e.clientY;ptr.onT=1;ripples.push({x:e.clientX,y:e.clientY,age:0})},{passive:true});
-// 触屏手指抬起后，让被推开的点阵慢慢回位
-for(const ev of['pointerup','pointercancel'])addEventListener(ev,e=>{ptr.down=false;if(e.pointerType!=='mouse')ptr.onT=0},{passive:true});
+addEventListener('pointermove',e=>{ptr.x=e.clientX;ptr.y=e.clientY;if(ptr.sx<-9e3){ptr.sx=ptr.x;ptr.sy=ptr.y}ptr.onT=e.pointerType==='mouse'?1:0},{passive:true});
+addEventListener('pointerdown',e=>{if(e.target.closest('a,button'))return;ripples.push({x:e.clientX,y:e.clientY,age:0});if(ripples.length>6)ripples.shift();wake()},{passive:true});
 root.addEventListener('mouseleave',()=>{ptr.onT=0});
 
-// 背景动效开关：图标在"暂停"和"继续"之间切换
-const motionBtn=$('#motion');
-const syncMotion=()=>{motionBtn.setAttribute('aria-pressed',String(paused));motionBtn.setAttribute('aria-label',paused?'继续背景动效':'暂停背景动效');
-  for(const g of motionBtn.querySelectorAll('svg'))g.toggleAttribute('hidden',g.dataset.when!==(paused?'paused':'running'))};
-motionBtn.addEventListener('click',()=>{paused=!paused;syncMotion();wake()});syncMotion();
-// 深浅色开关：图标显示当前是哪种；手动选过就记住，没选过跟随系统
+/* ---------- 深浅色：图标显示当前是哪种；手动选过就记住，没选过跟随系统 ---------- */
 const themeBtn=$('#theme'),isDark=()=>root.dataset.theme?root.dataset.theme==='dark':mqDark.matches;
 const syncTheme=()=>{const d=isDark();themeBtn.setAttribute('aria-label',d?'切换到浅色':'切换到深色');
   for(const g of themeBtn.querySelectorAll('svg'))g.toggleAttribute('hidden',g.dataset.when!==(d?'dark':'light'));
-  if(root.dataset.theme)for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=d?'#111214':'#ffffff'};
-themeBtn.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){/* 存储不可用：只在本次打开有效 */}});syncTheme();
-const theme=()=>{readCol();syncTheme();wake()};
+  if(root.dataset.theme)for(const m of document.querySelectorAll('meta[name=theme-color]'))m.content=d?'#0f1012':'#ffffff'};
+themeBtn.addEventListener('click',()=>{const t=isDark()?'light':'dark';root.dataset.theme=t;try{localStorage.setItem('theme',t)}catch(e){/* 存储不可用：只在本次打开有效 */}});
+const onTheme=()=>{readCol();syncTheme();wake()};
 let rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{layout();wake()},120)});
-document.addEventListener('visibilitychange',wake);
-mqReduce.addEventListener('change',wake);mqDark.addEventListener('change',theme);
-new MutationObserver(theme).observe(root,{attributes:true,attributeFilter:['data-theme']});
-readCol();layout();wake();
+document.addEventListener('visibilitychange',wake);mqReduce.addEventListener('change',wake);mqDark.addEventListener('change',onTheme);
+new MutationObserver(onTheme).observe(root,{attributes:true,attributeFilter:['data-theme']});
+readCol();syncTheme();layout();wake();
 }
 </script>
 </body>

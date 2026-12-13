@@ -281,7 +281,7 @@ footer p{margin:6px 0 0}
   </section>
 
   <footer>
-    <canvas id="runner" tabindex="0" role="img" aria-label="Per aspera ad astra，循此苦旅，以达天际。点一下开始小恐龙跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
+    <canvas id="runner" tabindex="0" role="img" aria-label="Per aspera ad astra。点一下开始小恐龙跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
     <p>© 2026 林野。名字、邮箱、履迹和嘉许是示例，待替换成真实信息；配图版权归原画师，署名见图片左下角。</p>
   </footer>
 </div>
@@ -710,7 +710,7 @@ const ease=t=>1-(1-t)**3;
 
 let W=0,H=0,GY=0,MY=0,FS=0,words=[];
 // 格言：画到离屏画布上，按 3px 网格统计每格被笔画覆盖了多少，覆盖越多点越大——笔画边缘因此是圆润的，不是锯齿
-function sampleWords(){FS=Math.round(Math.min(56,W/11));MY=Math.round(H*.34);
+function sampleWords(){FS=Math.round(Math.min(56,W/11));MY=Math.round(H*.38);
   const oc=document.createElement('canvas'),ox=oc.getContext('2d',{willReadFrequently:true});oc.width=W;oc.height=H;
   ox.font=`400 ${FS}px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in ox)ox.letterSpacing=`${-FS*.03}px`;
   ox.textAlign='center';ox.textBaseline='middle';ox.fillText('Per aspera ad astra',W/2,MY);
@@ -727,7 +727,7 @@ const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:c
 const alpha=(c,a)=>{const m=c.match(/[\d.]+/g);return`rgba(${m[0]},${m[1]},${m[2]},${a})`};
 
 let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0;
-let hopped=false,bestAtStart=0,stars=[],obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
+let hopped=false,bestAtStart=0,stars=[],obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0;
 try{best=+localStorage.getItem('dino-best')||0}catch(e){/* 存储不可用就不记最高分 */}
 
 function begin(now){state='intro';since=now;lastIn=now;hopped=false;
@@ -791,7 +791,6 @@ function update(dt,now){
     if(d2<3600){const d=Math.sqrt(d2)||1,f=(1-d/60)**2*12;tx+=dx/d*f;ty+=dy/d*f}
     if(still()){p.x=tx;p.y=ty;continue}
     p.vx+=((tx-p.x)*120-p.vx*14)*dt;p.vy+=((ty-p.y)*120-p.vy*14)*dt;p.x+=p.vx*dt;p.y+=p.vy*dt}
-  lineA=state==='text'?Math.min(1,lineA+dt*2):state==='gather'?Math.max(0,Math.min(1,(el-1.1)/.6)):state==='intro'?Math.max(0,1-el/.35):0; // 中文那行：吹散时先淡掉，聚回时最后出现
   hov+=((state==='text'&&mx>-1e3?1:0)-hov)*Math.min(1,dt*10)}
 
 const dot=(x,y,r=DR)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)};
@@ -824,8 +823,6 @@ function draw(now){
       for(const[x,y,r]of c.c.dots){const X=c.x+x,Y=c.y+y;g.moveTo(X+r,Y);g.arc(X,Y,r,0,TAU)}g.fill()}g.globalAlpha=1}
   // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
   g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi*.92;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y,p.r);g.fill()}
-  if(lineA>0){g.globalAlpha=lineA;g.fillStyle=C.muted;g.font=`400 13px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in g)g.letterSpacing='6px';
-    g.textAlign='center';g.textBaseline='middle';g.fillText('循此苦旅，以达天际',W/2+3,MY+FS*.82);if('letterSpacing'in g)g.letterSpacing='0px'}
   g.globalAlpha=1;
   // 尘土
   if(dust.length){g.fillStyle=C.faint;for(const d of dust){g.globalAlpha=.6*(1-d.t/.5);g.beginPath();dot(d.x,d.y,DR*.6);g.fill()}g.globalAlpha=1}

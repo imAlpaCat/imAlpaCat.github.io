@@ -1,0 +1,9 @@
+{
+  "name": "personal-site-tools",
+  "private": true,
+  "description": "只给 scripts/ 下的工具脚本用；网站本身是纯静态页面，不需要安装任何东西",
+  "type": "module",
+  "devDependencies": {
+    "sharp": "^0.34.0"
+  }
+}

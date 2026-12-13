@@ -703,6 +703,7 @@ function size(){const k=dpr(),b=cv.getBoundingClientRect();W=Math.round(b.width)
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};let C={};
 const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted'),accent:css('accent'),bg:css('bg')}};
+const alpha=(c,a)=>{const m=c.match(/[\d.]+/g);return`rgba(${m[0]},${m[1]},${m[2]},${a})`};
 
 let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0;
 let hopped=false,bestAtStart=0,stars=[],obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
@@ -712,7 +713,7 @@ function begin(now){state='intro';since=now;lastIn=now;hopped=false;
   for(const p of words){p.sx=p.x;p.sy=p.y;p.vx=-(90+Math.random()*260)*(.6+p.hx/W*.8);p.vy=(Math.random()-.62)*110}} // 往左吹散：越靠右飘得越远
 function run(now){state='run';since=now;dist=0;score=0;lvl=0;obs=[];dust=[];nextGap=W*.35;fade=1;
   bestAtStart=best;
-  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.06+Math.random()*.06,c:makeCloud()}));
+  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:36+Math.random()*42,z:.06+Math.random()*.06,c:makeCloud()}));
   // 星星：分数越高天上越多（ad astra），越往上越密；跑起来只缓缓移动
   stars=Array.from({length:Math.round(W/34)},()=>({x:Math.random()*W,y:10+(Math.random()**1.5)*(GY-90),r:.75+Math.random()*.5,ph:Math.random()*TAU,on:Math.random()}))}
 function gather(now){state='gather';since=now;
@@ -753,7 +754,7 @@ function update(dt,now){
       else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?3:CACTI.length))],lift:0});
       nextGap=speed*AIR*1.1+90+Math.random()*speed*.75} // 保证两组障碍之间至少能完整跳一次
     if(collide(sprite(now),now)){state='dead';since=lastIn=now;if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}}}
-  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-c.c.w*P-10){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22);c.c=makeCloud()}}
+  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-c.c.w*P-10){c.x=W+30+Math.random()*120;c.y=36+Math.random()*42;c.c=makeCloud()}}
   for(const st of stars)if(state==='run'){st.x-=speed*.015*dt;if(st.x<-4)st.x+=W+8}
   if(state==='run'||state==='intro'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0;
     if(wasAir&&hgt===0&&!still()){landT=now;for(let i=0;i<5;i++)dust.push({x:X0+(4+Math.random()*7)*P,y:GY-P,vx:-speed*.25-Math.random()*90,vy:-30-Math.random()*60,t:0})}
@@ -775,15 +776,18 @@ function update(dt,now){
 const dot=(x,y,r=DR)=>{g.moveTo(x+r,y);g.arc(x,y,r,0,TAU)};
 // 画一个点阵图；sq 是落地时的压扁量（以脚底为基准，纵向压、横向略撑开）
 const spr=(s,x,bottom,sq=0,r=DR)=>{for(const[c,q]of s.pts){const dy=(s.h-q-.5)*P*(1-sq),dx=(c+.5-s.w/2)*P*(1+sq*.5)+s.w*P/2;dot(x+dx,bottom-dy,r)}};
-const num=(n,xRight,y)=>{const t=String(n).padStart(5,'0');let x=xRight-t.length*10;for(const ch of t){for(const[c,q]of DIGIT[ch].pts)dot(x+c*2.5,y+q*2.5,.95);x+=10}};
+const num=(n,xRight,y)=>{const t=String(n).padStart(5,'0');let x=xRight-t.length*12;for(const ch of t){for(const[c,q]of DIGIT[ch].pts)dot(x+c*3,y+q*3,DR*.62);x+=12}};
 
 function draw(now){
   g.setTransform(dpr(),0,0,dpr(),0,0);g.clearRect(0,0,W,H);
   const t=now/1000,base=GY-P,el=(now-since)/1000,playing=state==='run'||state==='dead'||state==='intro';
   if(state==='dead'&&el<.28&&!still())g.translate(Math.sin(el*70)*3*(1-el/.28),0); // 撞上时轻轻一震
   const cA=state==='gather'?fade:playing?Math.min(1,(now-since)/600+(state==='intro'?0:1)):0;
-  if(cA>0){const gr=g.createLinearGradient(0,0,W,0),bg=C.bg;gr.addColorStop(0,'transparent');gr.addColorStop(.08,bg);gr.addColorStop(.92,bg);gr.addColorStop(1,'transparent');
-    g.globalAlpha=cA*.9;g.fillStyle=gr;g.fillRect(0,0,W,GY+6);g.globalAlpha=1}
+  // 天空底色：一个以地平线中点为圆心的扁椭圆，从中间的实底色向四周平滑淡到全透明，盖住背景的点阵波浪又看不出边界。
+  // 注意渐变两端都用“底色 + 透明度”，不能用 transparent（那是透明的黑，渐变中间会发灰，之前两侧的灰杠就是这么来的）。
+  if(cA>0){g.save();g.translate(W/2,GY);g.scale(W*.56,GY*1.05);const gr=g.createRadialGradient(0,0,0,0,0,1);
+    gr.addColorStop(0,alpha(C.bg,1));gr.addColorStop(.62,alpha(C.bg,.96));gr.addColorStop(.82,alpha(C.bg,.6));gr.addColorStop(1,alpha(C.bg,0));
+    g.globalAlpha=cA;g.fillStyle=gr;g.beginPath();g.arc(0,0,1,Math.PI,TAU);g.fill();g.restore();g.globalAlpha=1}
   // 地平线：每 6px 一个点，按世界坐标算，个别点微微隆起，偶尔有一两颗小石子
   g.fillStyle=C.faint;g.globalAlpha=.5;g.beginPath();const step=2*P,i0=Math.floor(dist/step);
   for(let i=i0;;i++){const x=i*step-dist+P;if(x>W+P)break;const h=hash(i);dot(x,GY-(h<6?1.2:0),DR*.72);if(h>90)dot(x+P,GY+P*1.2,DR*.5);else if(h>86)dot(x,GY+P*2.2,DR*.45)}
@@ -812,7 +816,7 @@ function draw(now){
   g.fillStyle=C.mark;g.beginPath();spr(s,X0,base-hgt,sq);g.fill();
   // 分数：右上角点阵数字，左边淡的是最高分；每满 100 分闪三下
   if(state==='run'||state==='dead'){const blink=now-flashT<900&&Math.floor((now-flashT)/150)%2;g.fillStyle=C.faint;
-    if(best){g.globalAlpha=.55;g.beginPath();num(best,W-66,10);g.fill()}g.globalAlpha=1;if(!blink){g.fillStyle=bestAtStart&&score>bestAtStart?C.accent:C.faint;g.beginPath();num(score,W-6,10);g.fill()}}
+    if(best){g.globalAlpha=.55;g.beginPath();num(best,W-76,10);g.fill()}g.globalAlpha=1;if(!blink){g.fillStyle=bestAtStart&&score>bestAtStart?C.accent:C.faint;g.beginPath();num(score,W-6,10);g.fill()}}
   // 撞上了：格言的位置浮出一个点阵的重来箭头（一圈点 + 箭头），淡入后保持静止
   if(state==='dead'||state==='gather'&&fade>0){const a=(state==='gather'?fade:Math.min(1,Math.max(0,(el-.35)/.3)));if(a>0){
     const cx=W/2,cy=MY,r=12,n=13;g.fillStyle=C.mark;g.globalAlpha=a;g.beginPath();

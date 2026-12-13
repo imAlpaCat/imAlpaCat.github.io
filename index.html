@@ -31,6 +31,8 @@
   /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
   --edge:light-dark(rgba(23,46,70,.1),rgba(0,0,0,.5));--lift:light-dark(rgba(21,36,55,.09),rgba(0,0,0,.4));
   --glass-shadow:0 0 0 1px var(--edge),0 4px 16px var(--lift);
+  --sheen:light-dark(rgba(255,255,255,.55),rgba(255,255,255,.07));--rim:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.16));
+  --rim-low:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.05));--glint:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08));
   --pill:light-dark(#ffffff,rgba(255,255,255,.12));
   --wave:light-dark(#4f6f92,#7f9dc0);
   --t-xs:13px;--t-s:14px;--t-r:15px;--t-m:16px;--t-l:20px;--t-xl:30px;--t-xxl:40px;
@@ -56,19 +58,25 @@ a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .top>*{pointer-events:auto}
 /* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动（见脚本），像从点阵里浮起的一朵浪 */
 .mono,.round{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;padding:0;border:0;background:none;cursor:pointer;transition:background-color .25s,color .25s}
-.mono{color:var(--mark);width:56px;height:44px}.mono canvas{display:block;width:56px;height:44px} /* 脸是横向的，画布也横一点 */
-.round{color:var(--muted)}.round:hover{color:var(--ink);background:var(--hover)}
+.mono{color:var(--mark)}.mono canvas{display:block;width:56px;height:44px} /* 脸是横向的，画布也横一点 */
+.round{color:var(--muted)}.round:hover{color:var(--ink)}
+:not(.lifted) .round:hover{background:var(--hover)}
 .round svg{width:18px;height:18px}.round svg[hidden]{display:none}
 #sunmoon{display:block;width:40px;height:40px}
 #theme{color:var(--mark)} /* 和左上角标志同一种墨色 */
 .nav{position:relative;display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s}
 /* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
-.lifted .nav{background:var(--glass);border-color:var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(12px) saturate(1.6);backdrop-filter:blur(12px) saturate(1.6)}
-.fog{position:fixed;inset:0 0 auto;height:112px;z-index:79;pointer-events:none;opacity:0;transition:opacity .4s;
-  background:linear-gradient(var(--bg) 54%,color-mix(in srgb,var(--bg) 70%,transparent) 72%,transparent);
-  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
-/* 实心部分一直盖到顶栏下沿（约 60px），所以标志和太阳底下永远是干净的底色；再往下 50px 一边变透明一边变模糊，正文是“沉”进去的，不是被一条线切掉 */
-.lifted .fog{opacity:1}
+.mono,#theme{border:1px solid transparent;transition:background-color .4s,border-color .4s,box-shadow .4s,-webkit-backdrop-filter .4s,backdrop-filter .4s,color .25s}
+.mono{width:60px;height:48px;border-radius:16px}#theme{width:44px;height:44px;border-radius:50%}
+/* 液态玻璃：滚动后标志、导航、主题按钮各自变成一块玻璃（没有整条白色遮罩），正文从底下滑过时被模糊、提亮。
+   质感来自四层：半透明底 + 从上往下变淡的一层光泽；背景模糊并提高饱和度；上沿一道亮边、下沿一道弱反光；外面一圈极细描边和柔和投影。
+   鼠标在玻璃上移动时，一团高光跟着走（--gx/--gy 由脚本更新）。 */
+.lifted :is(.nav,.mono,#theme){
+  background:radial-gradient(120px circle at var(--gx,50%) var(--gy,0%),var(--glint),transparent 60%),linear-gradient(var(--sheen),transparent 70%),var(--glass);
+  border-color:var(--glass-edge);
+  box-shadow:inset 0 1px 0 var(--rim),inset 0 -1px 1px var(--rim-low),0 0 0 .5px var(--edge),0 1px 2px var(--lift),0 8px 24px var(--lift);
+  -webkit-backdrop-filter:blur(14px) saturate(1.8) brightness(1.04);backdrop-filter:blur(14px) saturate(1.8) brightness(1.04)}
+
 .nav a{position:relative;z-index:1;padding:6px 16px;border-radius:999px;font-size:var(--t-xs);font-weight:500;color:var(--muted);white-space:nowrap;transition:color .25s}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
 /* 选中态是一块滑动的白色胶囊，跟着滚动位置移动 */
@@ -187,7 +195,6 @@ footer p{margin:6px 0 0}
 <a class="skip" href="#about">跳到正文</a>
 <canvas id="waves" aria-hidden="true"></canvas>
 
-<div class="fog" aria-hidden="true"></div>
 <header class="top">
   <a class="mono" href="#about" aria-label="回到顶部"><canvas id="mark" aria-hidden="true"></canvas></a>
   <nav class="nav" aria-label="主导航">
@@ -336,6 +343,10 @@ function spy(){
   let cur='about';for(const s of secs)if(s.getBoundingClientRect().top<innerHeight*.33)cur=owner[s.id];select(cur);
 }
 const lift=()=>root.classList.toggle('lifted',scrollY>48);
+// 玻璃上的高光跟着鼠标走
+for(const el of document.querySelectorAll('.nav,.mono,#theme')){
+  el.addEventListener('pointermove',e=>{const b=el.getBoundingClientRect();el.style.setProperty('--gx',`${e.clientX-b.left}px`);el.style.setProperty('--gy',`${e.clientY-b.top}px`)});
+  el.addEventListener('pointerleave',()=>{el.style.removeProperty('--gx');el.style.removeProperty('--gy')})}
 addEventListener('scroll',()=>{spy();lift()},{passive:true});lift();addEventListener('resize',spy);document.fonts.ready.then(spy);spy();
 
 /* ---------- 名字：指针越近，笔画越粗 ---------- */

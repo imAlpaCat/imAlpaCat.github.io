@@ -578,12 +578,19 @@ const SPR={ // 小恐龙：16 宽、16 高，眼睛是挖空的一格；全部�
   dead:bm(['..........#####.','.........#.#.###','.........##.####','.........#.#.###','.........#######','.........##.....','#.......#######.','#......#####....','##....#######...','###..#######.#..','############....','.##########.....','..########......','...######.......','....##.##.......','....#...#.......']),
   duckA:bm(['..............#####..','#............##.####.','##..##############...','.#################...','..###########..###...','...#########.........','...##..#.............','...#...##............']),
   duckB:bm(['..............#####..','#............##.####.','##..##############...','.#################...','..###########..###...','...#########.........','...#..##.............','...##................'])};
-const CACTI=[bm(['..#..','..#.#','#.#.#','#.###','###..','..#..','..#..','..#..']),
-  bm(['...##...','...##.#.','#..##.#.','#..##.#.','#..####.','##.##...','.####...','...##...','...##...','...##...','...##...']),
-  bm(['..#....#..','..#.#..#.#','#.#.##.#.#','#.###..###','###...##..','..#....#..','..#....#..','..#....#..']),
-  bm(['...##.......','...##.#.....','#..##.#..#..','#..##.#..#.#','#..####.##.#','##.##...####','.####....#..','...##....#..','...##....#..','...##....#..'])];
-const BIRD=[bm(['....#.......','....##......','.##.###.....','###########.','....#######.','.....####...']),
-  bm(['............','.##.........','###########.','....#######.','.....###....','.....##.....'])];
+const CAC_S=['...#...','..###..','..###.#','#.###.#','#.###.#','#.#####','#.###..','#####..','..###..','..###..','..###..'];
+const CAC_T=['....#....','...###...','...###...','...###..#','#..###..#','#..###..#','#..###.##','#..#####.','##.###...','.#####...','...###...','...###...','...###...','...###...','...###...'];
+const CAC_M=['...#...','..###..','..###.#','#.#####','#.###..','#####..','..###..','..###..','..###..'];
+const pile=(...ss)=>{const h=Math.max(...ss.map(s=>s.length)),w=ss.reduce((a,s)=>a+s[0].length+1,-1),rows=Array.from({length:h},()=>'');
+  ss.forEach((s,k)=>{for(let y=0;y<h;y++){const r=y-(h-s.length);rows[y]+=(r>=0?s[r]:'.'.repeat(s[0].length))+(k<ss.length-1?'.':'')}});return rows};
+// 仙人掌：主干三点宽、顶端收圆，手臂先横出再向上；从小到大排列，分数低时只出前两种
+const CACTI=[pile(CAC_S),pile(CAC_M,CAC_S),pile(CAC_T),pile(CAC_S,CAC_M),pile(CAC_T,CAC_S),pile(CAC_S,CAC_T,CAC_M)].map(bm);
+// 翼龙：朝左飞，两帧等高（翅膀上扬 / 下压），身体位置不变
+const BIRD=[bm(['.......#....','.......##...','..#....###..','.##....####.','############','.....#######','......####..','............','............','............']),
+  bm(['............','............','..#.........','.##.........','############','.....#######','......####..','......###...','......##....','......#.....'])];
+// 云：只画轮廓的点，底边平直；两种大小
+const CLOUD=[bm(['......####......','....##....##....','..##........###.','.#.............#','#..............#','.##############.']),
+  bm(['...####...','.##....##.','#.......#.','.########.'])];
 const DIGIT={0:['###','#.#','#.#','#.#','###'],1:['.#.','##.','.#.','.#.','###'],2:['###','..#','###','#..','###'],3:['###','..#','.##','..#','###'],4:['#.#','#.#','###','..#','..#'],
   5:['###','#..','###','..#','###'],6:['###','#..','###','#.#','###'],7:['###','..#','.#.','.#.','.#.'],8:['###','#.#','###','#.#','###'],9:['###','#.#','###','..#','###']};
 for(const k in DIGIT)DIGIT[k]=bm(DIGIT[k]);
@@ -606,16 +613,19 @@ function size(){const k=dpr(),b=cv.getBoundingClientRect();W=Math.round(b.width)
   cv.width=W*k;cv.height=H*k;g.setTransform(k,0,0,k,0,0);GY=H-14;words=sampleWords();if(state!=='text')for(const p of words)p.a=0}
 const pr=document.createElement('i');pr.hidden=true;document.body.append(pr);
 const css=v=>{pr.style.color=`var(--${v})`;return getComputedStyle(pr).color};let C={};
-const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted')}};
+const readC=()=>{C={wave:css('wave'),mark:css('mark'),faint:css('faint'),muted:css('muted'),accent:css('accent')}};
 
 let state='text',since=0,lastIn=0,hgt=0,vh=0,held=false,duck=false,speed=0,dist=0,score=0,lvl=0,flashT=-9e3,fade=1,nextGap=0,best=0;
-let hopped=false,obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
+let hopped=false,bestAtStart=0,stars=[],obs=[],clouds=[],dust=[],mx=-1e4,my=-1e4,hov=0,blinkAt=0,landT=-9e3,dustT=0,lineA=1;
 try{best=+localStorage.getItem('dino-best')||0}catch(e){/* 存储不可用就不记最高分 */}
 
 function begin(now){state='intro';since=now;lastIn=now;hopped=false;
   for(const p of words){p.sx=p.x;p.sy=p.y;p.vx=-(90+Math.random()*260)*(.6+p.hx/W*.8);p.vy=(Math.random()-.62)*110}} // 往左吹散：越靠右飘得越远
 function run(now){state='run';since=now;dist=0;score=0;lvl=0;obs=[];dust=[];nextGap=W*.35;fade=1;
-  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.08+Math.random()*.06}))}
+  bestAtStart=best;
+  clouds=Array.from({length:3},(_,i)=>({x:W*(.2+i*.33)+Math.random()*60,y:H*(.1+Math.random()*.22),z:.08+Math.random()*.06,s:CLOUD[i%2]}));
+  // 星星：分数越高天上越多（ad astra），越往上越密；跑起来只缓缓移动
+  stars=Array.from({length:Math.round(W/16)},()=>({x:Math.random()*W,y:6+(Math.random()**1.6)*(GY-80),r:.6+Math.random()*.6,ph:Math.random()*TAU,on:Math.random()}))}
 function gather(now){state='gather';since=now;
   for(const p of words){p.sx=p.hx-(80+Math.random()*240);p.sy=p.hy+(Math.random()-.5)*70;p.a=0}}
 function press(){const now=performance.now();lastIn=now;held=true;
@@ -651,10 +661,11 @@ function update(dt,now){
     const lastX=obs.length?obs[obs.length-1].x+obs[obs.length-1].s.w*P:-1e9;
     if(lastX<W-nextGap){
       if(score>300&&Math.random()<.28){const lifts=fine.matches?[4,34,66]:[4,66];obs.push({x:W+10,bird:true,s:BIRD[0],lift:lifts[Math.floor(Math.random()*lifts.length)]})}
-      else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?2:CACTI.length))],lift:0});
+      else obs.push({x:W+10,s:CACTI[Math.floor(Math.random()*(score<160?3:CACTI.length))],lift:0});
       nextGap=speed*AIR*1.1+90+Math.random()*speed*.75} // 保证两组障碍之间至少能完整跳一次
     if(collide(sprite(now),now)){state='dead';since=lastIn=now;if(score>best){best=score;try{localStorage.setItem('dino-best',best)}catch(e){/* 同上 */}}}}
-  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-50){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22)}}
+  for(const c of clouds){if(state==='run'||state==='intro')c.x-=speed*c.z*dt;if(c.x<-60){c.x=W+30+Math.random()*120;c.y=H*(.1+Math.random()*.22)}}
+  for(const st of stars)if(state==='run'){st.x-=speed*.015*dt;if(st.x<-4)st.x+=W+8}
   if(state==='run'||state==='intro'){vh-=G*(duck&&hgt>0?3:1)*dt;if(!held&&vh>320&&state==='run')vh=320;hgt=Math.max(0,hgt+vh*dt);if(hgt===0)vh=0;
     if(wasAir&&hgt===0&&!still()){landT=now;for(let i=0;i<5;i++)dust.push({x:X0+(4+Math.random()*7)*P,y:GY-P,vx:-speed*.25-Math.random()*90,vy:-30-Math.random()*60,t:0})}
     dustT-=dt;if(state==='run'&&hgt===0&&dustT<0&&!still()){dustT=.11;dust.push({x:X0+4*P,y:GY-P,vx:-speed*.4-Math.random()*40,vy:-10-Math.random()*30,t:0})}}
@@ -687,7 +698,10 @@ function draw(now){
   g.fill();g.globalAlpha=1;
   // 云：背景点的颜色，跑起来才出现，比地面流得慢（远近层次）
   const cA=state==='gather'?fade:playing?Math.min(1,(now-since)/600+(state==='intro'?0:1)):0;
-  if(cA>0&&clouds.length){g.fillStyle=C.wave;g.globalAlpha=.55*cA;g.beginPath();for(const c of clouds)for(let i=0;i<9;i++)dot(c.x+i*P*1.7,c.y-Math.sin(i/8*Math.PI)*P*2+(i%2)*.8,DR*.7);g.fill();g.globalAlpha=1}
+  // 星星：300 分开始一颗颗亮起来，800 分时满天；各自明灭
+  const sA=cA*Math.max(0,Math.min(1,(score-300)/500));
+  if(sA>0){g.fillStyle=C.wave;for(const st of stars){if(st.on>sA)continue;g.globalAlpha=Math.min(1,(sA-st.on)*4)*(.45+.4*Math.sin(t*1.3+st.ph));g.beginPath();dot(st.x,st.y,st.r);g.fill()}g.globalAlpha=1}
+  if(cA>0&&clouds.length){g.fillStyle=C.wave;g.globalAlpha=.65*cA;g.beginPath();for(const c of clouds)spr(c.s,c.x,c.y,0,DR*.72);g.fill();g.globalAlpha=1}
   // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
   g.fillStyle=C.mark;for(let b=1;b<=4;b++){const lo=(b-1)/4,hi=b/4;g.globalAlpha=hi*.92;g.beginPath();for(const p of words)if(p.a>lo&&p.a<=hi)dot(p.x,p.y,p.r);g.fill()}
   if(lineA>0){g.globalAlpha=lineA;g.fillStyle=C.muted;g.font=`400 13px Geist,"Noto Sans SC",sans-serif`;if('letterSpacing'in g)g.letterSpacing='6px';
@@ -702,7 +716,7 @@ function draw(now){
   g.fillStyle=C.mark;g.beginPath();spr(s,X0,base-hgt,sq);g.fill();
   // 分数：右上角点阵数字，左边淡的是最高分；每满 100 分闪三下
   if(state==='run'||state==='dead'){const blink=now-flashT<900&&Math.floor((now-flashT)/150)%2;g.fillStyle=C.faint;
-    if(best){g.globalAlpha=.55;g.beginPath();num(best,W-66,10);g.fill()}g.globalAlpha=1;if(!blink){g.beginPath();num(score,W-6,10);g.fill()}}
+    if(best){g.globalAlpha=.55;g.beginPath();num(best,W-66,10);g.fill()}g.globalAlpha=1;if(!blink){g.fillStyle=bestAtStart&&score>bestAtStart?C.accent:C.faint;g.beginPath();num(score,W-6,10);g.fill()}}
   // 撞上了：格言的位置浮出一个点阵的重来箭头（一圈点 + 箭头），淡入后保持静止
   if(state==='dead'||state==='gather'&&fade>0){const a=(state==='gather'?fade:Math.min(1,Math.max(0,(el-.35)/.3)));if(a>0){
     const cx=W/2,cy=MY,r=12,n=13;g.fillStyle=C.mark;g.globalAlpha=a;g.beginPath();

@@ -937,12 +937,13 @@ const frame=()=>{raf=0;
   if(tgt&&!s.t)leftAt=performance.now();tgt=s.t||null;
   cls.toggle('snap',!!tgt);cls.toggle('self',!!(tgt&&tgt.matches(SELF)));
   // 位置：吸附时插值；刚离开按钮的 140ms 内插值系数从 0.3 渐变到 1（回到鼠标位置是连续的，不会最后“跳”一下）；其余时间直接等于鼠标位置
-  const dt=performance.now()-leftAt,kp=tgt?k:Math.min(1,k+(1-k)*dt/140),easing=kp<1;
+  const dt=performance.now()-leftAt,kp=tgt?k:Math.min(1,k+(1-k)*dt/140),easing=!tgt&&kp<1;
   cx+=(tx-cx)*kp;cy+=(ty-cy)*kp;
   w+=(tw-w)*k;h+=(th-h)*k;r+=(tr-r)*k;
   el.style.width=w+'px';el.style.height=h+'px';el.style.borderRadius=r+'px';
   el.style.translate=`${cx-w/2}px ${cy-h/2}px`; // 用 translate 属性而不是 transform：按下时的 scale 排在它之后，只缩圆点本身，不会把位置一起往左上角缩
-  if(tgt||easing||Math.abs(tw-w)+Math.abs(th-h)+Math.abs(tx-cx)+Math.abs(ty-cy)>.3)raf=requestAnimationFrame(frame);
+  // 到位了就停：鼠标停在链接上不动时不再每帧空转，下次 pointermove / scroll 再唤醒
+  if(easing||Math.abs(tw-w)+Math.abs(th-h)+Math.abs(tr-r)+Math.abs(tx-cx)+Math.abs(ty-cy)>.3)raf=requestAnimationFrame(frame);
 };
 const kick=()=>{if(shown&&!raf)raf=requestAnimationFrame(frame)};
 addEventListener('pointermove',e=>{

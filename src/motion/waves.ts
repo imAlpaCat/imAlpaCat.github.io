@@ -1,4 +1,5 @@
 import { $, bus, isDark, mqDark, mqReduce, root } from './env';
+import { dominantHue, hsl, wave } from './field';
 import { follow, loop } from './loop';
 
 export function initWaves() {
@@ -10,7 +11,6 @@ export function initWaves() {
    系统开了"减少动态效果"时只画一帧静止的。 */
   const cv = $<HTMLCanvasElement>('#waves'),
     ctx = cv.getContext('2d')!;
-  const TAU2 = Math.PI * 2;
   let W = 0,
     H = 0,
     GAP = 16,
@@ -51,42 +51,9 @@ export function initWaves() {
       }
       throw e;
     } // 跨域的原图读不了像素：保持原来的蓝灰色（纯装饰，不影响内容）
-    const bins = new Float32Array(24),
-      hs = new Float32Array(24);
-    let sw = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const r = d[i] / 255,
-        gg = d[i + 1] / 255,
-        b = d[i + 2] / 255,
-        mx = Math.max(r, gg, b),
-        mn = Math.min(r, gg, b),
-        sat = mx ? (mx - mn) / mx : 0;
-      if (sat < 0.22 || mx < 0.25 || mx > 0.97) continue;
-      let h = mx === r ? (gg - b) / (mx - mn) : mx === gg ? 2 + (b - r) / (mx - mn) : 4 + (r - gg) / (mx - mn);
-      h = ((h * Math.PI) / 3 + TAU2) % TAU2;
-      const w = sat * sat,
-        k = Math.floor((h / TAU2) * 24) % 24;
-      bins[k] += w;
-      hs[k] += h * w;
-      sw += w;
-    }
-    let best = 0;
-    for (let k = 1; k < 24; k++)
-      if (
-        bins[k] + 0.5 * (bins[(k + 1) % 24] + bins[(k + 23) % 24]) >
-        bins[best] + 0.5 * (bins[(best + 1) % 24] + bins[(best + 23) % 24])
-      )
-        best = k;
-    tint = sw > 3 ? hs[best] / bins[best] : null;
+    tint = dominantHue(d);
     wake();
   }
-  const hsl = (h: number, S: number, L: number) => {
-    const f = (n: number) => {
-      const k = (n + h / (Math.PI / 6)) % 12;
-      return 255 * (L - S * Math.min(L, 1 - L) * Math.max(-1, Math.min(k - 3, 9 - k, 1)));
-    };
-    return [f(0), f(8), f(4)];
-  };
   const targetRGB = () => {
     if (tint === null) return baseRGB;
     const t = hsl(tint, 0.38, isDk() ? 0.66 : 0.46);
@@ -116,11 +83,6 @@ export function initWaves() {
         pts[i++] = soft ? 0.3 + 0.7 * e * e * (3 - 2 * e) : 0.42;
       }
   }
-  // 三道波：主浪斜着往右上走、被一道慢波扭弯；一道交叉浪；一道细碎的短波。返回 -1..1
-  const wave = (x: number, y: number, t: number) =>
-    0.55 * Math.sin(x * 0.0055 - y * 0.0032 + t * 0.55 + 1.4 * Math.sin(y * 0.0035 + x * 0.001 - t * 0.18)) +
-    0.3 * Math.sin((x + y * 1.6) * 0.0042 - t * 0.8) +
-    0.15 * Math.sin(x * 0.013 + y * 0.009 + t * 1.1);
   const B = 10,
     buckets = Array.from({ length: B }, (): number[] => []);
   function frame(now: number, dt: number) {

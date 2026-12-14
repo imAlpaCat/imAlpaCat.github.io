@@ -1,12 +1,7 @@
+import { bitmap, pile, type Sprite, spritesTouch } from './dots';
 import { $, mqDark, mqReduce, root } from './env';
 import { loop } from './loop';
 
-/** 点阵图：每个点的 [列, 行]，以及总宽高（格数） */
-interface Sprite {
-  pts: [number, number][];
-  w: number;
-  h: number;
-}
 /** 格言上的一个点：hx/hy 是在字上的原位，sx/sy 是吹散或飘回的起点 */
 interface WordDot {
   hx: number;
@@ -66,15 +61,7 @@ export function initRunner() {
       JV = 760,
       G = 2700,
       AIR = (2 * JV) / G;
-    const bm = (rows: string[]): Sprite => {
-      const o: [number, number][] = [];
-      rows.forEach((r, y) => {
-        [...r].forEach((c, x) => {
-          if (c === '#') o.push([x, y]);
-        });
-      });
-      return { pts: o, w: rows[0].length, h: rows.length };
-    };
+    const bm = bitmap;
     const HEAD = [
       '..........#####.',
       '.........##.####',
@@ -168,17 +155,6 @@ export function initRunner() {
       '...###...',
     ];
     const CAC_M = ['...#...', '..###..', '..###.#', '#.#####', '#.###..', '#####..', '..###..', '..###..', '..###..'];
-    const pile = (...ss: string[][]) => {
-      const h = Math.max(...ss.map((s) => s.length)),
-        rows = Array.from({ length: h }, () => '');
-      ss.forEach((s, k) => {
-        for (let y = 0; y < h; y++) {
-          const r = y - (h - s.length);
-          rows[y] += (r >= 0 ? s[r] : '.'.repeat(s[0].length)) + (k < ss.length - 1 ? '.' : '');
-        }
-      });
-      return rows;
-    };
     // 仙人掌：主干三点宽、顶端收圆，手臂先横出再向上；从小到大排列，分数低时只出前两种
     const CACTI = [
       pile(CAC_S),
@@ -472,22 +448,10 @@ export function initRunner() {
     };
     // 碰撞：先看外框有没有重叠，重叠了再逐点比，两只点的中心距离小于一个点距才算撞上
     function collide(s: Sprite, now: number) {
-      const base = GY - P,
-        bb = base - hgt;
-      for (const o of obs) {
-        const os = o.bird ? BIRD[Math.floor(now / 200) % 2] : o.s,
-          ob = base - o.lift;
-        if (X0 + s.w * P < o.x || o.x + os.w * P < X0 || bb < ob - os.h * P || ob < bb - s.h * P) continue;
-        for (const [c, q] of s.pts) {
-          const x = X0 + (c + 0.5) * P,
-            y = bb - (s.h - q - 0.5) * P;
-          for (const [c2, q2] of os.pts) {
-            if (Math.abs(o.x + (c2 + 0.5) * P - x) < P * 0.9 && Math.abs(ob - (os.h - q2 - 0.5) * P - y) < P * 0.9)
-              return true;
-          }
-        }
-      }
-      return false;
+      const base = GY - P;
+      return obs.some((o) =>
+        spritesTouch(s, X0, base - hgt, o.bird ? BIRD[Math.floor(now / 200) % 2] : o.s, o.x, base - o.lift, P),
+      );
     }
 
     function update(dt: number, now: number) {

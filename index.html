@@ -192,6 +192,15 @@ footer p{margin:6px 0 0}
 .totop canvas{display:block;width:36px;height:46px}
 .totop:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.totop{transition:none}}
+/* 指针：iPad 式自适应指针（只在有鼠标的设备上，由脚本开启）。平时是半透明小圆点；
+   移到小按钮和链接上吸附成一块圆角底；移到正文上变成细竖线 */
+html.ptr-on,html.ptr-on *{cursor:none!important}
+.ptr{position:fixed;left:0;top:0;z-index:2147483647;width:18px;height:18px;border-radius:9px;pointer-events:none;opacity:0;
+  background:color-mix(in srgb,var(--ink) 28%,transparent);transition:background-color .2s,opacity .2s,scale .15s;will-change:transform}
+.ptr.on{opacity:1}
+.ptr.snap{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.ptr.self{background:transparent} /* 自己有悬停底色的按钮：指针融进去，不再叠一层 */
+.ptr.down{scale:.92}
 #runner{display:block;width:100%;height:220px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #runner:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px}
 
@@ -896,6 +905,56 @@ btn.addEventListener('focus',()=>{hovT=1;kick()});btn.addEventListener('blur',()
 btn.addEventListener('click',()=>{fly=mqReduce.matches?-1:performance.now();scrollTo({top:0,behavior:mqReduce.matches?'auto':'smooth'});kick()});
 new MutationObserver(()=>{readC();kick()}).observe(root,{attributes:true,attributeFilter:['data-theme']});mqDark.addEventListener('change',()=>{readC();kick()});
 kick();
+}
+
+/* ---------- 指针：iPad 式自适应指针 ----------
+   位置、大小每帧在脚本里插值：自由移动时圆点中心就在鼠标位置（不插值，零延迟），
+   只有吸附和脱离按钮的那一下才平滑过渡；大小变化以中心为基准，所以不会把圆点“推”偏。 */
+if(fine.matches){
+const el=document.createElement('div');el.className='ptr';el.setAttribute('aria-hidden','true');document.body.appendChild(el);
+const TARGET='a,button,[role=button],summary,label,select',SELF='.ic,.shuffle,.totop',TEXT='p,li,h1,h2,h3,figcaption,dd,dt,time,small,b';
+let x=0,y=0,cx=0,cy=0,w=18,h=18,r=9,tgt=null,leftAt=0,raf=0,shown=false;
+const pick=()=>{ // 鼠标下面是什么：可吸附的小目标 / 正文 / 其他
+  const e=document.elementFromPoint(x,y);if(!e)return {};
+  const t=e.closest(TARGET);
+  if(t&&!t.closest('#runner')){
+    let rc=t.getBoundingClientRect();
+    if(rc.width<=240&&rc.height<=64){ // 太大的（整行、卡片）不吸附，交给它自己的悬停效果
+      for(const q of t.getClientRects())if(x>=q.left-2&&x<=q.right+2&&y>=q.top-2&&y<=q.bottom+2){rc=q;break} // 折行的链接只框住鼠标所在那一行
+      return {t,rc}}
+    return {}}
+  if(e.closest(TEXT))return {fs:parseFloat(getComputedStyle(e).fontSize)};
+  return {};
+};
+const frame=()=>{raf=0;
+  const k=mqReduce.matches?1:.3,s=pick(),cls=el.classList;
+  let tx=x,ty=y,tw=18,th=18,tr=9;
+  if(s.t){
+    const q=s.rc,px=q.width<48?6:8,py=q.height<28?4:2,cs=getComputedStyle(s.t);
+    tw=q.width+px*2;th=q.height+py*2;tr=Math.min(th/2,(parseFloat(cs.borderTopLeftRadius)||4)+px/2);
+    tx=q.left+q.width/2+(x-(q.left+q.width/2))*.12;ty=q.top+q.height/2+(y-(q.top+q.height/2))*.12; // 随鼠标轻微偏移
+  }else if(s.fs){tw=2;th=Math.round(s.fs*1.3);tr=1}
+  if(tgt&&!s.t)leftAt=performance.now();tgt=s.t||null;
+  cls.toggle('snap',!!tgt);cls.toggle('self',!!(tgt&&tgt.matches(SELF)));
+  // 位置：吸附时插值；刚离开按钮的 140ms 内插值系数从 0.3 渐变到 1（回到鼠标位置是连续的，不会最后“跳”一下）；其余时间直接等于鼠标位置
+  const dt=performance.now()-leftAt,kp=tgt?k:Math.min(1,k+(1-k)*dt/140),easing=kp<1;
+  cx+=(tx-cx)*kp;cy+=(ty-cy)*kp;
+  w+=(tw-w)*k;h+=(th-h)*k;r+=(tr-r)*k;
+  el.style.width=w+'px';el.style.height=h+'px';el.style.borderRadius=r+'px';
+  el.style.transform=`translate3d(${cx-w/2}px,${cy-h/2}px,0)`;
+  if(tgt||easing||Math.abs(tw-w)+Math.abs(th-h)+Math.abs(tx-cx)+Math.abs(ty-cy)>.3)raf=requestAnimationFrame(frame);
+};
+const kick=()=>{if(shown&&!raf)raf=requestAnimationFrame(frame)};
+addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse'){root.classList.remove('ptr-on');el.classList.remove('on');shown=false;return}
+  x=e.clientX;y=e.clientY;
+  if(!shown){shown=true;cx=x;cy=y;root.classList.add('ptr-on')}
+  el.classList.add('on');kick()},{passive:true});
+document.documentElement.addEventListener('mouseleave',()=>el.classList.remove('on'));
+addEventListener('blur',()=>el.classList.remove('on'));
+addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')el.classList.add('down')});
+addEventListener('pointerup',()=>el.classList.remove('down'));
+addEventListener('scroll',kick,{passive:true}); // 滚动时鼠标不动，但下面的东西变了
 }
 }
 </script>

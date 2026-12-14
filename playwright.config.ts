@@ -7,7 +7,8 @@ const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:4322/personal-site/';
 export default defineConfig({
   testDir: 'tests',
   testMatch: ['e2e/**/*.spec.ts', 'visual/**/*.spec.ts'],
-  snapshotPathTemplate: '{testDir}/visual/__screenshots__/{projectName}/{arg}{ext}',
+  // 不同系统的字体栅格化有细微差别，基准按系统分开存：win32 是本机拍的，linux 由 CI 拍（见 .github/workflows/ci.yml）
+  snapshotPathTemplate: '{testDir}/visual/__screenshots__/{platform}/{projectName}/{arg}{ext}',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,

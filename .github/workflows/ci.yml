@@ -1,0 +1,70 @@
+# 每次推送和拉取请求：代码检查、单元测试、构建，以及浏览器里的行为和截图测试。
+# 手动运行时可以勾选“重新生成 Linux 截图基准”：截图结果打包成附件 linux-snapshots，
+# 下载后放进 tests/visual/__screenshots__/linux/ 再提交（有意改了外观时才需要）。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update_snapshots:
+        description: 重新生成 Linux 截图基准
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 检查、单元测试、构建
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run test:unit
+      - run: npm run build
+
+  browser:
+    name: 浏览器测试（行为 + 截图）
+    runs-on: ubuntu-latest
+    # 官方 Playwright 镜像：浏览器和系统字体固定，截图基准在哪台机器上拍都一样。版本要和 package.json 里的 @playwright/test 一致
+    container: mcr.microsoft.com/playwright:v1.66.0-noble
+    env:
+      HOME: /root
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: 运行浏览器测试
+        run: npx playwright test ${{ inputs.update_snapshots && 'tests/visual --update-snapshots' || '' }}
+      - name: 失败时上传测试报告
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+      - name: 上传新的截图基准
+        if: inputs.update_snapshots
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-snapshots
+          path: tests/visual/__screenshots__/linux/
+          retention-days: 7

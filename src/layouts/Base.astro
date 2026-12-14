@@ -85,7 +85,7 @@ const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view
     <a class="skip" href={`#${main}`}>跳到正文</a>
     <canvas id="waves" aria-hidden="true"></canvas>
     <TopBar home={home} />
-    <div class="page">
+    <div class="page" id="page">
       <slot />
       <Footer />
     </div>

@@ -10,6 +10,7 @@ export default defineConfig({
   // 不同系统的字体栅格化有细微差别，基准按系统分开存：win32 是本机拍的，linux 由 CI 拍（见 .github/workflows/ci.yml）
   snapshotPathTemplate: '{testDir}/visual/__screenshots__/{platform}/{projectName}/{arg}{ext}',
   fullyParallel: true,
+  workers: process.env.CI ? undefined : 4,
   forbidOnly: !!process.env.CI,
   retries: 0,
   reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : 'list',
@@ -32,5 +33,10 @@ export default defineConfig({
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
     },
     { name: 'mobile', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
+    {
+      name: 'firefox',
+      testMatch: ['e2e/home.spec.ts', 'e2e/a11y.spec.ts'],
+      use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+    },
   ],
 });

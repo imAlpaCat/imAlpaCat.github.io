@@ -18,6 +18,8 @@
   --hover: light-dark(rgba(20, 22, 28, 0.04), rgba(255, 255, 255, 0.05));
   --surface: light-dark(#f2f3f5, #1a1c20);
   --glass: light-dark(rgba(255, 255, 255, 0.62), rgba(28, 30, 34, 0.58));
+  --glass-clear: light-dark(rgba(255, 255, 255, 0.44), rgba(24, 26, 30, 0.46));
+  --glass-clear-s: light-dark(rgba(255, 255, 255, 0.24), rgba(24, 26, 30, 0.3));
   --glass-edge: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
   /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
   --edge: light-dark(rgba(23, 46, 70, 0.1), rgba(0, 0, 0, 0.5));

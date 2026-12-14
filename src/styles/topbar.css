@@ -98,7 +98,11 @@
 /* 液态玻璃（照苹果 iOS 26 的 Liquid Glass 思路）：滚动后标志、导航、主题按钮各自垫上一块“透镜”。
    1. 透镜折射：玻璃边缘一圈会把底下的内容往里弯（像凸透镜的边），中间基本是清的——这是它和普通毛玻璃最大的区别，
       由脚本按每块玻璃的尺寸生成一张位移图，交给 SVG 滤镜做；边缘的红绿蓝三色弯曲程度略有不同，出现一丝色散。
-      这一步只有 Chrome / Edge 支持，其他浏览器退回到普通毛玻璃（根元素没有 .lg 类时）。
+      三级渐进：
+      - Chromium（.lg）：直接用 backdrop-filter: url(#lg-*) 做原生背景折射；
+      - Firefox（.lg-ff）：Firefox 不支持 backdrop-filter: url()，但支持 -moz-element(#page) + 普通 filter: url(#lg-*)，
+        由脚本在底层插入 .lg-clip/.lg-feed 实时镜像页面内容并施加同一套凸透镜+色散滤镜；
+      - 其他浏览器（Safari 等，无 .lg/.lg-ff）：使用清透低模糊 + 厚度切面高光 + 微色散边环的纯 CSS 液态玻璃兜底。
    2. 出现方式：不是淡入，而是折射从 0 慢慢加强，玻璃像是“凝结”出来的（脚本里动画）。
    3. 高光：一圈 1px 的亮边，亮的那一侧朝着鼠标的方向（--la），鼠标在玻璃上时还有一团高光跟着走。
    4. 手感：按下时玻璃像果冻一样被压扁再弹回。 */
@@ -135,12 +139,86 @@
   -webkit-backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
   backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
 }
-.lg :is(.nav, .mono, #theme)::before {
+/* Tier 3 兜底（Safari / 不支持前两级的浏览器）：清透低模糊 + 厚度切面 + 极轻棱镜边，告别厚重磨砂 */
+:root:not(.lg, .lg-ff) :is(.nav, .mono, #theme)::before {
+  background:
+    radial-gradient(80px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
+    linear-gradient(var(--sheen), transparent 55%), var(--glass-clear);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -1px 0 var(--edge-dark),
+    inset 0 0 10px var(--inner-glow),
+    inset 1px 0 2px light-dark(rgba(120, 175, 240, 0.22), rgba(130, 185, 255, 0.16)),
+    inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.18), rgba(255, 180, 140, 0.12)),
+    0 1px 2px var(--lift),
+    0 12px 36px var(--lift);
+  -webkit-backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
+  backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
+}
+:root:not(.lg, .lg-ff) :is(.mono, #theme)::before {
+  background:
+    radial-gradient(60px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
+    linear-gradient(var(--sheen), transparent 50%), var(--glass-clear-s);
+  box-shadow:
+    inset 0 1px 0 var(--rim),
+    inset 0 -8px 10px -9px var(--edge-dark),
+    inset 0 0 8px var(--inner-glow),
+    inset 0 0 0 0.5px var(--edge-dark),
+    inset 1px 0 2px light-dark(rgba(120, 175, 240, 0.24), rgba(130, 185, 255, 0.18)),
+    inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.2), rgba(255, 180, 140, 0.14)),
+    0 1px 2px var(--lift),
+    0 10px 28px var(--lift);
+  -webkit-backdrop-filter: blur(5px) saturate(1.95) brightness(1.06) contrast(1.03);
+  backdrop-filter: blur(5px) saturate(1.95) brightness(1.06) contrast(1.03);
+}
+:root:not(.lg, .lg-ff) :is(.mono, #theme)::after {
+  padding: 1.5px;
+}
+/* Tier 1（Chromium）与 Tier 2（Firefox）共用清透表面光影 */
+:is(.lg, .lg-ff) :is(.nav, .mono, #theme)::before {
   background:
     radial-gradient(80px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
     linear-gradient(var(--sheen), transparent 55%), var(--tint);
+}
+.lg :is(.nav, .mono, #theme)::before {
   -webkit-backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
   backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
+}
+.lg-ff :is(.nav, .mono, #theme)::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Tier 2（Firefox 专属）：-moz-element(#page) 实时镜像 + SVG 凸透镜位移滤镜，与表面光影/外阴影解耦 */
+.lg-clip {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  scale: 0.96;
+  transform: translate(var(--ex, 0px), var(--ey, 0px)) scale(var(--sx, 1), var(--sy, 1));
+  transition:
+    opacity 0.45s ease,
+    scale 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.12),
+    transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lg-clip[hidden] {
+  display: none;
+}
+.lifted .lg-clip {
+  opacity: 1;
+  scale: 1;
+}
+.lg-feed {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg);
+  background-image: var(--lg-src);
+  background-repeat: no-repeat;
+  background-position: calc(var(--fx, 0px) - var(--ex, 0px)) calc(var(--fy, 0px) - var(--ey, 0px));
+  filter: var(--lgf) saturate(1.9) brightness(1.06);
 }
 /* 亮边：一张斜向的渐变，用遮罩只留下 1px 的一圈；两端亮、中间透明，像光从一侧打过来 */
 :is(.nav, .mono, #theme)::after {
@@ -165,7 +243,7 @@
   border-color: transparent;
   box-shadow: none;
 }
-.lg :is(.mono, #theme)::before {
+:is(.lg, .lg-ff) :is(.mono, #theme)::before {
   background:
     radial-gradient(60px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
     linear-gradient(var(--sheen), transparent 50%), var(--tint-s);
@@ -176,20 +254,21 @@
     0 1px 2px var(--lift),
     0 10px 28px var(--lift);
 }
-.lg :is(.mono, #theme)::after {
+:is(.lg, .lg-ff) :is(.mono, #theme)::after {
   padding: 1.5px;
 }
 /* 弹性：鼠标靠近时，玻璃会被“吸”过去一点、朝那个方向微微拉长（--ex/--ey 平移，--sx/--sy 拉伸，由脚本算） */
 :is(.nav, .mono, #theme)::before,
 :is(.nav, .mono, #theme)::after {
-  transform: translate(var(--ex, 0), var(--ey, 0)) scale(var(--sx, 1), var(--sy, 1));
+  transform: translate(var(--ex, 0px), var(--ey, 0px)) scale(var(--sx, 1), var(--sy, 1));
 }
 .lifted :is(.mono, #theme):active {
   scale: 0.92;
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.nav, .mono, #theme)::before,
-  :is(.nav, .mono, #theme)::after {
+  :is(.nav, .mono, #theme)::after,
+  .lg-clip {
     transition: opacity 0.2s;
     scale: 1;
   }

@@ -2,16 +2,29 @@ import { $, mqReduce, root } from './env';
 import { follow, loop } from './loop';
 
 export function initGlass() {
-  /* ---------- 液态玻璃的透镜（只在 Chrome / Edge 上开） ----------
+  /* ---------- 液态玻璃的透镜（三级渐进） ----------
    每块玻璃生成一张位移图：红通道存横向、绿通道存纵向的偏移（128 = 不动）。
    离边缘 14px 以内的像素朝玻璃中心方向偏，越靠边偏得越多（平滑的二次曲线），中间不动——效果就是边缘一圈像凸透镜一样把内容往里弯。
-   红绿蓝三个通道用略有差别的偏移量各做一次再合起来，边缘会有一丝几乎察觉不到的色散。 */
+   红绿蓝三个通道用略有差别的偏移量各做一次再合起来，边缘会有一丝几乎察觉不到的色散。
+   - Tier 1（Chromium，.lg）：直接把 SVG 滤镜放进 backdrop-filter。
+   - Tier 2（Firefox，.lg-ff）：Firefox 不支持 backdrop-filter: url()，但支持 -moz-element(#page) + 普通 filter: url()；
+     在玻璃底层插入 .lg-clip/.lg-feed 实时镜像正文容器 #page 并施加同一套凸透镜+色散滤镜；未浮起时隐藏以释放渲染观察器。
+   - Tier 3（Safari 等其余浏览器）：走 topbar.css 里的清透低模糊 + 厚度切面高光兜底。 */
   {
     const chromium = !!(
       navigator as Navigator & { userAgentData?: { brands: { brand: string }[] } }
     ).userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));
-    if (chromium && CSS.supports('backdrop-filter', 'blur(1px)')) {
-      root.classList.add('lg');
+    const nativeBackdrop = chromium && CSS.supports('backdrop-filter', 'blur(1px)');
+    const pageEl = document.getElementById('page');
+    const mozElement =
+      !nativeBackdrop &&
+      !!pageEl &&
+      CSS.supports('background-image', '-moz-element(#page)') &&
+      CSS.supports('filter', 'url(#lg-nav)');
+
+    if (nativeBackdrop || mozElement) {
+      root.classList.add(nativeBackdrop ? 'lg' : 'lg-ff');
+      if (mozElement) root.style.setProperty('--lg-src', '-moz-element(#page)');
       const NS = 'http://www.w3.org/2000/svg',
         svg = document.createElementNS(NS, 'svg');
       svg.setAttribute('aria-hidden', 'true');
@@ -20,6 +33,19 @@ export function initGlass() {
       const S = 42,
         BEZEL = 14,
         els = [['nav', $('.nav')] as const, ['mono', $('.mono')] as const, ['theme', $('#theme')] as const];
+      const ffItems = mozElement
+        ? els.map(([, el]) => {
+            const clip = document.createElement('span');
+            clip.className = 'lg-clip';
+            clip.setAttribute('aria-hidden', 'true');
+            clip.hidden = true;
+            const feed = document.createElement('span');
+            feed.className = 'lg-feed';
+            clip.appendChild(feed);
+            el.prepend(clip);
+            return { el, clip, feed, bx: 0, by: 0, visible: false };
+          })
+        : [];
       let disps: SVGFEDisplacementMapElement[] = [],
         k = 0,
         kT = 0;
@@ -60,6 +86,38 @@ export function initGlass() {
         const m = ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'].map((row, i) => (i === n ? row : '0 0 0 0 0')).join(' ');
         return `<feDisplacementMap in="SourceGraphic" in2="m" scale="0" data-s="${sc}" xChannelSelector="R" yChannelSelector="G" result="d${n}"/><feColorMatrix in="d${n}" type="matrix" values="${m} 0 0 0 1 0" result="c${n}"/>`;
       };
+      // 缓存 #page 相对每块玻璃的静态基准偏移，滚动时只做纯减法，不触发布局重排
+      const measure = () => {
+        if (!pageEl || !ffItems.length) return;
+        const pr = pageEl.getBoundingClientRect(),
+          sy = scrollY;
+        for (const item of ffItems) {
+          const b = item.el.getBoundingClientRect();
+          item.visible = b.width > 0 && b.height > 0;
+          if (!item.visible) {
+            item.clip.hidden = true;
+            continue;
+          }
+          item.bx = pr.left - b.left;
+          item.by = pr.top + sy - b.top;
+          item.feed.style.setProperty('--fx', `${item.bx.toFixed(2)}px`);
+        }
+      };
+      const syncPos = () => {
+        if (!ffItems.length) return;
+        const sy = scrollY;
+        for (const item of ffItems) {
+          if (!item.visible || item.clip.hidden) continue;
+          item.feed.style.setProperty('--fy', `${(item.by - sy).toFixed(2)}px`);
+        }
+      };
+      const syncSleep = () => {
+        if (!ffItems.length) return;
+        const active = kT > 0 || k > 0;
+        for (const item of ffItems) item.clip.hidden = !(active && item.visible);
+        if (active) syncPos();
+      };
+      const blurEdge = mozElement ? ' edgeMode="duplicate"' : '';
       function build() {
         let defs = '';
         for (const [id, el] of els) {
@@ -72,12 +130,14 @@ export function initGlass() {
           defs += `<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
         <feImage href="${mapURL(w, h, r, B)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
         ${chan(0, S)}${chan(1, S * 1.05)}${chan(2, S * 1.1)}
-        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"/></filter>`;
+        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"${blurEdge}/></filter>`;
           el.style.setProperty('--lgf', `url(#lg-${id})`);
         }
         svg.innerHTML = `<defs>${defs}</defs>`;
         disps = [...svg.querySelectorAll<SVGFEDisplacementMapElement>('feDisplacementMap')];
         apply();
+        measure();
+        syncSleep();
       }
       const apply = () => {
         for (const d of disps) d.setAttribute('scale', (Number(d.dataset.s) * k).toFixed(2));
@@ -87,15 +147,21 @@ export function initGlass() {
         k += (kT - k) * (mqReduce.matches ? 1 : follow(0.14, dt));
         if (Math.abs(kT - k) < 0.01) k = kT;
         apply();
+        if (k === 0 && kT === 0) syncSleep();
         return k !== kT;
       });
       const sync = () => {
         kT = root.classList.contains('lifted') ? 1 : 0;
+        if (kT > 0) measure();
+        syncSleep();
         wake();
       };
       new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
+      if (mozElement) addEventListener('scroll', syncPos, { passive: true });
       let rt: ReturnType<typeof setTimeout> | undefined;
       addEventListener('resize', () => {
+        measure();
+        syncPos();
         clearTimeout(rt);
         rt = setTimeout(build, 150);
       });

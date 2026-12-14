@@ -62,13 +62,51 @@ test('导航胶囊跟着滚动走，顶栏滚过之后浮起', async ({ page }) 
 });
 
 test('液态玻璃：Chromium 上给每块看得见的玻璃生成一个位移滤镜', async ({ page, browserName, isMobile }) => {
-  test.skip(browserName !== 'chromium', '只在 Chromium 上开');
+  test.skip(browserName !== 'chromium', '只在 Chromium 上跑');
   await page.goto('./');
   await expect(page.locator('html')).toHaveClass(/\blg\b/);
   // 窄屏上左上角的标志收起来了，没有它的滤镜
   const ids = isMobile ? ['nav', 'theme'] : ['nav', 'mono', 'theme'];
   for (const id of ids) await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
   await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
+});
+
+test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠、滚动对齐', async ({ page, browserName }) => {
+  test.skip(browserName !== 'firefox', '只在 Firefox 上跑');
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveClass(/\blg-ff\b/);
+  for (const id of ['nav', 'mono', 'theme']) {
+    await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
+    await expect(page.locator(`filter#lg-${id} feGaussianBlur`)).toHaveAttribute('edgeMode', 'duplicate');
+  }
+  await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
+  // 顶部未浮起时折射层休眠，避免空挂渲染观察器
+  await expect(page.locator('.nav > .lg-clip')).toBeHidden();
+  // 滚到项目区：折射层激活、位置对齐、凝结动画推满折射强度
+  await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/\blifted\b/);
+  await expect(page.locator('.nav > .lg-clip')).toBeVisible();
+  const alignment = await page.evaluate(() => {
+    const pr = document.getElementById('page')!.getBoundingClientRect();
+    const nr = document.querySelector('.nav')!.getBoundingClientRect();
+    const feed = document.querySelector<HTMLElement>('.nav .lg-feed')!;
+    const fx = parseFloat(feed.style.getPropertyValue('--fx'));
+    const fy = parseFloat(feed.style.getPropertyValue('--fy'));
+    return { dx: Math.abs(fx - (pr.left - nr.left)), dy: Math.abs(fy - (pr.top - nr.top)) };
+  });
+  expect(alignment.dx).toBeLessThan(1.5);
+  expect(alignment.dy).toBeLessThan(1.5);
+  await expect
+    .poll(() =>
+      page
+        .locator('filter#lg-nav feDisplacementMap')
+        .first()
+        .evaluate((el) => Number(el.getAttribute('scale'))),
+    )
+    .toBeGreaterThan(35);
+  // 滚回顶部后自动重新休眠
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(page.locator('.nav > .lg-clip')).toBeHidden({ timeout: 3000 });
 });
 
 test.describe('自定义指针（鼠标）', () => {

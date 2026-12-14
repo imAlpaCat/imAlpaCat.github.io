@@ -2,7 +2,7 @@
 
 本站的随机插画和项目横幅取自 [Wallhaven](https://wallhaven.cc) 的动漫分类，**版权归各自的原作者所有**。
 这里只做非商业的个人展示，图片缩成了小尺寸的 WebP。首屏插画的左下角会链回它的出处，全部图片的出处列在下面。
-如果你是作者、不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/zeya-labs.github.io/issues)，会尽快移除。
+如果你是作者、不希望作品出现在这里，请[开一个 issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues)，会尽快移除。
 
 > 由 `tools/credits.mjs` 根据 `public/art/pool.json` 生成（图池生成于 2026-12-13），不要手改。
 

@@ -148,7 +148,7 @@ PLAN.md               项目规划和分阶段进度
 
 ## 发布
 
-网站地址：<https://zeya-labs.github.io/>
+网站地址：<https://imalpacat.github.io/>
 
 推送到 `main` 后，GitHub Actions 依次跑检查和测试；全部通过，才会构建并发布到 GitHub Pages，通常三四分钟后生效。有一项没过就不发布，线上保持上一版，在仓库的 Actions 页面能看到是哪一步没过。
 
@@ -173,7 +173,7 @@ PLAN.md               项目规划和分阶段进度
 
 ## 版权
 
-插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 629 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/zeya-labs.github.io/issues)，我会尽快移除。
+插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 629 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues)，我会尽快移除。
 
 署名不等于获得授权；如果作者提出要求，图片会被撤下。
 

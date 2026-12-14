@@ -18,7 +18,7 @@ import { initWaves } from './waves';
 export function start() {
   const home = document.body.dataset.page === 'home';
   if (home) initPortrait(url('art/pool.json'), base);
-  initNavPill(home ? null : (document.body.dataset.section ?? null));
+  initNavPill(home ? 'follow' : (document.body.dataset.section ?? null));
   if (home) initName();
   initWaves();
   initMark();

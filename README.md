@@ -44,6 +44,7 @@ npm run dev
 | `npm run test:visual:update` | 有意修改外观后，重新生成截图基准 |
 | `npm run review` | 打开配图审图页，地址是 <http://localhost:5178/tools/review.html> |
 | `npm run credits` | 根据图池重新生成配图出处清单 |
+| `npm run og` | 重新生成分享卡片图 `public/og.png`（改了名字或一句话身份之后） |
 
 第一次运行测试前，需要先装一次测试用的浏览器：`npx playwright install chromium`。
 
@@ -56,11 +57,43 @@ npm run dev
 | `profile.yaml` | 名字、一句话身份、简介、邮箱、GitHub、页脚说明 |
 | `news.yaml` | 近事 |
 | `jobs.yaml` | 履迹（机构、职位、时间、要点、字标配色） |
-| `projects.yaml` | 所作（标题、年份、简介、标签、横幅图片、代码链接） |
-| `posts.yaml` | 札记 |
+| `projects/*.md` | 所作：每个项目一个文件，开头写标题、年份、简介、标签、顺序，正文是详情页 |
+| `posts/*.md` | 札记：每篇一个文件 |
 | `awards.yaml` | 嘉许 |
 
-列表按文件里写的顺序显示，最新的写在最上面。每个字段的含义和格式在 `src/content.config.ts` 里有定义：漏写了必填项、日期格式不对，`npm run build` 会直接报错，并指出是哪个文件的哪一项，不会悄悄生成一个缺内容的页面。
+YAML 列表按文件里写的顺序显示，最新的写在最上面。每个字段的含义和格式在 `src/content.config.ts` 里有定义：漏写了必填项、日期格式不对，`npm run build` 会直接报错，并指出是哪个文件的哪一项，不会悄悄生成一个缺内容的页面。
+
+## 写一篇札记
+
+在 `src/content/posts/` 下新建一个 Markdown 文件。文件名就是文章的网址，只用小写字母、数字和连字符，比如 `my-first-post.md` 对应 `/writing/my-first-post/`。
+
+```markdown
+---
+title: 文章标题
+date: 2026-12-20
+summary: 一句话摘要，显示在列表、RSS 和分享预览里。
+draft: true
+---
+
+正文从这里开始。可以用 Markdown 的标题、列表、表格、引用、代码块和脚注。
+```
+
+- `draft: true` 是草稿：`npm run dev` 里能看到，正式构建时不生成。写完后删掉这一行。
+- 文章按 `date` 从新到旧排。首页的“札记”显示最新四篇，`/writing/` 是全部文章。
+- RSS、站点地图和文章页的前后篇链接都会自动更新。
+- 发布：提交并推送到 `main`。自动部署会在第 4 阶段加上，在那之前，网站还没有上线。
+
+## 页面
+
+| 地址 | 页面 |
+|---|---|
+| `/` | 首页 |
+| `/writing/` | 札记目录 |
+| `/writing/<文件名>/` | 一篇札记 |
+| `/projects/<文件名>/` | 一个项目的详情 |
+| `/rss.xml` | RSS 订阅 |
+| `/sitemap-index.xml` | 站点地图，给搜索引擎看的 |
+| 其他地址 | 404 页 |
 
 ## 项目结构
 
@@ -68,11 +101,12 @@ npm run dev
 src/
   content/            网站的全部文字内容（YAML）
   content.config.ts   每种内容有哪些字段、各是什么格式
-  pages/              页面；文件路径就是网址
+  pages/              页面；文件路径就是网址（[id].astro 是按内容文件批量生成的页面）
+  lib/                站内地址拼接、取内容的共用函数
   layouts/Base.astro  所有页面共用的外壳：<head>、背景画布、顶栏、动效脚本
-  components/         页面片段：顶栏、首屏、各节、页尾
+  components/         页面片段：顶栏、首屏、各节、页尾，以及文章和项目共用的版式 Doc
   styles/             tokens.css 是颜色、字号、版心宽度这些设计参数，其余按页面区域分文件
-  motion/             动效，每个效果一个模块，由 main.ts 按固定顺序启动
+  motion/             动效，每个效果一个模块，由 main.ts 按固定顺序启动；插画和名字只在首页启动，其余全站共用
                       loop.ts 是共用的绘制循环；field.ts、dots.ts 是可单独测试的纯计算
 public/art/           随机配图：图池清单 pool.json、缩小后的 WebP 图片、出处清单 CREDITS.md
 tools/                配图流水线（抓图池、审图、转 WebP、生成出处）以及审图页

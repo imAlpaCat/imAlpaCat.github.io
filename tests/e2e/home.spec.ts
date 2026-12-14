@@ -31,7 +31,10 @@ test('内容按顺序显示：近事按文件顺序，项目按 order，札记�
 test('项目卡片和札记都能点进详情页', async ({ page }) => {
   await page.goto('./');
   // 点卡片上半部的配图（不是标题文字）：整张卡片都应该能点
-  await page.locator('#proj .proj').first().click({ position: { x: 40, y: 40 } });
+  await page
+    .locator('#proj .proj')
+    .first()
+    .click({ position: { x: 40, y: 40 } });
   await expect(page).toHaveURL(new RegExp(`/projects/${projects[0].id}/$`));
   await expect(page.locator('h1')).toHaveText(projects[0].title);
   await page.goBack();

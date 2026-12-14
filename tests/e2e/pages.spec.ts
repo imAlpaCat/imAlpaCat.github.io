@@ -57,6 +57,8 @@ test('不存在的地址显示 404 页', async ({ page }) => {
   const res = await page.goto('no-such-page/');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText('找不到这个页面');
+  // 不属于任何栏目：导航里没有选中项
+  await expect(page.locator('.nav [aria-current]')).toHaveCount(0);
 });
 
 test('RSS 和站点地图：列出全部文章，地址是绝对地址', async ({ request }) => {

@@ -2,9 +2,10 @@ import { $, root } from './env';
 
 /**
  * 顶栏导航：滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。
- * 首页上（fixed 为 null）滚到哪一节胶囊就滑到哪一项；子页面上胶囊固定停在 fixed 那一项（可以没有）。
+ * 首页上（section 为 'follow'）滚到哪一节胶囊就滑到哪一项；子页面上胶囊固定停在所属栏目，不属于任何栏目（如 404）就不显示。
  */
-export function initNavPill(fixed: string | null) {
+export function initNavPill(section: 'follow' | string | null) {
+  const follow = section === 'follow';
   /* ---------- 导航：滚到哪一节，白色胶囊就滑到哪一项 ---------- */
   const nav = $('.nav'),
     pill = nav.querySelector('i')!,
@@ -25,10 +26,10 @@ export function initNavPill(fixed: string | null) {
     pill.style.translate = `${a.offsetLeft}px 0`;
     pill.style.opacity = '1';
   }
-  const secs = fixed === null ? Object.keys(owner).map((id) => document.getElementById(id)!) : [];
+  const secs = follow ? Object.keys(owner).map((id) => document.getElementById(id)!) : [];
   function spy() {
-    if (fixed !== null) {
-      select(fixed);
+    if (!follow) {
+      if (section) select(section);
       return;
     }
     // 到底了就选最后一节；否则选顶部已经越过屏幕三分之一的最后一节
@@ -53,7 +54,7 @@ export function initNavPill(fixed: string | null) {
   addEventListener(
     'scroll',
     () => {
-      if (fixed === null) spy();
+      if (follow) spy();
       lift();
     },
     { passive: true },

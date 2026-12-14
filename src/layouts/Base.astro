@@ -27,6 +27,8 @@ interface Props {
   section?: 'about' | 'experience' | 'projects' | 'writing' | 'awards';
   /** “跳到正文”跳到哪里 */
   main?: string;
+  /** 不让搜索引擎收录、不写 canonical（404 页） */
+  noindex?: boolean;
   /** 文章页：分享时标成文章，带上发布日期 */
   article?: { published: Date };
 }
@@ -38,6 +40,7 @@ const {
   section,
   main = 'main',
   article,
+  noindex = false,
 } = Astro.props;
 const fullTitle = home ? title : `${title} | ${me.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -52,7 +55,7 @@ const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="alternate" type="application/rss+xml" title={`${me.name}的札记`} href={url('rss.xml')} />
     <link rel="sitemap" href={url('sitemap-index.xml')} />
     <meta property="og:type" content={article ? 'article' : 'website'} />

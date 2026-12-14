@@ -182,7 +182,7 @@ export function initMark() {
       mx.clearRect(0, 0, CW, CH);
       let ox = lookX * 0.06,
         oy = lookY * 0.05;
-      if (face === 'poke') {
+      if (face.startsWith('poke')) {
         const a = (now - since) / 1000;
         ox += Math.sin(a * 48) * 0.05 * Math.max(0, 1 - a * 2.2);
       }

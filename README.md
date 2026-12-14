@@ -28,7 +28,7 @@ npm run dev
 
 然后在浏览器打开 <http://localhost:4321/personal-site/>。修改代码或内容后，页面会自动刷新。
 
-> 地址末尾的 `/personal-site/` 是因为网站准备先发布到 GitHub Pages 的子路径下。以后换成自己的域名时，把 `astro.config.mjs` 里的 `base` 改成 `/` 即可。
+> 地址末尾的 `/personal-site/` 是因为网站准备先发布到 GitHub Pages 的子路径下。以后换成自己的域名时，改 `astro.config.mjs` 里的 `site`（新域名）和 `base`（改成 `/`），再运行 `npm run og` 重新生成分享卡片图（图上印着网址），更新截图基准。站内链接和测试都从这两项推导，不用改。
 
 ## 常用命令
 
@@ -78,6 +78,8 @@ draft: true
 正文从这里开始。可以用 Markdown 的标题、列表、表格、引用、代码块和脚注。
 ```
 
+- 日期写成 `2026-12-20` 这样的完整格式（月和日都两位），否则构建会报错。
+- 链接到站内其他页面时，地址以 `/` 结尾，比如 `../../writing/my-first-post/`。
 - `draft: true` 是草稿：`npm run dev` 里能看到，正式构建时不生成。写完后删掉这一行。
 - 文章按 `date` 从新到旧排。首页的“札记”显示最新四篇，`/writing/` 是全部文章。
 - RSS、站点地图和文章页的前后篇链接都会自动更新。

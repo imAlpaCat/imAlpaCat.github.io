@@ -75,7 +75,13 @@ const posts = defineCollection({
   loader: markdown('posts'),
   schema: z.object({
     title: z.string(),
-    date: z.coerce.date().describe('发布日期，写成 2026-11-22'),
+    // 只收 2026-11-22 这种写法：2026-11-2 这类会按构建机的时区解析，可能早一天
+    date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, '写成 2026-11-22')
+      .or(z.date())
+      .transform((d) => (d instanceof Date ? d : new Date(`${d}T00:00:00Z`)))
+      .describe('发布日期，写成 2026-11-22'),
     summary: z.string().describe('一句话摘要：列表、RSS 和分享卡片都用它'),
     draft: z.boolean().default(false).describe('草稿：本地 npm run dev 能看到，构建发布时不生成'),
   }),

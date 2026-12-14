@@ -8,11 +8,13 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import { parse } from 'yaml';
+import config from '../astro.config.mjs';
 import { wave } from '../src/motion/field.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const me = parse(fs.readFileSync(path.join(root, 'src/content/profile.yaml'), 'utf8'));
-const { site, base } = { site: 'zeya-labs.github.io', base: '/personal-site' }; // 和 astro.config.mjs 一致
+const site = new URL(config.site).host;
+const base = config.base.replace(/\/$/, '');
 const W = 1200;
 const H = 630;
 

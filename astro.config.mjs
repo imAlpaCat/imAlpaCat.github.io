@@ -6,7 +6,8 @@ import { defineConfig } from 'astro/config';
 export default defineConfig({
   site: 'https://zeya-labs.github.io',
   base: '/personal-site',
-  trailingSlash: 'ignore',
+  // 页面地址一律以 / 结尾：Markdown 里的相对链接（../../writing/x/）才总能解析对
+  trailingSlash: 'always',
   build: { format: 'directory' },
   devToolbar: { enabled: false },
   server: { port: 4321 },

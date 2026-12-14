@@ -1,10 +1,16 @@
 import { expect, type Page, test } from '@playwright/test';
+import config from '../../astro.config.mjs';
 import { projectsInOrder, publishedPosts } from '../support/content';
 
 // 首页以外的页面：文章、札记目录、项目详情、404、RSS、站点地图。
 
 const posts = publishedPosts();
 const projects = projectsInOrder();
+/** 网站的子路径和绝对地址，跟着 astro.config.mjs 走：换域名、改 base 后测试不用改 */
+const base = `${config.base!.replace(/\/$/, '')}/`;
+const abs = (p = '') => new URL(base + p, config.site).href;
+/** 把地址里的特殊字符转义，好放进正则 */
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** 收集页面上的脚本报错和控制台错误 */
 function watchErrors(page: Page) {
@@ -28,6 +34,7 @@ test('每个子页面都能打开，没有脚本报错，动效照常运行', as
 });
 
 test('文章页：标题、日期、导航停在“札记”，前后篇链接正确', async ({ page }) => {
+  test.skip(posts.length < 2, '至少要有两篇札记才有前后篇');
   const [newest, second] = posts;
   await page.goto(`writing/${second.id}/`);
   await expect(page.locator('h1')).toHaveText(second.title);
@@ -41,10 +48,13 @@ test('文章页：标题、日期、导航停在“札记”，前后篇链接�
 test('子页面的顶栏：栏目指回首页对应位置，札记指向目录，标志回首页', async ({ page }) => {
   await page.goto(`projects/${projects[0].id}/`);
   await expect(page.locator('.nav [aria-current]')).toHaveText('所作');
-  await expect(page.locator('.nav a[data-id="experience"]')).toHaveAttribute('href', /\/personal-site\/#experience$/);
-  await expect(page.locator('.nav a[data-id="writing"]')).toHaveAttribute('href', /\/personal-site\/writing\/$/);
+  await expect(page.locator('.nav a[data-id="experience"]')).toHaveAttribute(
+    'href',
+    new RegExp(`${esc(base)}#experience$`),
+  );
+  await expect(page.locator('.nav a[data-id="writing"]')).toHaveAttribute('href', new RegExp(`${esc(base)}writing/$`));
   await page.locator('.nav a[data-id="experience"]').click();
-  await expect(page).toHaveURL(/\/personal-site\/#experience$/);
+  await expect(page).toHaveURL(new RegExp(`${esc(base)}#experience$`));
   await expect(page.locator('#experience')).toBeInViewport();
 });
 
@@ -63,12 +73,12 @@ test('不存在的地址显示 404 页', async ({ page }) => {
 
 test('RSS 和站点地图：列出全部文章，地址是绝对地址', async ({ request }) => {
   const rss = await (await request.get('rss.xml')).text();
-  for (const p of posts) expect(rss).toContain(`https://zeya-labs.github.io/personal-site/writing/${p.id}/`);
+  for (const p of posts) expect(rss).toContain(abs(`writing/${p.id}/`));
   expect(rss.match(/<item>/g)).toHaveLength(posts.length);
   const sitemap = await (await request.get('sitemap-0.xml')).text();
-  for (const p of posts) expect(sitemap).toContain(`/personal-site/writing/${p.id}/`);
-  for (const p of projects) expect(sitemap).toContain(`/personal-site/projects/${p.id}/`);
-  expect(sitemap).not.toContain('404');
+  for (const p of posts) expect(sitemap).toContain(abs(`writing/${p.id}/`));
+  for (const p of projects) expect(sitemap).toContain(abs(`projects/${p.id}/`));
+  expect(sitemap).not.toContain(abs('404'));
 });
 
 test('分享信息：每页有自己的标题、描述和绝对地址的卡片图', async ({ page, request }) => {
@@ -79,6 +89,6 @@ test('分享信息：每页有自己的标题、描述和绝对地址的卡片�
   await expect(meta('og:description')).toHaveAttribute('content', post.summary);
   await expect(meta('og:type')).toHaveAttribute('content', 'article');
   const image = await meta('og:image').getAttribute('content');
-  expect(image).toBe('https://zeya-labs.github.io/personal-site/og.png');
+  expect(image).toBe(abs('og.png'));
   expect((await request.get('og.png')).status()).toBe(200);
 });

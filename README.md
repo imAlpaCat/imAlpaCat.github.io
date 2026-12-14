@@ -168,7 +168,7 @@ PLAN.md               项目规划和分阶段进度
 
 1. `npm run pool:build`：按收藏数抓取候选，过滤掉带擦边标签和手动排除的图片，生成 `public/art/pool.json`。
 2. `npm run review`：在审图页上逐张看，点选不想要的或可以收录的，把编号贴进 `tools/data/` 下的排除或收录名单，然后回到第 1 步。
-3. `npm run pool:webp`：把图池里的图片缩小并转成 WebP，存入 `public/art/img/`。竖图宽 1000 px，大多数一两百 KB，最大的约 500 KB。
+3. `npm run pool:webp`：把图池里的图片缩小并转成 WebP，存入 `public/art/img/`。都从原图缩小：竖图宽 1000 px，大多数一两百 KB，最大的约 500 KB；横幅宽 1200 px，大多数几十 KB。已经转过的会跳过，`npm run pool:webp -- --redo landscape` 可以重做某一类。
 4. `npm run credits`：生成出处清单 `public/art/CREDITS.md`。
 
 ## 版权

@@ -26,9 +26,9 @@ npm install
 npm run dev
 ```
 
-然后在浏览器打开 <http://localhost:4321/personal-site/>。修改代码或内容后，页面会自动刷新。
+然后在浏览器打开 <http://localhost:4321/>。修改代码或内容后，页面会自动刷新。
 
-> 地址末尾的 `/personal-site/` 是因为网站准备先发布到 GitHub Pages 的子路径下。以后换成自己的域名时，改 `astro.config.mjs` 里的 `site`（新域名）和 `base`（改成 `/`），再运行 `npm run og` 重新生成分享卡片图（图上印着网址），更新截图基准。站内链接和测试都从这两项推导，不用改。
+> 以后换成自己的域名时，改 `astro.config.mjs` 里的 `site`，再运行 `npm run og` 重新生成分享卡片图（图上印着网址）。站内链接和测试都从这一项推导，不用改。
 
 ## 常用命令
 
@@ -36,7 +36,7 @@ npm run dev
 |---|---|
 | `npm run dev` | 启动开发服务器，边改边看 |
 | `npm run build` | 生成可发布的静态网站，输出到 `dist/` |
-| `npm run preview` | 在本地预览 `dist/` 里的构建结果，地址是 <http://127.0.0.1:4322/personal-site/> |
+| `npm run preview` | 在本地预览 `dist/` 里的构建结果，地址是 <http://127.0.0.1:4322/> |
 | `npm run check` | 类型检查（TypeScript）以及代码格式和规范检查（Biome）；`.astro` 组件暂时不在检查范围内，见 PLAN.md |
 | `npm run format` | 自动整理代码格式 |
 | `npm test` | 先跑单元测试，再构建网站、用独立端口启动预览，跑全部浏览器测试（不会误用开着的开发服务器） |
@@ -148,7 +148,7 @@ PLAN.md               项目规划和分阶段进度
 
 ## 发布
 
-网站地址：<https://zeya-labs.github.io/personal-site/>
+网站地址：<https://zeya-labs.github.io/>
 
 推送到 `main` 后，GitHub Actions 依次跑检查和测试；全部通过，才会构建并发布到 GitHub Pages，通常三四分钟后生效。有一项没过就不发布，线上保持上一版，在仓库的 Actions 页面能看到是哪一步没过。
 
@@ -173,7 +173,7 @@ PLAN.md               项目规划和分阶段进度
 
 ## 版权
 
-插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 647 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/personal-site/issues)，我会尽快移除。
+插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 647 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/zeya-labs.github.io/issues)，我会尽快移除。
 
 署名不等于获得授权；如果作者提出要求，图片会被撤下。
 

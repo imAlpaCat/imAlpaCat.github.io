@@ -2,7 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // 浏览器测试的配置。被测地址默认是 `npm run preview` 起的本地服务器（构建产物），
 // 也可以用环境变量 BASE_URL 指到别处（比如对照旧版时指向旧版的静态服务器）。
-const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:4322/personal-site/';
+const BASE_URL = process.env.BASE_URL ?? 'http://127.0.0.1:4322/';
 
 export default defineConfig({
   testDir: 'tests',

@@ -1,6 +1,6 @@
 # 个人站：从单文件到正式项目的规划
 
-> 状态：**第 4 阶段已完成**（2026-12-14），网站已上线：<https://zeya-labs.github.io/personal-site/>。下一步是第 5 阶段（换成真实内容）。技术路线和配图方案已定（见第 6 节）。
+> 状态：**第 4 阶段已完成**（2026-12-14），网站已上线：<https://zeya-labs.github.io/>。下一步是第 5 阶段（换成真实内容）。技术路线和配图方案已定（见第 6 节）。
 > 现在的单文件版已经打了标签 `v1.0`，任何时候都能回到它：`git checkout v1.0`。
 
 ## 0. 现状
@@ -122,7 +122,7 @@ personal-site/
 
 1. **技术路线**：Astro + TypeScript。[用户决定 2026-12-13]
 2. **配图**：放进公开仓库（`public/art/img/`，647 张，71 MB），每张图标注 Wallhaven 页面和原作出处（`public/art/CREDITS.md`），非商业展示，作者要求就撤下。[用户决定 2026-12-13]
-3. **网址**：先用 GitHub Pages 的默认地址（`zeya-labs.github.io/personal-site`），以后再考虑买域名。[用户决定 2026-12-13]
+3. **网址**：先用 GitHub Pages 的默认地址，以后再考虑买域名。[用户决定 2026-12-13] 仓库改名为 `zeya-labs.github.io`，网站从 `/personal-site/` 移到根地址 `https://zeya-labs.github.io/`。[用户决定 2026-12-14]
 4. **README**：写成专业、完整的项目说明。[用户要求 2026-12-13]
 
 ## 7. 还没定的事

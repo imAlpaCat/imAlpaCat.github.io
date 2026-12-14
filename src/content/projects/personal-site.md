@@ -5,7 +5,7 @@ order: 3
 year: "2026"
 summary: 用 Astro 生成的静态站点，动效不依赖前端框架。背景是实时计算的点阵海浪，配图每次打开随机换。
 tags: [Astro, TypeScript, Canvas]
-href: https://github.com/zeya-labs/personal-site
+href: https://github.com/zeya-labs/zeya-labs.github.io
 ---
 
 一个静态网站：内容写成 YAML 和 Markdown，构建时生成全部页面，不需要服务器。

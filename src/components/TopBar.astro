@@ -1,4 +1,10 @@
 ---
+import { url } from '../lib/url';
+
+interface Props {
+  home: boolean;
+}
+const { home } = Astro.props;
 // 顶栏：左边 >_< 标志、中间胶囊导航、右边深浅色开关。滚过首屏后三块各自浮起成液态玻璃（见 motion/glass.ts）。
 const sections = [
   { id: 'about', label: '其人' },
@@ -10,10 +16,10 @@ const sections = [
 ---
 
 <header class="top">
-  <a class="mono" href="#about" aria-label="回到顶部"><canvas id="mark" aria-hidden="true"></canvas></a>
+  <a class="mono" href={home ? '#about' : url()} aria-label={home ? '回到顶部' : '回到首页'}><canvas id="mark" aria-hidden="true"></canvas></a>
   <nav class="nav" aria-label="主导航">
     <i aria-hidden="true"></i>
-    {sections.map((s) => <a href={`#${s.id}`}>{s.label}</a>)}
+    {sections.map((s) => <a href={home ? `#${s.id}` : url(`#${s.id}`)}>{s.label}</a>)}
   </nav>
   <button class="round" type="button" id="theme" aria-label="切换深浅色"><canvas id="sunmoon" aria-hidden="true"></canvas></button>
 </header>

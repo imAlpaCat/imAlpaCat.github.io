@@ -111,7 +111,8 @@ export function initMark() {
       mouthCol = getComputedStyle(mc).color;
     };
     function wantFace(now: number) {
-      if (now - bootAt < 1600) return 'prompt';
+      const calm = mqReduce.matches; // 减少动态效果：没有开场的 >_ 提示，也不自己眨眼
+      if (!calm && now - bootAt < 1600) return 'prompt';
       if (now - pokeT < 1100) return `poke${Math.min(3, pokes - 1)}`;
       if (now - scrollT < 1100) return 'dizzy';
       if (now - wakeT < 900) return 'wake';
@@ -123,7 +124,7 @@ export function initMark() {
         blinkAt = now + 3000 + Math.random() * 3000;
         if (Math.random() < 0.2) blinkAt = now + 260;
       }
-      if (now > blinkAt) return 'blink';
+      if (!calm && now > blinkAt) return 'blink';
       return 'idle';
     }
     const touch = (now: number) => {
@@ -140,13 +141,17 @@ export function initMark() {
         since = now;
       }
       const T = targets(face),
-        age = (now - since) / 1000;
-      lookX += (tx - lookX) * Math.min(1, dt * 4);
-      lookY += (ty - lookY) * Math.min(1, dt * 4);
+        age = (now - since) / 1000,
+        // 减少动态效果：点直接落到目标位置，不走弹簧（v1.0 用 1 秒一步积分弹簧，会发散成 NaN，标志画不出来）
+        still = mqReduce.matches,
+        lk = still ? 1 : Math.min(1, dt * 4);
+      // 减少动态效果时眼睛不跟着鼠标转（纯装饰的动作）
+      lookX += ((still ? 0 : tx) - lookX) * lk;
+      lookY += ((still ? 0 : ty) - lookY) * lk;
       parts.forEach((p, k) => {
         const tg = T[k];
         for (let i = 0; i < K; i++) {
-          if (tg && face !== 'blink' && age < (i / K) * 0.18) continue; // 眨眼要快，不错开 // 每个点晚一点点出发，像一股流过去
+          if (!still && tg && face !== 'blink' && age < (i / K) * 0.18) continue; // 眨眼要快，不错开 // 每个点晚一点点出发，像一股流过去
           let [x, y] = tg ? tg[i] : HIDE;
           if (face === 'dizzy' && k !== 1) {
             const [cx, cy] = LAYOUT[k],
@@ -158,6 +163,13 @@ export function initMark() {
           }
           const c = p.cur[i],
             v = p.vel[i];
+          if (still) {
+            c[0] = x;
+            c[1] = y;
+            v[0] = v[1] = 0;
+            p.alpha[i] = tg ? 1 : 0;
+            continue;
+          }
           v[0] += ((x - c[0]) * 90 - v[0] * 12) * dt;
           v[1] += ((y - c[1]) * 90 - v[1] * 12) * dt;
           c[0] += v[0] * dt;
@@ -214,7 +226,7 @@ export function initMark() {
     // 嘴在闪、睡着时在起伏，所以一直在画；44px 的小画布很便宜
     const wakeDraw = loop((now, dt) => {
       const t = (now - bootAt) / 1000;
-      step(now, mqReduce.matches ? 1 : dt, t);
+      step(now, dt, t);
       render(now, t);
       return !mqReduce.matches;
     });

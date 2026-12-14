@@ -1,7 +1,10 @@
 import { $, root } from './env';
 
-/** 顶栏导航：滚到哪一节胶囊就滑到哪一项；滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。 */
-export function initNavPill() {
+/**
+ * 顶栏导航：滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。
+ * 首页上（fixed 为 null）滚到哪一节胶囊就滑到哪一项；子页面上胶囊固定停在 fixed 那一项（可以没有）。
+ */
+export function initNavPill(fixed: string | null) {
   /* ---------- 导航：滚到哪一节，白色胶囊就滑到哪一项 ---------- */
   const nav = $('.nav'),
     pill = nav.querySelector('i')!,
@@ -22,8 +25,12 @@ export function initNavPill() {
     pill.style.translate = `${a.offsetLeft}px 0`;
     pill.style.opacity = '1';
   }
-  const secs = Object.keys(owner).map((id) => document.getElementById(id)!);
+  const secs = fixed === null ? Object.keys(owner).map((id) => document.getElementById(id)!) : [];
   function spy() {
+    if (fixed !== null) {
+      select(fixed);
+      return;
+    }
     // 到底了就选最后一节；否则选顶部已经越过屏幕三分之一的最后一节
     if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select('awards');
     let cur = 'about';
@@ -46,7 +53,7 @@ export function initNavPill() {
   addEventListener(
     'scroll',
     () => {
-      spy();
+      if (fixed === null) spy();
       lift();
     },
     { passive: true },

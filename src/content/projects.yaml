@@ -17,6 +17,6 @@
 - id: personal-site
   title: 这个网站
   year: "2026"
-  summary: 一个 HTML 文件，没有构建步骤。背景是实时计算的点阵海浪，配图每次打开随机换。
-  tags: [HTML, Canvas]
+  summary: 用 Astro 生成的静态站点，动效不依赖前端框架。背景是实时计算的点阵海浪，配图每次打开随机换。
+  tags: [Astro, TypeScript, Canvas]
   href: https://github.com/zeya-labs/personal-site

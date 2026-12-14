@@ -1,5 +1,5 @@
 import { defineCollection } from 'astro:content';
-import { file } from 'astro/loaders';
+import { file, glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { parse } from 'yaml';
 
@@ -53,22 +53,32 @@ const jobs = defineCollection({
   }),
 });
 
+/** 一个目录下的 Markdown 文件，文件名（不含 .md）就是网址里的那一段 */
+const markdown = (dir: string) => glob({ pattern: '*.md', base: `src/content/${dir}` });
+
+// 项目：每个项目一个 Markdown 文件。开头的字段显示在首页卡片上，正文是详情页 /projects/<文件名>/。
 const projects = defineCollection({
-  loader: list('src/content/projects.yaml'),
+  loader: markdown('projects'),
   schema: z.object({
-    ...order,
+    order: z.number().int().describe('首页上的顺序，小的在前'),
     title: z.string(),
     year: z.string(),
     summary: z.string(),
     tags: z.array(z.string()).default([]),
-    image: z.string().optional().describe('横幅图片地址；留空就从图池随机挑'),
+    image: z.string().optional().describe('横幅图片，相对 public/ 的路径（如 art/foo.webp）；留空就从图池随机挑'),
     href: z.url().optional(),
   }),
 });
 
+// 札记：每篇一个 Markdown 文件，网址是 /writing/<文件名>/。按日期从新到旧排。
 const posts = defineCollection({
-  loader: list('src/content/posts.yaml'),
-  schema: z.object({ ...order, title: z.string(), date: yearMonth, summary: z.string() }),
+  loader: markdown('posts'),
+  schema: z.object({
+    title: z.string(),
+    date: z.coerce.date().describe('发布日期，写成 2026-11-22'),
+    summary: z.string().describe('一句话摘要：列表、RSS 和分享卡片都用它'),
+    draft: z.boolean().default(false).describe('草稿：本地 npm run dev 能看到，构建发布时不生成'),
+  }),
 });
 
 const awards = defineCollection({

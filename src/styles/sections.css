@@ -202,3 +202,30 @@
   font-size: var(--t-s);
   line-height: 1.7;
 }
+
+/* 整张项目卡片都能点：标题链接的点击区域铺满卡片，“查看代码”浮在上面单独可点 */
+.proj {
+  position: relative;
+}
+.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.proj .more {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+}
+.card-link:focus-visible {
+  outline: none;
+}
+.proj:has(.card-link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.sec .all {
+  margin: 16px 0 0;
+  font-size: var(--t-s);
+}

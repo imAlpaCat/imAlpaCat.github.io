@@ -1,0 +1,275 @@
+/* 子页面：文章、项目详情、札记目录、404。
+   和首页同一套“左窄列 + 右正文”：左栏 96px 放日期，右栏放标题和正文。正文限宽 640px（每行约 40 个汉字）。 */
+.doc {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  column-gap: 24px;
+}
+.doc-head,
+.doc-body,
+.doc-pager {
+  grid-column: 2;
+  max-width: 640px;
+}
+.doc-when {
+  grid-column: 1;
+  grid-row: 2;
+  /* 和正文第一行对齐 */
+  margin-top: 40px;
+  padding-top: 3px;
+  font-size: var(--t-xs);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+  line-height: 2;
+}
+.crumb {
+  font-size: var(--t-s);
+  color: var(--faint);
+  transition: color 0.2s;
+}
+.crumb:hover {
+  color: var(--ink);
+}
+.doc-head h1,
+.listing h1 {
+  margin: 8px 0 0;
+  font: 400 var(--t-xxl) / 1.25 var(--sans);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.lead {
+  margin: 16px 0 0;
+  color: var(--muted);
+  font-size: var(--t-m);
+  line-height: 1.8;
+}
+.doc-body {
+  grid-row: 2;
+  margin-top: 40px;
+  font-size: var(--t-m);
+  line-height: 1.9;
+}
+
+/* ---------- 正文：Markdown 生成的元素 ---------- */
+.doc-body > :first-child {
+  margin-top: 0;
+}
+.doc-body p,
+.doc-body ul,
+.doc-body ol,
+.doc-body table,
+.doc-body pre,
+.doc-body blockquote {
+  margin: 0 0 20px;
+}
+.doc-body h2 {
+  margin: 48px 0 16px;
+  font: 500 var(--t-l) / 1.4 var(--sans);
+  letter-spacing: -0.01em;
+}
+.doc-body h3 {
+  margin: 32px 0 12px;
+  font: 500 var(--t-m) / 1.5 var(--sans);
+}
+.doc-body ul,
+.doc-body ol {
+  padding-left: 1.4em;
+}
+.doc-body li + li {
+  margin-top: 6px;
+}
+.doc-body li::marker {
+  color: var(--faint);
+}
+.doc-body strong {
+  font-weight: 600;
+}
+.doc-body a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: var(--ul);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.doc-body a:hover {
+  text-decoration-color: currentColor;
+}
+.doc-body blockquote {
+  padding: 2px 0 2px 16px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+}
+.doc-body blockquote p {
+  margin: 0;
+}
+.doc-body hr {
+  margin: 40px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.doc-body img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--r);
+}
+
+/* 代码：行内代码一块淡灰底；代码块的配色由 Shiki 在构建时算好，亮暗两套（见 astro.config.mjs） */
+.doc-body code {
+  font:
+    0.875em / 1.6 ui-monospace,
+    "Cascadia Code",
+    "SF Mono",
+    Menlo,
+    Consolas,
+    monospace;
+}
+.doc-body :not(pre) > code {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+}
+.doc-body pre {
+  padding: 14px 18px;
+  border-radius: var(--r);
+  background: var(--surface) !important;
+  box-shadow: inset 0 0 0 1px var(--line);
+  overflow-x: auto;
+  font-size: var(--t-s);
+  line-height: 1.6;
+  tab-size: 2;
+}
+.doc-body pre span {
+  color: light-dark(var(--shiki-light), var(--shiki-dark));
+}
+
+/* 表格：数字列右对齐、等宽数字（Markdown 里用 ---: 标出的列） */
+.doc-body table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--t-s);
+  font-variant-numeric: tabular-nums;
+}
+.doc-body th,
+.doc-body td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.doc-body th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* 脚注：Markdown 的 [^1] 生成在正文末尾 */
+.doc-body .footnotes {
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.doc-body .footnotes h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.doc-body sup a,
+.doc-body .data-footnote-backref {
+  text-decoration: none;
+}
+
+/* 项目页标题下的标签和代码链接 */
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+  font-size: var(--t-s);
+}
+.doc-meta .tags {
+  padding: 0;
+}
+
+/* 文末的前后篇 */
+.doc-pager {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 64px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.doc-pager a {
+  display: block;
+  margin: -8px -12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: var(--t-s);
+  transition: background-color 0.2s;
+}
+.doc-pager a:hover {
+  background: var(--hover);
+}
+.doc-pager a[rel="next"] {
+  grid-column: 2;
+  text-align: right;
+}
+.doc-pager small {
+  display: block;
+  font-size: var(--t-xs);
+  color: var(--faint);
+}
+
+/* 札记目录 */
+.listing h1 small {
+  margin-left: 12px;
+  font-size: var(--t-s);
+  letter-spacing: 0.02em;
+  color: var(--faint);
+}
+.listing-note {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.listing h2 {
+  margin: 56px 0 8px;
+  font: 500 var(--t-m) / 1.5 var(--sans);
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 560px) {
+  .doc {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-head,
+  .doc-body,
+  .doc-pager {
+    grid-column: 1;
+  }
+  .doc-when {
+    grid-row: 2;
+    margin-top: 16px;
+    padding-top: 0;
+  }
+  .doc-body {
+    grid-row: 3;
+    margin-top: 24px;
+  }
+  .doc-head h1,
+  .listing h1 {
+    font-size: var(--t-xl);
+  }
+  .doc-pager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .doc-pager a[rel="next"] {
+    grid-column: 1;
+    text-align: left;
+  }
+}

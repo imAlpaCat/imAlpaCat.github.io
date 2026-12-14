@@ -1,11 +1,9 @@
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { parse } from 'yaml';
+import { projectsInOrder, publishedPosts, yamlList } from '../support/content';
 
-/** 读内容文件：期望值跟着内容走，换成真实内容后测试不用改 */
-const content = <T>(name: string) => parse(fs.readFileSync(`src/content/${name}.yaml`, 'utf8')) as T[];
-const news = content<{ text: string }>('news');
-const projects = content<{ title: string }>('projects');
+const news = yamlList<{ text: string }>('news');
+const projects = projectsInOrder();
+const posts = publishedPosts();
 
 // 首页的交互行为。截图测试管“长得对不对”，这里管“用起来对不对”。
 
@@ -22,11 +20,24 @@ test('打开页面没有脚本报错，配图和内容都在', async ({ page }) 
   expect(errors).toEqual([]);
 });
 
-test('内容按 YAML 文件里写的顺序显示', async ({ page }) => {
+test('内容按顺序显示：近事按文件顺序，项目按 order，札记最新的四篇', async ({ page }) => {
   await page.goto('./');
   const plain = (html: string) => html.replace(/<[^>]+>/g, '');
   await expect(page.locator('#news-list li > span')).toHaveText(news.map((n) => plain(n.text)));
-  await expect(page.locator('#proj h3')).toHaveText(projects.map((p) => new RegExp(`^${p.title}`)));
+  await expect(page.locator('#proj h3 a')).toHaveText(projects.map((p) => p.title));
+  await expect(page.locator('#posts b')).toHaveText(posts.slice(0, 4).map((p) => p.title));
+});
+
+test('项目卡片和札记都能点进详情页', async ({ page }) => {
+  await page.goto('./');
+  // 点卡片上半部的配图（不是标题文字）：整张卡片都应该能点
+  await page.locator('#proj .proj').first().click({ position: { x: 40, y: 40 } });
+  await expect(page).toHaveURL(new RegExp(`/projects/${projects[0].id}/$`));
+  await expect(page.locator('h1')).toHaveText(projects[0].title);
+  await page.goBack();
+  await page.locator('#posts a').first().click();
+  await expect(page).toHaveURL(new RegExp(`/writing/${posts[0].id}/$`));
+  await expect(page.locator('h1')).toHaveText(posts[0].title);
 });
 
 test('深浅色开关：切换后记住，刷新还在', async ({ page }) => {

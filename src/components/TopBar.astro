@@ -13,13 +13,15 @@ const sections = [
   { id: 'writing', label: '札记' },
   { id: 'awards', label: '嘉许' },
 ];
+/** 首页上是本页锚点；子页面上指回首页的那一节，札记例外：指向札记目录 */
+const href = (id: string) => (home ? `#${id}` : id === 'writing' ? url('writing/') : url(`#${id}`));
 ---
 
 <header class="top">
   <a class="mono" href={home ? '#about' : url()} aria-label={home ? '回到顶部' : '回到首页'}><canvas id="mark" aria-hidden="true"></canvas></a>
   <nav class="nav" aria-label="主导航">
     <i aria-hidden="true"></i>
-    {sections.map((s) => <a href={home ? `#${s.id}` : url(`#${s.id}`)}>{s.label}</a>)}
+    {sections.map((s) => <a href={href(s.id)} data-id={s.id}>{s.label}</a>)}
   </nav>
   <button class="round" type="button" id="theme" aria-label="切换深浅色"><canvas id="sunmoon" aria-hidden="true"></canvas></button>
 </header>

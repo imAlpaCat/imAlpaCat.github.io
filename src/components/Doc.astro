@@ -1,0 +1,27 @@
+---
+// 文章页和项目详情页共用的版式：左窄列放日期（和首页各节的日期栏对齐），右边是标题和正文。
+interface Props {
+  title: string;
+  /** 标题下面的一句话 */
+  lead?: string;
+  /** 左栏的日期或年份 */
+  when: string;
+  /** 机器可读的日期（<time datetime>） */
+  datetime?: string;
+}
+const { title, lead, when, datetime } = Astro.props;
+---
+
+<main id="main" class="doc">
+  <header class="doc-head">
+    <slot name="crumb" />
+    <h1>{title}</h1>
+    {lead && <p class="lead">{lead}</p>}
+    <slot name="meta" />
+  </header>
+  <time class="doc-when" datetime={datetime}>{when}</time>
+  <div class="doc-body">
+    <slot />
+  </div>
+  <slot name="after" />
+</main>

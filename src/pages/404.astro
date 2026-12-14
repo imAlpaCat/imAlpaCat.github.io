@@ -1,0 +1,15 @@
+---
+// 找不到页面。GitHub Pages 遇到不存在的地址会返回这一页。
+import Base from '../layouts/Base.astro';
+import { url } from '../lib/url';
+---
+
+<Base title="找不到这个页面" description="这个地址没有对应的页面。">
+  <main id="main" class="doc missing">
+    <header class="doc-head">
+      <h1>找不到这个页面</h1>
+      <p class="lead">地址可能打错了，或者页面已经挪走了。</p>
+      <p class="lead"><a class="link" href={url()}>回到首页</a>，或者看看<a class="link" href={url('writing/')}>全部札记</a>。</p>
+    </header>
+  </main>
+</Base>

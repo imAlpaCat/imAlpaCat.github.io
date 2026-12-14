@@ -53,6 +53,7 @@ export async function openStable(page: Page, path = './', opts: { theme?: 'light
   await page
     .waitForFunction(
       () => {
+        if (!document.querySelector('#portrait')) return true; // 子页面没有插画
         const im = document.querySelector<HTMLImageElement>('#portrait img');
         return !!im && im.complete && im.naturalWidth > 0;
       },

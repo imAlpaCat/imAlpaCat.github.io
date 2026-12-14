@@ -16,7 +16,8 @@
     "credits": "node tools/credits.mjs",
     "pool:build": "node tools/wallhaven-pool.mjs",
     "pool:webp": "node tools/make-webp.mjs",
-    "test:unit": "vitest run"
+    "test:unit": "vitest run",
+    "og": "node tools/og.mjs"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
@@ -33,6 +34,8 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource-variable/noto-sans-sc": "^5.3.2"
   }

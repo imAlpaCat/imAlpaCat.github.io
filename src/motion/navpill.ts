@@ -18,7 +18,7 @@ export function initNavPill(fixed: string | null) {
     awards: 'awards',
   };
   function select(id: string) {
-    const a = links.find((l) => l.hash === `#${id}`);
+    const a = links.find((l) => l.dataset.id === id);
     if (!a) return;
     for (const l of links) l.toggleAttribute('aria-current', l === a);
     pill.style.width = `${a.offsetWidth}px`;

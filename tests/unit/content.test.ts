@@ -9,7 +9,7 @@ const root = path.resolve(import.meta.dirname, '../..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 describe('src/content 列表文件', () => {
-  for (const name of ['news', 'jobs', 'projects', 'posts', 'awards']) {
+  for (const name of ['news', 'jobs', 'awards']) {
     it(`${name}.yaml：每项有 id，且互不重复`, () => {
       const items = parse(read(`src/content/${name}.yaml`)) as { id?: string }[];
       expect(items.length).toBeGreaterThan(0);

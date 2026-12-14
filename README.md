@@ -36,10 +36,10 @@ npm run dev
 |---|---|
 | `npm run dev` | 启动开发服务器，边改边看 |
 | `npm run build` | 生成可发布的静态网站，输出到 `dist/` |
-| `npm run preview` | 在本地预览 `dist/` 里的构建结果，地址是 <http://127.0.0.1:4321/personal-site/> |
-| `npm run check` | 类型检查（TypeScript）以及代码格式和规范检查（Biome） |
+| `npm run preview` | 在本地预览 `dist/` 里的构建结果，地址是 <http://127.0.0.1:4322/personal-site/> |
+| `npm run check` | 类型检查（TypeScript）以及代码格式和规范检查（Biome）；`.astro` 组件暂时不在检查范围内，见 PLAN.md |
 | `npm run format` | 自动整理代码格式 |
-| `npm test` | 构建网站后运行全部浏览器测试 |
+| `npm test` | 构建网站，用独立端口启动预览，再运行全部浏览器测试（不会误用开着的开发服务器） |
 | `npm run test:visual:update` | 有意修改外观后，重新生成截图基准 |
 | `npm run review` | 打开配图审图页，地址是 <http://localhost:5178/tools/review.html> |
 | `npm run credits` | 根据图池重新生成配图出处清单 |
@@ -100,7 +100,7 @@ PLAN.md               项目规划和分阶段进度
 
 截图基准存在 `tests/visual/__screenshots__/`。有意修改外观后，运行 `npm run test:visual:update` 更新基准，并在提交说明里写清楚改了什么。
 
-字体目前从 Google Fonts 加载，网络偶尔超时会导致截图拍到后备字体，所以测试失败后会自动重试一次。之后改为随网站一起打包字体，这个重试就可以去掉。
+字体目前从 Google Fonts 加载，网络偶尔超时会导致截图拍到后备字体，所以截图测试失败后会自动重试一次（行为测试不重试）。之后改为随网站一起打包字体，这个重试就可以去掉。
 
 ## 配图
 
@@ -108,7 +108,7 @@ PLAN.md               项目规划和分阶段进度
 
 1. `npm run pool:build`：按收藏数抓取候选，过滤掉带擦边标签和手动排除的图片，生成 `public/art/pool.json`。
 2. `npm run review`：在审图页上逐张看，点选不想要的或可以收录的，把编号贴进 `tools/data/` 下的排除或收录名单，然后回到第 1 步。
-3. `npm run pool:webp`：把图池里的图片缩小并转成 WebP，存入 `public/art/img/`。竖图宽 1000 px，单张一两百 KB。
+3. `npm run pool:webp`：把图池里的图片缩小并转成 WebP，存入 `public/art/img/`。竖图宽 1000 px，大多数一两百 KB，最大的约 500 KB。
 4. `npm run credits`：生成出处清单 `public/art/CREDITS.md`。
 
 ## 版权

@@ -83,7 +83,7 @@ draft: true
 - `draft: true` 是草稿：`npm run dev` 里能看到，正式构建时不生成。写完后删掉这一行。
 - 文章按 `date` 从新到旧排。首页的“札记”显示最新四篇，`/writing/` 是全部文章。
 - RSS、站点地图和文章页的前后篇链接都会自动更新。
-- 发布：提交并推送到 `main`。自动部署会在第 4 阶段加上，在那之前，网站还没有上线。
+- 发布：提交并推送到 `main`。全部检查通过后几分钟，网站自动更新（见“发布”一节）。
 
 ## 页面
 
@@ -146,14 +146,21 @@ PLAN.md               项目规划和分阶段进度
 2. 在 GitHub 的 Actions 页面手动运行 CI，勾选“重新生成 Linux 截图基准”；跑完后下载附件 `linux-snapshots`，覆盖到 `tests/visual/__screenshots__/linux/`。
 3. 看一眼新截图，提交时在说明里写清楚改了什么。
 
+## 发布
+
+网站地址：<https://zeya-labs.github.io/personal-site/>
+
+推送到 `main` 后，GitHub Actions 依次跑检查和测试；全部通过，才会构建并发布到 GitHub Pages，通常三四分钟后生效。有一项没过就不发布，线上保持上一版，在仓库的 Actions 页面能看到是哪一步没过。
+
 ## 持续集成
 
 每次推送到 `main` 或提交拉取请求，GitHub Actions 会自动运行（`.github/workflows/ci.yml`）：
 
 - **检查、单元测试、构建**：类型检查、Biome、Vitest、`astro build`。
-- **浏览器测试**：在官方 Playwright 镜像里跑行为测试和截图测试。镜像固定了浏览器和系统字体，所以截图结果在哪台机器上都一样。镜像版本要和 `package.json` 里的 `@playwright/test` 保持一致。
+- **浏览器测试**：在官方 Playwright 镜像里跑行为测试、截图测试、无障碍检查（axe，WCAG 2.1 A/AA，浅色深色各一遍）和性能预算（每页各类资源的下载量上限，见 `tests/e2e/budget.spec.ts`）。镜像固定了浏览器和系统字体，所以截图结果在哪台机器上都一样。镜像版本要和 `package.json` 里的 `@playwright/test` 保持一致。
 
 失败时，测试报告和截图对比会作为附件上传，在这次运行的页面上下载。
+- **发布**：前两项都通过、且是推到 `main` 时，构建并发布到 GitHub Pages。
 
 ## 配图
 

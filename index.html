@@ -430,15 +430,16 @@ const wave=(x,y,t)=>.55*Math.sin(x*.0055-y*.0032+t*.55+1.4*Math.sin(y*.0035+x*.0
 const B=10,buckets=Array.from({length:B},()=>[]);
 function frame(now){
   raf=0;const still=mqReduce.matches;
-  if(!still&&now-last<33){raf=requestAnimationFrame(frame);return} // 约 30 帧/秒就够平滑，省电
-  last=now;const t=(now-t0)/1000,dark=root.dataset.theme?root.dataset.theme==='dark':mqDark.matches,base=dark?.62:.42;
-  ptr.sx+=(ptr.x-ptr.sx)*.2;ptr.sy+=(ptr.y-ptr.sy)*.2;ptr.on+=(ptr.onT-ptr.on)*.08;
-  for(const r of ripples)r.age+=.033;while(ripples.length&&ripples[0].age>2)ripples.shift();
+  // 跟屏幕刷新走（60 帧）；下面几处平滑系数原来按 30 帧调的，用 e(k) 按实际帧间隔换算，快慢不随帧率变
+  const dt=last?Math.min(.1,(now-last)/1000):1/60;last=now;const e=k=>1-(1-k)**(dt*30);
+  const t=(now-t0)/1000,dark=root.dataset.theme?root.dataset.theme==='dark':mqDark.matches,base=dark?.62:.42;
+  ptr.sx+=(ptr.x-ptr.sx)*e(.2);ptr.sy+=(ptr.y-ptr.sy)*e(.2);ptr.on+=(ptr.onT-ptr.on)*e(.08);
+  for(const r of ripples)r.age+=dt;while(ripples.length&&ripples[0].age>2)ripples.shift();
   for(const b of buckets)b.length=0;
   // 平静程度：点在整页的相对位置从 30% 到 95%，浪高从原来降到不到两成（平滑过渡）
   const docH=document.documentElement.scrollHeight||1,sy0=scrollY,calmAt=y=>{let u=((y+sy0)/docH-.3)/.65;u=u<0?0:u>1?1:u;return u*u*(3-2*u)};
   const tg=targetRGB();if(!curRGB)curRGB=tg.slice();
-  for(let i=0;i<3;i++)curRGB[i]+=(tg[i]-curRGB[i])*(still?1:.05); // 换图后约一秒半慢慢变过去
+  for(let i=0;i<3;i++)curRGB[i]+=(tg[i]-curRGB[i])*(still?1:e(.05)); // 换图后约一秒半慢慢变过去
   col=`rgb(${curRGB.map(Math.round).join(',')})`;
   for(let i=0;i<pts.length;i+=3){
     let x=pts[i],y=pts[i+1];const m=pts[i+2];

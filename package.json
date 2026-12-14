@@ -29,5 +29,9 @@
   "description": "林野的个人站：Astro 静态站点，点阵海浪背景、液态玻璃顶栏、页尾小恐龙。",
   "engines": {
     "node": ">=22.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2"
   }
 }

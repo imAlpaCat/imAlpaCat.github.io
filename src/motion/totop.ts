@@ -1,4 +1,5 @@
 import { $, mqDark, mqReduce, root } from './env';
+import { follow, loop } from './loop';
 
 export function initTotop() {
   /* ---------- 返回顶部：右下角一支点阵箭头，没有外框 ----------
@@ -45,20 +46,18 @@ export function initTotop() {
       hov = 0,
       hovT = 0,
       fly = -1,
-      raf = 0,
       lastProg = -1;
     const readC = () => {
       C = { mark: css('mark') };
     };
     readC();
-    const frame = (now: number) => {
-      raf = 0;
+    const frame = (now: number, dt: number) => {
       const max = document.documentElement.scrollHeight - innerHeight,
         prog = max > 0 ? Math.min(1, scrollY / max) : 0,
         on = scrollY > innerHeight * 0.8,
         still = mqReduce.matches;
       btn.classList.toggle('on', on);
-      hov += (hovT - hov) * 0.2;
+      hov += (hovT - hov) * follow(0.2, dt);
       g.clearRect(0, 0, Wd, Hd);
       let lift = 0,
         fa = 1;
@@ -100,15 +99,13 @@ export function initTotop() {
         );
       }
       g.globalAlpha = 1;
-      if (Math.abs(hovT - hov) > 0.01 || fly > 0 || (!still && btn.classList.contains('on')) || prog !== lastProg) {
-        lastProg = prog;
-        raf = requestAnimationFrame(frame);
-      }
+      const more =
+        Math.abs(hovT - hov) > 0.01 || fly > 0 || (!still && btn.classList.contains('on')) || prog !== lastProg;
+      lastProg = prog;
+      return more;
     };
     const ease = (t: number) => 1 - (1 - t) ** 3,
-      kick = () => {
-        if (!raf) raf = requestAnimationFrame(frame);
-      };
+      kick = loop(frame);
     addEventListener('scroll', kick, { passive: true });
     addEventListener('resize', kick);
     btn.addEventListener('pointerenter', () => {

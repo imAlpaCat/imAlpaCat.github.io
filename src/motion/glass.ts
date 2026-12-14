@@ -1,4 +1,5 @@
 import { $, mqReduce, root } from './env';
+import { follow, loop } from './loop';
 
 export function initGlass() {
   /* ---------- 液态玻璃的透镜（只在 Chrome / Edge 上开） ----------
@@ -21,8 +22,7 @@ export function initGlass() {
         els = [['nav', $('.nav')] as const, ['mono', $('.mono')] as const, ['theme', $('#theme')] as const];
       let disps: SVGFEDisplacementMapElement[] = [],
         k = 0,
-        kT = 0,
-        raf = 0;
+        kT = 0;
       const mapURL = (w: number, h: number, r: number, B: number) => {
         const c = document.createElement('canvas');
         c.width = w;
@@ -83,16 +83,15 @@ export function initGlass() {
         for (const d of disps) d.setAttribute('scale', (Number(d.dataset.s) * k).toFixed(2));
       };
       // “凝结”：滚下去时折射强度从 0 长到满，滚回顶部时反过来
-      const tick = () => {
-        raf = 0;
-        k += (kT - k) * (mqReduce.matches ? 1 : 0.14);
+      const wake = loop((_, dt) => {
+        k += (kT - k) * (mqReduce.matches ? 1 : follow(0.14, dt));
         if (Math.abs(kT - k) < 0.01) k = kT;
         apply();
-        if (k !== kT) raf = requestAnimationFrame(tick);
-      };
+        return k !== kT;
+      });
       const sync = () => {
         kT = root.classList.contains('lifted') ? 1 : 0;
-        if (!raf) raf = requestAnimationFrame(tick);
+        wake();
       };
       new MutationObserver(sync).observe(root, { attributes: true, attributeFilter: ['class'] });
       let rt: ReturnType<typeof setTimeout> | undefined;

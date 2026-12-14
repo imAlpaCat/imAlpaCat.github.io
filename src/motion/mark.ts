@@ -1,4 +1,5 @@
 import { $, bus, mqDark, mqReduce, root } from './env';
+import { loop } from './loop';
 
 export function initMark() {
   /* ---------- 左上角标志：>_< ----------
@@ -103,8 +104,6 @@ export function initMark() {
       ty = 0;
     let markCol = '#3a3f47',
       mouthCol = '#1d5c96',
-      mraf = 0,
-      lastT = bootAt,
       ready = false;
     mc.style.color = 'var(--accent)'; // 画布自己的 color 设成强调色，只为了让浏览器把 light-dark() 解析成具体颜色，嘴用它
     const readMark = () => {
@@ -212,20 +211,15 @@ export function initMark() {
       }
       mx.globalAlpha = 1;
     }
-    function draw(now: number) {
-      mraf = 0;
-      const dt = Math.min(0.05, (now - lastT) / 1000),
-        t = (now - bootAt) / 1000;
-      lastT = now;
+    // 嘴在闪、睡着时在起伏，所以一直在画；44px 的小画布很便宜
+    const wakeDraw = loop((now, dt) => {
+      const t = (now - bootAt) / 1000;
       step(now, mqReduce.matches ? 1 : dt, t);
       render(now, t);
-      if (!mqReduce.matches && !document.hidden) mraf = requestAnimationFrame(draw);
-    } // 嘴在闪、睡着时在起伏，所以一直在画；44px 的小画布很便宜
+      return !mqReduce.matches;
+    });
     const go = () => {
-      if (ready && !mraf) {
-        lastT = performance.now();
-        mraf = requestAnimationFrame(draw);
-      }
+      if (ready) wakeDraw();
     };
     const mono = mc.parentElement!;
     mono.addEventListener('pointerenter', () => {
@@ -289,7 +283,6 @@ export function initMark() {
     };
     new MutationObserver(onThemeFace).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     mqDark.addEventListener('change', onThemeFace);
-    document.addEventListener('visibilitychange', go);
     mqReduce.addEventListener('change', go);
     Promise.resolve().then(() => {
       for (const f of Object.values(FACES))

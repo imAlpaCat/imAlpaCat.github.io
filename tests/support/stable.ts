@@ -29,12 +29,23 @@ export async function openStable(page: Page, path = './', opts: { theme?: 'light
   await page.evaluate(async () => {
     const text = document.body.textContent ?? '';
     const weights = [200, 300, 400, 500, 600, 700];
-    await Promise.all(
-      weights.flatMap((w) => [
-        document.fonts.load(`${w} 16px Geist`, text),
-        document.fonts.load(`${w} 16px "Noto Sans SC"`, text),
-      ]),
-    );
+    const loadAll = () =>
+      Promise.all(
+        weights.flatMap((w) => [
+          document.fonts.load(`${w} 16px "Geist Variable"`, text),
+          document.fonts.load(`${w} 16px "Noto Sans SC Variable"`, text),
+        ]),
+      );
+    // 两个测试进程同时向本地预览服务器要几十个字体分片时，偶尔有一片返回 NetworkError（单独跑复现不出来）。
+    // 只对这一步重试，最多三次；三次都失败就让测试失败，不掩盖真正的字体问题。
+    for (let attempt = 1; ; attempt++) {
+      try {
+        await loadAll();
+        break;
+      } catch (e) {
+        if (attempt >= 3) throw e;
+      }
+    }
     await document.fonts.ready;
   });
   await page.waitForLoadState('networkidle');

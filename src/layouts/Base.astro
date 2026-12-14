@@ -2,6 +2,9 @@
 // 所有页面共用的外壳：<head>、背景点阵画布、玻璃顶栏、回到顶部按钮，以及页面上全部动效的脚本。
 import { getEntry } from 'astro:content';
 import TopBar from '../components/TopBar.astro';
+// 字体随网站打包（按字符分片，浏览器只下载用到的那几片），不向第三方发请求
+import '@fontsource-variable/geist';
+import '@fontsource-variable/noto-sans-sc';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/topbar.css';
@@ -42,12 +45,6 @@ const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view
         /* 存储不可用：跟随系统 */
       }
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Noto+Sans+SC:wght@100..900&display=swap"
-    />
   </head>
   <body>
     <a class="skip" href="#about">跳到正文</a>

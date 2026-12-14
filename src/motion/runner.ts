@@ -1,4 +1,5 @@
 import { $, mqDark, mqReduce, root } from './env';
+import { loop } from './loop';
 
 /** 点阵图：每个点的 [列, 行]，以及总宽高（格数） */
 interface Sprite {
@@ -286,7 +287,7 @@ export function initRunner() {
         ox = oc.getContext('2d', { willReadFrequently: true })!;
       oc.width = W;
       oc.height = H;
-      ox.font = `400 ${FS}px Geist,"Noto Sans SC",sans-serif`;
+      ox.font = `400 ${FS}px ${getComputedStyle(root).getPropertyValue('--sans')}`;
       if ('letterSpacing' in ox) ox.letterSpacing = `${-FS * 0.03}px`;
       ox.textAlign = 'center';
       ox.textBaseline = 'middle';
@@ -841,28 +842,20 @@ export function initRunner() {
       }
     }
 
-    let raf = 0,
-      lastT = 0,
-      visible = false;
-    const frame = (now: number) => {
-      raf = 0;
-      const dt = Math.min(0.05, (now - lastT) / 1000);
-      lastT = now;
+    let visible = false; // 页尾不在屏幕上时不画
+    const wake = loop((now, dt) => {
+      if (!visible) return false;
       update(dt, now);
       draw(now);
-      if (visible && !document.hidden && !(still() && state === 'text')) raf = requestAnimationFrame(frame);
-    };
+      return !(still() && state === 'text');
+    });
     const kick = () => {
-      if (!raf && visible) {
-        lastT = performance.now();
-        raf = requestAnimationFrame(frame);
-      }
+      if (visible) wake();
     };
     new IntersectionObserver((es) => {
       visible = es[0].isIntersecting;
       kick();
     }).observe(cv);
-    document.addEventListener('visibilitychange', kick);
     cv.addEventListener('pointerdown', (e) => {
       if (e.button) return;
       press();

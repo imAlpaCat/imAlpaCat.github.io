@@ -1,4 +1,5 @@
 import { $, mqDark, mqReduce, root } from './env';
+import { loop } from './loop';
 
 export function initSunMoon() {
   const themeBtn = $('#theme');
@@ -43,15 +44,10 @@ export function initSunMoon() {
     let dark: boolean | null = null,
       since = 0,
       hov = 0,
-      hovT = 0,
-      raf = 0,
-      last = performance.now();
+      hovT = 0;
     const isDarkNow = () => (root.dataset.theme ? root.dataset.theme === 'dark' : mqDark.matches);
-    function frame(now: number) {
-      raf = 0;
-      const dt = Math.min(0.05, (now - last) / 1000),
-        t = now / 1000;
-      last = now;
+    function frame(now: number, dt: number) {
+      const t = now / 1000;
       const still = mqReduce.matches;
       const d = isDarkNow();
       if (d !== dark) {
@@ -114,14 +110,9 @@ export function initSunMoon() {
       }
       g.globalAlpha = 1;
       // 太阳的光一直在绕、月亮悬停时星星在闪，所以这两种情况持续画；其余情况点停稳了就停下
-      if (!still && !document.hidden && (moving || !dark || hov > 0.02 || hovT)) raf = requestAnimationFrame(frame);
+      return !still && (moving || !dark || hov > 0.02 || hovT > 0);
     }
-    const kick = () => {
-      if (!raf) {
-        last = performance.now();
-        raf = requestAnimationFrame(frame);
-      }
-    };
+    const kick = loop(frame);
     themeBtn.addEventListener('pointerenter', () => {
       hovT = 1;
       kick();
@@ -140,7 +131,6 @@ export function initSunMoon() {
     });
     new MutationObserver(kick).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     mqDark.addEventListener('change', kick);
-    document.addEventListener('visibilitychange', kick);
     mqReduce.addEventListener('change', kick);
     dark = isDarkNow();
     if (dark)

@@ -45,7 +45,7 @@
   --r: 12px;
   --w: 880px;
   --pad: 24px;
-  --sans: Geist, "Noto Sans SC", sans-serif;
+  --sans: "Geist Variable", "Noto Sans SC Variable", sans-serif;
 }
 :root[data-theme="light"] {
   color-scheme: light;

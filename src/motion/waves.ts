@@ -1,4 +1,5 @@
 import { $, bus, isDark, mqDark, mqReduce, root } from './env';
+import { follow, loop } from './loop';
 
 export function initWaves() {
   /* ---------- 背景：点阵海浪 ----------
@@ -15,8 +16,6 @@ export function initWaves() {
     GAP = 16,
     pts = new Float32Array(0),
     col = '#4f6f92',
-    raf = 0,
-    last = 0,
     baseRGB = [79, 111, 146],
     curRGB: number[] | null = null,
     tint: number | null = null;
@@ -124,13 +123,10 @@ export function initWaves() {
     0.15 * Math.sin(x * 0.013 + y * 0.009 + t * 1.1);
   const B = 10,
     buckets = Array.from({ length: B }, (): number[] => []);
-  function frame(now: number) {
-    raf = 0;
+  function frame(now: number, dt: number) {
     const still = mqReduce.matches;
-    // 跟屏幕刷新走（60 帧）；下面几处平滑系数原来按 30 帧调的，用 e(k) 按实际帧间隔换算，快慢不随帧率变
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 1 / 60;
-    last = now;
-    const e = (k: number) => 1 - (1 - k) ** (dt * 30);
+    // 下面几处平滑系数最初是按 30 帧/秒调的，按实际帧间隔换算，快慢不随刷新率变
+    const e = (k: number) => follow(k, dt, 30);
     const t = (now - t0) / 1000,
       dark = root.dataset.theme ? root.dataset.theme === 'dark' : mqDark.matches,
       base = dark ? 0.62 : 0.42;
@@ -210,11 +206,9 @@ export function initWaves() {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
-    if (!still && !document.hidden) raf = requestAnimationFrame(frame);
+    return !still; // 减少动态效果时只画这一帧
   }
-  const wake = () => {
-    if (!raf) raf = requestAnimationFrame(frame);
-  };
+  const wake = loop(frame, { maxDt: 0.1 });
   addEventListener(
     'pointermove',
     (e) => {
@@ -253,7 +247,6 @@ export function initWaves() {
       wake();
     }, 120);
   });
-  document.addEventListener('visibilitychange', wake);
   addEventListener('scroll', wake, { passive: true });
   mqReduce.addEventListener('change', wake);
   mqDark.addEventListener('change', onTheme);

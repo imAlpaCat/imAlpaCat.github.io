@@ -1,4 +1,5 @@
 import { fine, mqReduce, root } from './env';
+import { follow, loop } from './loop';
 
 export function initPointer() {
   /* ---------- 指针：iPad 式自适应指针 ----------
@@ -21,7 +22,6 @@ export function initPointer() {
       r = 9,
       tgt: Element | null = null,
       leftAt = 0,
-      raf = 0,
       shown = false;
     const pick = () => {
       // 鼠标下面是什么：可吸附的小目标 / 正文 / 其他
@@ -44,9 +44,8 @@ export function initPointer() {
       if (e.closest(TEXT)) return { fs: parseFloat(getComputedStyle(e).fontSize) };
       return {};
     };
-    const frame = () => {
-      raf = 0;
-      const k = mqReduce.matches ? 1 : 0.3,
+    const frame = (_: number, step: number) => {
+      const k = mqReduce.matches ? 1 : follow(0.3, step),
         s = pick(),
         cls = el.classList;
       let tx = x,
@@ -74,8 +73,8 @@ export function initPointer() {
       cls.toggle('snap', !!tgt);
       cls.toggle('self', !!tgt?.matches(SELF));
       // 位置：吸附时插值；刚离开按钮的 140ms 内插值系数从 0.3 渐变到 1（回到鼠标位置是连续的，不会最后“跳”一下）；其余时间直接等于鼠标位置
-      const dt = performance.now() - leftAt,
-        kp = tgt ? k : Math.min(1, k + ((1 - k) * dt) / 140),
+      const sinceLeft = performance.now() - leftAt,
+        kp = tgt ? k : Math.min(1, k + ((1 - k) * sinceLeft) / 140),
         easing = !tgt && kp < 1;
       cx += (tx - cx) * kp;
       cy += (ty - cy) * kp;
@@ -87,14 +86,13 @@ export function initPointer() {
       el.style.borderRadius = `${r}px`;
       el.style.translate = `${cx - w / 2}px ${cy - h / 2}px`; // 用 translate 属性而不是 transform：按下时的 scale 排在它之后，只缩圆点本身，不会把位置一起往左上角缩
       // 到位了就停：鼠标停在链接上不动时不再每帧空转，下次 pointermove / scroll 再唤醒
-      if (
-        easing ||
-        Math.abs(tw - w) + Math.abs(th - h) + Math.abs(tr - r) + Math.abs(tx - cx) + Math.abs(ty - cy) > 0.3
-      )
-        raf = requestAnimationFrame(frame);
+      return (
+        easing || Math.abs(tw - w) + Math.abs(th - h) + Math.abs(tr - r) + Math.abs(tx - cx) + Math.abs(ty - cy) > 0.3
+      );
     };
+    const wake = loop(frame);
     const kick = () => {
-      if (shown && !raf) raf = requestAnimationFrame(frame);
+      if (shown) wake();
     };
     addEventListener(
       'pointermove',

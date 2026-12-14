@@ -132,7 +132,8 @@
 .doc-body pre {
   padding: 14px 18px;
   border-radius: var(--r);
-  background: var(--surface) !important;
+  /* 浅色用白底：Shiki 浅色主题的绿色和红色在浅灰底上对比度不到 4.5:1 */
+  background: light-dark(#ffffff, var(--surface)) !important;
   box-shadow: inset 0 0 0 1px var(--line);
   overflow-x: auto;
   font-size: var(--t-s);
@@ -176,8 +177,7 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
-.doc-body sup a,
-.doc-body .data-footnote-backref {
+.doc-body sup a {
   text-decoration: none;
 }
 

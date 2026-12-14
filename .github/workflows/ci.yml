@@ -1,4 +1,5 @@
 # 每次推送和拉取请求：代码检查、单元测试、构建，以及浏览器里的行为和截图测试。
+# 推送到 main 且全部通过后，自动发布到 GitHub Pages（deploy 任务）；有一项没过就不发布，线上保持上一版。
 # 手动运行时可以勾选“重新生成 Linux 截图基准”：截图结果打包成附件 linux-snapshots，
 # 下载后放进 tests/visual/__screenshots__/linux/ 再提交（有意改了外观时才需要）。
 name: CI
@@ -68,3 +69,33 @@ jobs:
           name: linux-snapshots
           path: tests/visual/__screenshots__/linux/
           retention-days: 7
+
+  deploy:
+    name: 发布到 GitHub Pages
+    needs: [check, browser]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # 只有这个任务能写 Pages；同一时间只发布一次，新的推送排队等前一次发完，不中途打断
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deployment
+        uses: actions/deploy-pages@v5

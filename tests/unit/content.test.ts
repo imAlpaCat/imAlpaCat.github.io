@@ -31,6 +31,12 @@ describe('配图 public/art', () => {
     }
   });
 
+  it('每张配图不超过 600 KB（转 WebP 时控制，见 tools/make-webp.mjs）', () => {
+    const dir = path.join(root, 'public/art/img');
+    const big = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).size > 600 * 1024);
+    expect(big).toEqual([]);
+  });
+
   it('public/art/img 里没有图池之外的图（删图要连文件一起删）', () => {
     const used = new Set(all.map((x) => x.img?.split('/').pop()));
     const extra = fs.readdirSync(path.join(root, 'public/art/img')).filter((f) => !used.has(f));

@@ -196,7 +196,7 @@ footer p{margin:6px 0 0}
    移到小按钮和链接上吸附成一块圆角底；移到正文上变成细竖线 */
 html.ptr-on,html.ptr-on *{cursor:none!important}
 .ptr{position:fixed;left:0;top:0;z-index:2147483647;width:18px;height:18px;border-radius:9px;pointer-events:none;opacity:0;
-  background:color-mix(in srgb,var(--ink) 28%,transparent);transition:background-color .2s,opacity .2s,scale .15s;will-change:transform}
+  background:color-mix(in srgb,var(--ink) 28%,transparent);transition:background-color .2s,opacity .2s,scale .15s;will-change:translate}
 .ptr.on{opacity:1}
 .ptr.snap{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 .ptr.self{background:transparent} /* 自己有悬停底色的按钮：指针融进去，不再叠一层 */
@@ -941,7 +941,7 @@ const frame=()=>{raf=0;
   cx+=(tx-cx)*kp;cy+=(ty-cy)*kp;
   w+=(tw-w)*k;h+=(th-h)*k;r+=(tr-r)*k;
   el.style.width=w+'px';el.style.height=h+'px';el.style.borderRadius=r+'px';
-  el.style.transform=`translate3d(${cx-w/2}px,${cy-h/2}px,0)`;
+  el.style.translate=`${cx-w/2}px ${cy-h/2}px`; // 用 translate 属性而不是 transform：按下时的 scale 排在它之后，只缩圆点本身，不会把位置一起往左上角缩
   if(tgt||easing||Math.abs(tw-w)+Math.abs(th-h)+Math.abs(tx-cx)+Math.abs(ty-cy)>.3)raf=requestAnimationFrame(frame);
 };
 const kick=()=>{if(shown&&!raf)raf=requestAnimationFrame(frame)};

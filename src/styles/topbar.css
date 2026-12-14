@@ -1,0 +1,231 @@
+/* ---------- 顶栏：三块玻璃，左字标、中导航、右深浅色 ---------- */
+.top {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 80;
+  width: min(var(--w), calc(100% - 2 * var(--pad)));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+}
+.top > * {
+  pointer-events: auto;
+}
+/* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动（见脚本），像从点阵里浮起的一朵浪 */
+.mono,
+.round {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition:
+    background-color 0.25s,
+    color 0.25s;
+}
+.mono {
+  color: var(--mark);
+}
+.mono canvas {
+  display: block;
+  width: 56px;
+  height: 44px;
+} /* 脸是横向的，画布也横一点 */
+.round {
+  color: var(--muted);
+}
+.round:hover {
+  color: var(--ink);
+}
+:not(.lifted) .round:hover {
+  background: var(--hover);
+}
+.round svg {
+  width: 18px;
+  height: 18px;
+}
+.round svg[hidden] {
+  display: none;
+}
+#sunmoon {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+#theme {
+  color: var(--mark);
+} /* 和左上角标志同一种墨色 */
+.nav {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.4s,
+    border-color 0.4s,
+    box-shadow 0.4s,
+    -webkit-backdrop-filter 0.4s,
+    backdrop-filter 0.4s;
+}
+/* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
+.mono,
+#theme {
+  border: 0;
+  transition:
+    color 0.25s,
+    scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mono {
+  width: 60px;
+  height: 44px;
+  border-radius: 22px;
+}
+#theme {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+/* 液态玻璃（照苹果 iOS 26 的 Liquid Glass 思路）：滚动后标志、导航、主题按钮各自垫上一块“透镜”。
+   1. 透镜折射：玻璃边缘一圈会把底下的内容往里弯（像凸透镜的边），中间基本是清的——这是它和普通毛玻璃最大的区别，
+      由脚本按每块玻璃的尺寸生成一张位移图，交给 SVG 滤镜做；边缘的红绿蓝三色弯曲程度略有不同，出现一丝色散。
+      这一步只有 Chrome / Edge 支持，其他浏览器退回到普通毛玻璃（根元素没有 .lg 类时）。
+   2. 出现方式：不是淡入，而是折射从 0 慢慢加强，玻璃像是“凝结”出来的（脚本里动画）。
+   3. 高光：一圈 1px 的亮边，亮的那一侧朝着鼠标的方向（--la），鼠标在玻璃上时还有一团高光跟着走。
+   4. 手感：按下时玻璃像果冻一样被压扁再弹回。 */
+.nav,
+.mono,
+#theme {
+  position: relative;
+  isolation: isolate;
+}
+:is(.nav, .mono, #theme)::before,
+:is(.nav, .mono, #theme)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.45s ease,
+    scale 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.12),
+    transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+:is(.nav, .mono, #theme)::before {
+  scale: 0.96;
+  background:
+    radial-gradient(80px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
+    linear-gradient(var(--sheen), transparent 60%), var(--glass);
+  box-shadow:
+    inset 0 0 10px var(--inner-glow),
+    inset 0 -6px 12px -8px var(--rim-low),
+    0 1px 2px var(--lift),
+    0 12px 36px var(--lift);
+  -webkit-backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
+  backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
+}
+.lg :is(.nav, .mono, #theme)::before {
+  background:
+    radial-gradient(80px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
+    linear-gradient(var(--sheen), transparent 55%), var(--tint);
+  -webkit-backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
+  backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
+}
+/* 亮边：一张斜向的渐变，用遮罩只留下 1px 的一圈；两端亮、中间透明，像光从一侧打过来 */
+:is(.nav, .mono, #theme)::after {
+  padding: 1px;
+  scale: 0.96;
+  background: linear-gradient(var(--la, 160deg), var(--spec) 0%, transparent 32%, transparent 64%, var(--spec2) 100%);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.lifted :is(.nav, .mono, #theme)::before,
+.lifted :is(.nav, .mono, #theme)::after {
+  opacity: 1;
+  scale: 1;
+}
+.lifted .nav {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+.lg :is(.mono, #theme)::before {
+  background:
+    radial-gradient(60px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
+    linear-gradient(var(--sheen), transparent 50%), var(--tint-s);
+  box-shadow:
+    inset 0 0 8px var(--inner-glow),
+    inset 0 -8px 10px -9px var(--edge-dark),
+    inset 0 0 0 0.5px var(--edge-dark),
+    0 1px 2px var(--lift),
+    0 10px 28px var(--lift);
+}
+.lg :is(.mono, #theme)::after {
+  padding: 1.5px;
+}
+/* 弹性：鼠标靠近时，玻璃会被“吸”过去一点、朝那个方向微微拉长（--ex/--ey 平移，--sx/--sy 拉伸，由脚本算） */
+:is(.nav, .mono, #theme)::before,
+:is(.nav, .mono, #theme)::after {
+  transform: translate(var(--ex, 0), var(--ey, 0)) scale(var(--sx, 1), var(--sy, 1));
+}
+.lifted :is(.mono, #theme):active {
+  scale: 0.92;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.nav, .mono, #theme)::before,
+  :is(.nav, .mono, #theme)::after {
+    transition: opacity 0.2s;
+    scale: 1;
+  }
+  .lifted :is(.mono, #theme):active {
+    scale: 1;
+  }
+}
+
+.nav a {
+  position: relative;
+  z-index: 1;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.25s;
+}
+.nav a:hover,
+.nav a[aria-current] {
+  color: var(--ink);
+}
+/* 选中态是一块滑动的白色胶囊，跟着滚动位置移动 */
+.nav i {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  width: 0;
+  border-radius: 999px;
+  background: var(--pill);
+  box-shadow: 0 1px 3px light-dark(rgba(21, 36, 55, 0.14), transparent);
+  transition:
+    translate 0.45s cubic-bezier(0.3, 0.8, 0.2, 1),
+    width 0.45s cubic-bezier(0.3, 0.8, 0.2, 1),
+    opacity 0.3s;
+  opacity: 0;
+}

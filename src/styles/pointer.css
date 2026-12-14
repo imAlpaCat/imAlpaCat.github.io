@@ -1,0 +1,35 @@
+/* 指针：iPad 式自适应指针（只在有鼠标的设备上，由脚本开启）。平时是半透明小圆点；
+   移到小按钮和链接上吸附成一块圆角底；移到正文上变成细竖线 */
+html.ptr-on,
+html.ptr-on * {
+  cursor: none !important;
+}
+.ptr {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483647;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  pointer-events: none;
+  opacity: 0;
+  background: color-mix(in srgb, var(--ink) 28%, transparent);
+  transition:
+    background-color 0.2s,
+    opacity 0.2s,
+    scale 0.15s;
+  will-change: translate;
+}
+.ptr.on {
+  opacity: 1;
+}
+.ptr.snap {
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+}
+.ptr.self {
+  background: transparent;
+} /* 自己有悬停底色的按钮：指针融进去，不再叠一层 */
+.ptr.down {
+  scale: 0.92;
+}

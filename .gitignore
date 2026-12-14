@@ -1,8 +1,11 @@
-# 工具依赖，npm install 重新装
+# 依赖和构建产物：npm install / npm run build 重新生成
 node_modules/
+dist/
+.astro/
 
-# 画师的作品，不公开分发：clone 后运行 node scripts/make-webp.mjs 在本地重新生成
-art/img/
+# 测试产物
+test-results/
+playwright-report/
 
-# leerob.com 的插画，只在本地做对比
+# leerob.com 的插画，只在本地做对比，不随仓库发布
 reference/

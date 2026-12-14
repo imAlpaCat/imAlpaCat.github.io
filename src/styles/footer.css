@@ -1,0 +1,59 @@
+footer {
+  margin-top: 72px;
+  color: var(--faint);
+  font-size: var(--t-xs);
+  line-height: 1.8;
+}
+footer p {
+  margin: 6px 0 0;
+}
+/* 页尾：点阵格言 + 小恐龙，画布的地平线就是页脚的分隔线 */
+.totop {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 20;
+  padding: 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  border-radius: 8px;
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
+  transition:
+    opacity 0.4s,
+    transform 0.4s;
+}
+.totop.on {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+}
+.totop canvas {
+  display: block;
+  width: 36px;
+  height: 46px;
+}
+.totop:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .totop {
+    transition: none;
+  }
+}
+#runner {
+  display: block;
+  width: 100%;
+  height: 220px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#runner:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 8px;
+}

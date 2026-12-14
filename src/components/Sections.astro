@@ -1,0 +1,101 @@
+---
+// 首屏下面的五节：近事、履迹、所作、札记、嘉许。内容全部来自 src/content/。
+import { getCollection } from 'astro:content';
+import Section from './Section.astro';
+
+type Listed = 'news' | 'jobs' | 'projects' | 'posts' | 'awards';
+/** 按 YAML 文件里写的顺序取出一个集合 */
+const inFileOrder = async <C extends Listed>(c: C) =>
+  (await getCollection(c)).sort((a, b) => a.data.order - b.data.order);
+
+const [news, jobs, projects, posts, awards] = await Promise.all([
+  inFileOrder('news'),
+  inFileOrder('jobs'),
+  inFileOrder('projects'),
+  inFileOrder('posts'),
+  inFileOrder('awards'),
+]);
+
+/** 机构字标的配色：浅色用给定的底色和字色，深色把字色压暗当底、底色当字。 */
+const tone = ([bg, fg]: [string, string]) =>
+  `--lb:light-dark(${bg},color-mix(in oklab,${fg} 45%,#0f1012));--lc:light-dark(${fg},${bg})`;
+---
+
+<Section id="news" title="近事" latin="News" headingId="news-h">
+  <ul class="rows" id="news-list">
+    {news.map(({ data }) => <li><time>{data.date}</time><span set:html={data.text} /></li>)}
+  </ul>
+</Section>
+
+<Section id="experience" title="履迹" latin="Experience" headingId="exp-h">
+  <ul class="jobs" id="jobs">
+    {
+      jobs.map(({ data }) => (
+        <li>
+          <span class="logo" style={tone(data.tone)} aria-hidden="true">{data.mark}</span>
+          <div>
+            <h3>{data.org}</h3>
+            <p class="pos">{data.position}</p>
+            <ul class="what">{data.highlights.map((h) => <li>{h}</li>)}</ul>
+          </div>
+          <span class="when">{data.when}</span>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<Section id="projects" title="所作" latin="Projects" headingId="proj-h">
+  <ul class="projects" id="proj">
+    {
+      projects.map(({ data }) => (
+        <li>
+          <article class="proj">
+            {data.image ? (
+              <div class="banner" style={`background-image:url("${encodeURI(data.image)}")`} />
+            ) : (
+              <div class="banner" data-random>
+                <span class="g" aria-hidden="true">{[...data.title][0]}</span>
+              </div>
+            )}
+            <div class="body">
+              <h3>
+                {data.title}
+                <span>{data.year}</span>
+              </h3>
+              <p>{data.summary}</p>
+              {data.href && (
+                <a class="link more" href={data.href}>
+                  查看代码
+                </a>
+              )}
+              <div class="tags">{data.tags.map((t) => <span>{t}</span>)}</div>
+            </div>
+          </article>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<Section id="writing" title="札记" latin="Writing" headingId="writing-h">
+  <ul class="rows posts" id="posts">
+    {
+      posts.map(({ data }) => (
+        <li>
+          <time>{data.date}</time>
+          <a href="#">
+            <b>{data.title}</b>
+            <span>{data.summary}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Section>
+
+<Section id="awards" title="嘉许" latin="Honors" headingId="awards-h">
+  <ul class="rows" id="award-list">
+    {awards.map(({ data }) => <li><time>{data.date}</time><span>{data.title}</span></li>)}
+  </ul>
+</Section>

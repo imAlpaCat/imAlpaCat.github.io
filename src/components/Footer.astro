@@ -1,0 +1,16 @@
+---
+// 页尾：点阵格言 Per aspera ad astra 和小恐龙（画布，见 motion/runner.ts），画布的地平线就是页脚的分隔线。
+import { getEntry } from 'astro:content';
+
+const me = (await getEntry('profile', 'me'))!.data;
+const year = 2026;
+---
+
+<footer>
+  <canvas
+    id="runner"
+    tabindex="0"
+    role="img"
+    aria-label="Per aspera ad astra。点一下开始小恐龙跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
+  <p>© {year} {me.name}。{me.footnote}</p>
+</footer>

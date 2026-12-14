@@ -1,0 +1,65 @@
+---
+// 所有页面共用的外壳：<head>、背景点阵画布、玻璃顶栏、回到顶部按钮，以及页面上全部动效的脚本。
+import { getEntry } from 'astro:content';
+import TopBar from '../components/TopBar.astro';
+import '../styles/tokens.css';
+import '../styles/base.css';
+import '../styles/topbar.css';
+import '../styles/hero.css';
+import '../styles/sections.css';
+import '../styles/footer.css';
+import '../styles/pointer.css';
+import '../styles/responsive.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+const me = (await getEntry('profile', 'me'))!.data;
+const { title = `${me.name}的个人站`, description = me.description } = Astro.props;
+const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><style>rect{fill:%2318191b}.a{fill:%23e2e5ea}.b{fill:%238fbbe6}@media (prefers-color-scheme:dark){rect{fill:%23e2e5ea}.a{fill:%2318191b}.b{fill:%231d5c96}}</style><rect width='32' height='32' rx='8'/><g class='a'><circle cx='3.2' cy='9.6' r='1.45'/><circle cx='6.4' cy='9.6' r='1.45'/><circle cx='9.6' cy='12.8' r='1.45'/><circle cx='12.8' cy='12.8' r='1.45'/><circle cx='16.0' cy='16.0' r='1.45'/><circle cx='9.6' cy='19.2' r='1.45'/><circle cx='12.8' cy='19.2' r='1.45'/><circle cx='3.2' cy='22.4' r='1.45'/><circle cx='6.4' cy='22.4' r='1.45'/></g><g class='b'><circle cx='22.4' cy='22.4' r='1.45'/><circle cx='25.6' cy='22.4' r='1.45'/><circle cx='28.8' cy='22.4' r='1.45'/></g></svg>`;
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={me.shareDescription} />
+    <link rel="icon" href={favicon} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)" />
+    <!-- 在首次绘制前套用记住的深浅色，避免闪一下 -->
+    <script is:inline>
+      try {
+        const t = localStorage.getItem('theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {
+        /* 存储不可用：跟随系统 */
+      }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@100..900&family=Noto+Sans+SC:wght@100..900&display=swap"
+    />
+  </head>
+  <body>
+    <a class="skip" href="#about">跳到正文</a>
+    <canvas id="waves" aria-hidden="true"></canvas>
+    <TopBar />
+    <div class="page">
+      <slot />
+    </div>
+    <button class="totop" type="button" id="totop" aria-label="回到顶部"><canvas aria-hidden="true"></canvas></button>
+    <script>
+      import { start } from '../motion/main';
+      start();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+# 仓库里统一用 LF 换行，Windows 上检出也一样（Biome 和测试都按 LF 处理）
+* text=auto eol=lf
+*.png binary
+*.webp binary

@@ -1,0 +1,15 @@
+---
+// 一节：中文标题 + 一个淡色的西文小字，下面是内容。所有节用同一套左窄列对齐（见 styles/sections.css）。
+interface Props {
+  id: string;
+  title: string;
+  latin: string;
+  headingId: string;
+}
+const { id, title, latin, headingId } = Astro.props;
+---
+
+<section class="sec" id={id} aria-labelledby={headingId}>
+  <h2 id={headingId}>{title} <small translate="no">{latin}</small></h2>
+  <slot />
+</section>

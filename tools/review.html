@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>审图池</title>
+<!-- 审图页：把 public/art/pool.json 里的图全部铺开，点选不想要的，复制编号贴进 tools/data/exclude.txt，再跑 node tools/wallhaven-pool.mjs。
+     用 npm run review 打开（它在仓库根目录起一个静态服务器），直接双击文件打开读不到图池。 -->
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#111;--mute:#6b6b6b;--line:rgba(0,0,0,.1);--bad:#c62828}
+@media (prefers-color-scheme:dark){:root{--bg:#111;--fg:#eee;--mute:#9a9a9a;--line:rgba(255,255,255,.12);--bad:#ef5350}}
+body{margin:0;font:14px/1.6 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;z-index:2;display:flex;gap:12px;align-items:center;padding:10px 24px;background:var(--bg);border-bottom:1px solid var(--line)}
+header p{margin:0;color:var(--mute);flex:1}
+button{font:inherit;height:28px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:transparent;color:inherit;cursor:pointer}
+button:hover{background:var(--line)}
+button:focus-visible,figure:focus-visible{outline:2px solid #2f6fed;outline-offset:2px}
+main{padding:8px 24px 64px}
+h2{font-size:16px;font-weight:600;margin:20px 0 10px}
+h2 span{font-weight:400;color:var(--mute);font-size:13px;margin-left:8px}
+.wall{columns:8 140px;column-gap:8px}
+figure{break-inside:avoid;margin:0 0 8px;position:relative;cursor:pointer;border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 2px transparent}
+figure img{display:block;width:100%;height:auto;min-height:60px;background:var(--line)}
+figcaption{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;padding:14px 6px 3px;font-size:12px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));font-variant-numeric:tabular-nums}
+figcaption a{color:#fff}
+figure.out img{opacity:.2}
+figure.out{box-shadow:inset 0 0 0 2px var(--bad)}
+figure.out::after{content:'不要';position:absolute;top:6px;left:6px;padding:0 6px;border-radius:4px;background:var(--bad);color:#fff;font-size:12px}
+/* 打标模式（?data=bands）：点选"可以放进去"的图，图放大一些方便看 */
+body.label{--ok:#2e7d32}
+@media (prefers-color-scheme:dark){body.label{--ok:#66bb6a}}
+body.label .wall{columns:6 190px}
+figure.ok{box-shadow:inset 0 0 0 3px var(--ok)}
+figure.ok::after{content:'可以';position:absolute;top:6px;left:6px;padding:0 6px;border-radius:4px;background:var(--ok);color:#fff;font-size:12px}
+h2 b{font-weight:400;color:var(--ok);font-size:13px;margin-left:8px}
+</style>
+</head>
+<body>
+<header>
+  <p id="info">正在读图池…</p>
+  <span>已标记 <b id="count">0</b> 张</span>
+  <button id="copy" type="button">复制编号</button>
+  <button id="clear" type="button">清空标记</button>
+</header>
+<main id="main"></main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// 三种用法：
+//   默认：审图池 public/art/pool.json，点选"不要"的图，复制编号贴进 tools/data/exclude.txt
+//   ?data=candidates：打标，看等你标的高收藏竖图 tools/data/candidates.json，点选"可以"的图，复制后贴进 tools/data/include.txt
+//   ?data=bands：打标，看按收藏数分档的抽样 tools/data/bands.json（2026-12-12 那次分析用的）
+//   ?data=model：打标，看模型筛出来的一批 tools/data/model.json（由 dev 上 anime-art-picker 项目生成）
+// 后几个文件的格式都是 {built, groups:[{name,use,list}]}；图上的 note 字段会显示在左下角
+const DATA=({bands:'bands',candidates:'candidates',model:'model'})[new URLSearchParams(location.search).get('data')]||'pool';
+const LABEL=DATA!=='pool',MARK=LABEL?'ok':'out',KEY=({pool:'pool-review-out',bands:'bands-label-ok',candidates:'candidates-label-ok',model:'model-label-ok'})[DATA];
+document.body.classList.toggle('label',LABEL);
+const out=new Set(JSON.parse(localStorage.getItem(KEY)||'[]')); // 标记过的编号（审图模式是"不要"，打标模式是"可以"），存在浏览器里，刷新不丢
+const save=()=>{
+  localStorage.setItem(KEY,JSON.stringify([...out]));$('#count').textContent=out.size;
+  document.querySelectorAll('.wall').forEach(w=>{const b=w.previousElementSibling.querySelector('b');if(b)b.textContent=`已选 ${[...w.children].filter(f=>out.has(f.dataset.id)).length} / ${w.children.length}`});
+};
+
+fetch(DATA==='pool'?'../public/art/pool.json':`data/${DATA}.json`).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(pool=>{
+  const groups=pool.groups||[{name:'竖图',use:`${pool.portrait.length} 张，用作右侧插画和文章封面，按收藏数从高到低`,list:pool.portrait},{name:'横图',use:`${pool.landscape.length} 张，用作项目图，按收藏数从高到低`,list:pool.landscape}];
+  { // 不在当前这批里的标记（已进 exclude.txt 的，或上一批打标时留下的）不再算，免得混进这次的"复制标注"
+    const ids=new Set(groups.flatMap(g=>g.list.map(x=>x.id)));
+    for(const id of out)if(!ids.has(id))out.delete(id);
+  }
+  $('#info').textContent=LABEL
+    ?`打标（生成于 ${pool.built}）：点选你觉得可以放进网站的图，再点一次取消；没选的就当不行。标记自动存在这个浏览器里，可以分几次标。标完点"复制标注"，贴到 tools/data/include.txt 末尾，再运行 node tools/wallhaven-pool.mjs；或者直接告诉 Claude。`
+    :`图池生成于 ${pool.built}。点一张标记"不要"，再点一次取消；标完点"复制编号"，贴到 tools/data/exclude.txt 末尾，再运行 node tools/wallhaven-pool.mjs。`;
+  if(LABEL)$('#copy').textContent='复制标注';
+  for(const {name,use,list} of groups){
+    $('#main').insertAdjacentHTML('beforeend',`<h2>${esc(name)}<span>${esc(use)}</span>${LABEL?'<b></b>':''}</h2><div class="wall">${list.map(x=>
+      `<figure tabindex="0" role="button" aria-pressed="${out.has(x.id)}" data-id="${esc(x.id)}" class="${out.has(x.id)?MARK:''}">`+
+      `<img src="${esc(x.preview||x.thumb)}" width="${x.w}" height="${x.h}" loading="lazy" alt="Wallhaven ${esc(x.id)}">`+
+      `<figcaption><span>${x.why==='picked'?'你选的 · ':x.why==='rule'?'规则收 · ':''}${x.note?esc(x.note)+' · ':''}收藏 ${x.fav.toLocaleString()}${x.note?'':` · ${x.mb} MB`}</span><a href="${esc(x.page)}" target="_blank" rel="noopener">原图</a></figcaption></figure>`).join('')}</div>`);
+  }
+  save();
+}).catch(e=>{$('#info').textContent=`图池没加载到（${e.message}）。先运行 node tools/wallhaven-pool.mjs，再用本地服务器打开本页。`});
+
+function toggle(f){
+  const id=f.dataset.id,on=!out.has(id);
+  on?out.add(id):out.delete(id);
+  f.classList.toggle(MARK,on);f.setAttribute('aria-pressed',on);save();
+}
+$('#main').addEventListener('click',e=>{const f=e.target.closest('figure');if(f&&!e.target.closest('a'))toggle(f)});
+$('#main').addEventListener('keydown',e=>{const f=e.target.closest('figure');if(f&&(e.key==='Enter'||e.key===' ')){e.preventDefault();toggle(f)}});
+$('#copy').onclick=async()=>{
+  const text=LABEL?`# 你点过"可以"的图（${new Date().toISOString().slice(0,10)} 打标）\n${[...out].join('\n')}\n`
+    :`# 审图页标记 ${new Date().toISOString().slice(0,10)}\n${[...out].join('\n')}\n`;
+  const label=$('#copy').textContent;
+  try{await navigator.clipboard.writeText(text);$('#copy').textContent=`已复制 ${out.size} 个`}
+  catch{prompt('浏览器不让直接复制，手动复制下面的内容：',text)}
+  setTimeout(()=>$('#copy').textContent=label,2000);
+};
+$('#clear').onclick=()=>{if(out.size&&confirm(`清空 ${out.size} 个标记？`)){out.clear();save();document.querySelectorAll(`figure.${MARK}`).forEach(f=>{f.classList.remove(MARK);f.setAttribute('aria-pressed','false')})}};
+</script>
+</body>
+</html>

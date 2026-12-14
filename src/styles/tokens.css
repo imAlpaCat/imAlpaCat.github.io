@@ -1,0 +1,55 @@
+/* 设计 token：颜色（亮暗两套，用 light-dark()）、字号阶梯、版心宽度。
+   全站只从这里取值；改一处，所有页面跟着变。 */
+/* VOICE: 一个认真做实验的人的主页：信息密、排得整齐，安静但不空
+   PICTURE: 背景是缓慢起伏的蓝灰色点阵"海浪"，页面两侧浓、正文底下淡；首屏左边一幅随机竖幅插画当作个人形象
+   COLOUR and TYPE: 白底炭黑字，一个深蓝强调色只给正文里的链接和导航选中态；全站一套无衬线：西文 Geist，中文思源黑体，层级靠字号和灰度
+   LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
+   SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #0f1012);
+  --ink: light-dark(#18191b, #ececea);
+  --mark: light-dark(#2b2f36, #e2e5ea);
+  --muted: light-dark(#55585f, #a4a7ad);
+  --faint: light-dark(#6b6e75, #8a8d94);
+  --accent: light-dark(#1d5c96, #8fbbe6);
+  --line: light-dark(rgba(20, 22, 28, 0.09), rgba(255, 255, 255, 0.09));
+  --ul: light-dark(rgba(29, 92, 150, 0.3), rgba(143, 187, 230, 0.35));
+  --hover: light-dark(rgba(20, 22, 28, 0.04), rgba(255, 255, 255, 0.05));
+  --surface: light-dark(#f2f3f5, #1a1c20);
+  --glass: light-dark(rgba(255, 255, 255, 0.62), rgba(28, 30, 34, 0.58));
+  --glass-edge: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
+  /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
+  --edge: light-dark(rgba(23, 46, 70, 0.1), rgba(0, 0, 0, 0.5));
+  --lift: light-dark(rgba(21, 36, 55, 0.09), rgba(0, 0, 0, 0.4));
+  --glass-shadow: 0 0 0 1px var(--edge), 0 4px 16px var(--lift);
+  --sheen: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.07));
+  --rim: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12));
+  --rim-low: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
+  --glint: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.07));
+  --tint: light-dark(rgba(255, 255, 255, 0.34), rgba(22, 24, 28, 0.36));
+  --tint-s: light-dark(rgba(255, 255, 255, 0.12), rgba(22, 24, 28, 0.18));
+  --edge-dark: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.35));
+  --inner-glow: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
+  --spec: light-dark(rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.5));
+  --spec2: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
+  --pill: light-dark(#ffffff, rgba(255, 255, 255, 0.12));
+  --wave: light-dark(#4f6f92, #7f9dc0);
+  --t-xs: 13px;
+  --t-s: 14px;
+  --t-r: 15px;
+  --t-m: 16px;
+  --t-l: 20px;
+  --t-xl: 30px;
+  --t-xxl: 40px;
+  --r: 12px;
+  --w: 880px;
+  --pad: 24px;
+  --sans: Geist, "Noto Sans SC", sans-serif;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}

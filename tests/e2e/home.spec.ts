@@ -1,4 +1,11 @@
+import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { parse } from 'yaml';
+
+/** 读内容文件：期望值跟着内容走，换成真实内容后测试不用改 */
+const content = <T>(name: string) => parse(fs.readFileSync(`src/content/${name}.yaml`, 'utf8')) as T[];
+const news = content<{ text: string }>('news');
+const projects = content<{ title: string }>('projects');
 
 // 首页的交互行为。截图测试管“长得对不对”，这里管“用起来对不对”。
 
@@ -10,15 +17,16 @@ test('打开页面没有脚本报错，配图和内容都在', async ({ page }) 
   await expect(page.locator('#portrait img')).toBeVisible();
   // 每张图至少链回 Wallhaven；有原作出处的再多一个链接
   await expect(page.locator('#credit a').first()).toHaveText('Wallhaven');
-  await expect(page.locator('#news-list li')).toHaveCount(3);
+  await expect(page.locator('#news-list li')).toHaveCount(news.length);
   await expect(page.locator('#proj .banner').first()).toHaveCSS('background-image', /art\/img\/.+\.webp/);
   expect(errors).toEqual([]);
 });
 
 test('内容按 YAML 文件里写的顺序显示', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('#news-list li').first()).toContainText('把这个个人站重写成单页');
-  await expect(page.locator('#proj h3').last()).toContainText('这个网站');
+  const plain = (html: string) => html.replace(/<[^>]+>/g, '');
+  await expect(page.locator('#news-list li > span')).toHaveText(news.map((n) => plain(n.text)));
+  await expect(page.locator('#proj h3')).toHaveText(projects.map((p) => new RegExp(`^${p.title}`)));
 });
 
 test('深浅色开关：切换后记住，刷新还在', async ({ page }) => {
@@ -105,12 +113,23 @@ test('页尾小恐龙：选中后按空格开跑，分数出现', async ({ page 
     .toBeGreaterThan(20);
 });
 
-test('开了“减少动态效果”也能正常显示', async ({ page }) => {
+test('开了“减少动态效果”：正常显示，画面静止不动', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install();
   await page.goto('./');
   await expect(page.locator('#portrait img')).toBeVisible();
+  await page.clock.runFor(2000);
+  // 背景海浪、左上角标志、右上角开关：隔一秒前后各取一次画面，应该完全一样
+  const frames = () =>
+    page.evaluate(() =>
+      ['#waves', '#mark', '#sunmoon'].map((s) => document.querySelector<HTMLCanvasElement>(s)!.toDataURL()),
+    );
+  const before = await frames();
+  await page.mouse.move(300, 300);
+  await page.clock.runFor(1000);
+  expect(await frames()).toEqual(before);
   expect(errors).toEqual([]);
 });
 

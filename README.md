@@ -173,7 +173,7 @@ PLAN.md               项目规划和分阶段进度
 
 ## 版权
 
-插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 647 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/zeya-labs.github.io/issues)，我会尽快移除。
+插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 629 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/zeya-labs/zeya-labs.github.io/issues)，我会尽快移除。
 
 署名不等于获得授权；如果作者提出要求，图片会被撤下。
 

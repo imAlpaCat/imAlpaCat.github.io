@@ -121,7 +121,7 @@ personal-site/
 ## 6. 已经定下的事
 
 1. **技术路线**：Astro + TypeScript。[用户决定 2026-12-13]
-2. **配图**：放进公开仓库（`public/art/img/`，647 张，71 MB），每张图标注 Wallhaven 页面和原作出处（`public/art/CREDITS.md`），非商业展示，作者要求就撤下。[用户决定 2026-12-13]
+2. **配图**：放进公开仓库（`public/art/img/`，最初 647 张、71 MB；2026-12-14 横幅改从原图生成、去掉 18 张重复后为 629 张），每张图标注 Wallhaven 页面和原作出处（`public/art/CREDITS.md`），非商业展示，作者要求就撤下。[用户决定 2026-12-13]
 3. **网址**：先用 GitHub Pages 的默认地址，以后再考虑买域名。[用户决定 2026-12-13] 仓库改名为 `zeya-labs.github.io`，网站从 `/personal-site/` 移到根地址 `https://zeya-labs.github.io/`。[用户决定 2026-12-14]
 4. **README**：写成专业、完整的项目说明。[用户要求 2026-12-13]
 

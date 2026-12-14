@@ -6,7 +6,7 @@
 
 > 由 `tools/credits.mjs` 根据 `public/art/pool.json` 生成（图池生成于 2026-12-13），不要手改。
 
-## 竖图（首屏插画）（426 张）
+## 竖图（首屏插画）（410 张）
 
 | 编号 | Wallhaven | 原作出处 |
 |---|---|---|
@@ -55,7 +55,6 @@
 | `p9l8lm` | [wallhaven.cc/w/p9l8lm](https://wallhaven.cc/w/p9l8lm) | [pixiv.net](https://www.pixiv.net/en/artworks/104099977) |
 | `pkqm8p` | [wallhaven.cc/w/pkqm8p](https://wallhaven.cc/w/pkqm8p) | [yuli031458.lofter.com](https://yuli031458.lofter.com/post/3163d871_2b41589f7) |
 | `wq7qex` | [wallhaven.cc/w/wq7qex](https://wallhaven.cc/w/wq7qex) | — |
-| `v9r5d5` | [wallhaven.cc/w/v9r5d5](https://wallhaven.cc/w/v9r5d5) | [pixiv.net](https://www.pixiv.net/en/artworks/91882132) |
 | `x8m8pz` | [wallhaven.cc/w/x8m8pz](https://wallhaven.cc/w/x8m8pz) | — |
 | `3zmzp3` | [wallhaven.cc/w/3zmzp3](https://wallhaven.cc/w/3zmzp3) | — |
 | `96ymzd` | [wallhaven.cc/w/96ymzd](https://wallhaven.cc/w/96ymzd) | [twitter.com](https://twitter.com/ttguweiz/status/1208031100250968064) |
@@ -82,10 +81,8 @@
 | `l8d3vp` | [wallhaven.cc/w/l8d3vp](https://wallhaven.cc/w/l8d3vp) | — |
 | `ymrxp7` | [wallhaven.cc/w/ymrxp7](https://wallhaven.cc/w/ymrxp7) | [artstation.com](https://www.artstation.com/artwork/KaoXz9) |
 | `pk6d9j` | [wallhaven.cc/w/pk6d9j](https://wallhaven.cc/w/pk6d9j) | — |
-| `9dgd2x` | [wallhaven.cc/w/9dgd2x](https://wallhaven.cc/w/9dgd2x) | — |
 | `o37xkl` | [wallhaven.cc/w/o37xkl](https://wallhaven.cc/w/o37xkl) | — |
 | `yxmx7l` | [wallhaven.cc/w/yxmx7l](https://wallhaven.cc/w/yxmx7l) | — |
-| `g7ywg7` | [wallhaven.cc/w/g7ywg7](https://wallhaven.cc/w/g7ywg7) | — |
 | `zm3epo` | [wallhaven.cc/w/zm3epo](https://wallhaven.cc/w/zm3epo) | [twitter.com](https://twitter.com/winter_parasol/status/1216197946481340416/photo/1) |
 | `g7dryq` | [wallhaven.cc/w/g7dryq](https://wallhaven.cc/w/g7dryq) | — |
 | `wq9glp` | [wallhaven.cc/w/wq9glp](https://wallhaven.cc/w/wq9glp) | [twitter.com](https://twitter.com/matchach/status/1547227785940598784) |
@@ -95,7 +92,6 @@
 | `d6p13g` | [wallhaven.cc/w/d6p13g](https://wallhaven.cc/w/d6p13g) | [twitter.com](https://twitter.com/sawkm1/status/1609483664601251842) |
 | `ey6g6w` | [wallhaven.cc/w/ey6g6w](https://wallhaven.cc/w/ey6g6w) | [pixiv.net](https://www.pixiv.net/member_illust.php?mode=medium&illust_id=71850021) |
 | `je95gq` | [wallhaven.cc/w/je95gq](https://wallhaven.cc/w/je95gq) | [xiangxiaomil.lofter.com](https://xiangxiaomil.lofter.com/post/30dd0315_2bb1d44dd) |
-| `vq9gxl` | [wallhaven.cc/w/vq9gxl](https://wallhaven.cc/w/vq9gxl) | — |
 | `6dv6vq` | [wallhaven.cc/w/6dv6vq](https://wallhaven.cc/w/6dv6vq) | [twitter.com](https://twitter.com/jvn_artwork/status/1889705055072428278) |
 | `j3oppq` | [wallhaven.cc/w/j3oppq](https://wallhaven.cc/w/j3oppq) | [pixiv.net](https://www.pixiv.net/en/artworks/86361281) |
 | `2erpog` | [wallhaven.cc/w/2erpog](https://wallhaven.cc/w/2erpog) | [pixiv.net](https://www.pixiv.net/artworks/80805394) |
@@ -109,7 +105,6 @@
 | `wqkwxq` | [wallhaven.cc/w/wqkwxq](https://wallhaven.cc/w/wqkwxq) | — |
 | `m3159k` | [wallhaven.cc/w/m3159k](https://wallhaven.cc/w/m3159k) | [twitter.com](https://twitter.com/Sea2538) |
 | `72z5g3` | [wallhaven.cc/w/72z5g3](https://wallhaven.cc/w/72z5g3) | — |
-| `73v2e3` | [wallhaven.cc/w/73v2e3](https://wallhaven.cc/w/73v2e3) | — |
 | `39xqp3` | [wallhaven.cc/w/39xqp3](https://wallhaven.cc/w/39xqp3) | — |
 | `l3gmey` | [wallhaven.cc/w/l3gmey](https://wallhaven.cc/w/l3gmey) | — |
 | `8oykdo` | [wallhaven.cc/w/8oykdo](https://wallhaven.cc/w/8oykdo) | [pixiv.net](https://www.pixiv.net/artworks/98963651) |
@@ -159,17 +154,15 @@
 | `218wwx` | [wallhaven.cc/w/218wwx](https://wallhaven.cc/w/218wwx) | [pixiv.net](https://www.pixiv.net/artworks/134297330) |
 | `39mqx3` | [wallhaven.cc/w/39mqx3](https://wallhaven.cc/w/39mqx3) | [pixiv.net](https://www.pixiv.net/artworks/80580783) |
 | `v91gy3` | [wallhaven.cc/w/v91gy3](https://wallhaven.cc/w/v91gy3) | — |
-| `o59559` | [wallhaven.cc/w/o59559](https://wallhaven.cc/w/o59559) | — |
 | `k7yrzm` | [wallhaven.cc/w/k7yrzm](https://wallhaven.cc/w/k7yrzm) | — |
 | `qz82el` | [wallhaven.cc/w/qz82el](https://wallhaven.cc/w/qz82el) | [pixiv.net](https://www.pixiv.net/artworks/116951617) |
 | `l39vpq` | [wallhaven.cc/w/l39vpq](https://wallhaven.cc/w/l39vpq) | — |
 | `gp5yo7` | [wallhaven.cc/w/gp5yo7](https://wallhaven.cc/w/gp5yo7) | [pixiv.net](https://pixiv.net) |
 | `m3zll1` | [wallhaven.cc/w/m3zll1](https://wallhaven.cc/w/m3zll1) | [pixiv.net](https://www.pixiv.net/artworks/106047122) |
-| `y8y15x` | [wallhaven.cc/w/y8y15x](https://wallhaven.cc/w/y8y15x) | — |
+| `y8y15x` | [wallhaven.cc/w/y8y15x](https://wallhaven.cc/w/y8y15x) | [x.com](https://x.com/yokaibanish/status/1558030544134340611) |
 | `k8x2zd` | [wallhaven.cc/w/k8x2zd](https://wallhaven.cc/w/k8x2zd) | [pixiv.net](https://www.pixiv.net/artworks/135820216) |
 | `289mlm` | [wallhaven.cc/w/289mlm](https://wallhaven.cc/w/289mlm) | — |
 | `3lkjgy` | [wallhaven.cc/w/3lkjgy](https://wallhaven.cc/w/3lkjgy) | — |
-| `137o7v` | [wallhaven.cc/w/137o7v](https://wallhaven.cc/w/137o7v) | — |
 | `1ky5xw` | [wallhaven.cc/w/1ky5xw](https://wallhaven.cc/w/1ky5xw) | — |
 | `x8ejk3` | [wallhaven.cc/w/x8ejk3](https://wallhaven.cc/w/x8ejk3) | [pixiv.net](https://www.pixiv.net/en/artworks/89217890) |
 | `pkpodj` | [wallhaven.cc/w/pkpodj](https://wallhaven.cc/w/pkpodj) | — |
@@ -183,7 +176,6 @@
 | `2yw63g` | [wallhaven.cc/w/2yw63g](https://wallhaven.cc/w/2yw63g) | [twitter.com](https://twitter.com/Dino_illus/status/1728566697689227598) |
 | `72gvy9` | [wallhaven.cc/w/72gvy9](https://wallhaven.cc/w/72gvy9) | — |
 | `9m5871` | [wallhaven.cc/w/9m5871](https://wallhaven.cc/w/9m5871) | [pixiv.net](https://www.pixiv.net/artworks/81011745) |
-| `rdz6vw` | [wallhaven.cc/w/rdz6vw](https://wallhaven.cc/w/rdz6vw) | — |
 | `p9jr19` | [wallhaven.cc/w/p9jr19](https://wallhaven.cc/w/p9jr19) | [pixiv.net](https://www.pixiv.net/artworks/109039478) |
 | `x69d3o` | [wallhaven.cc/w/x69d3o](https://wallhaven.cc/w/x69d3o) | — |
 | `wqprm6` | [wallhaven.cc/w/wqprm6](https://wallhaven.cc/w/wqprm6) | — |
@@ -207,12 +199,10 @@
 | `72yk6e` | [wallhaven.cc/w/72yk6e](https://wallhaven.cc/w/72yk6e) | — |
 | `y86pgx` | [wallhaven.cc/w/y86pgx](https://wallhaven.cc/w/y86pgx) | [space.bilibili.com](https://space.bilibili.com/150300/dynamic) |
 | `d6yg9g` | [wallhaven.cc/w/d6yg9g](https://wallhaven.cc/w/d6yg9g) | [pixiv.net](https://www.pixiv.net/artworks/91882132) |
-| `j576l5` | [wallhaven.cc/w/j576l5](https://wallhaven.cc/w/j576l5) | — |
 | `rd17v7` | [wallhaven.cc/w/rd17v7](https://wallhaven.cc/w/rd17v7) | — |
 | `q6w8ld` | [wallhaven.cc/w/q6w8ld](https://wallhaven.cc/w/q6w8ld) | [deviantart.com](https://www.deviantart.com/kyoukaraa/art/Suffocate-806544833) |
 | `39wmvd` | [wallhaven.cc/w/39wmvd](https://wallhaven.cc/w/39wmvd) | [artstation.com](https://www.artstation.com/artwork/2x19wY) |
 | `rqglq7` | [wallhaven.cc/w/rqglq7](https://wallhaven.cc/w/rqglq7) | [pixiv.net](https://www.pixiv.net/artworks/112838625) |
-| `96qo3x` | [wallhaven.cc/w/96qo3x](https://wallhaven.cc/w/96qo3x) | — |
 | `rrye3q` | [wallhaven.cc/w/rrye3q](https://wallhaven.cc/w/rrye3q) | [pixiv.net](https://www.pixiv.net/en/artworks/101167591) |
 | `5ymy19` | [wallhaven.cc/w/5ymy19](https://wallhaven.cc/w/5ymy19) | [x.com](https://x.com/i/status/2070718776627310684) |
 | `72k39y` | [wallhaven.cc/w/72k39y](https://wallhaven.cc/w/72k39y) | — |
@@ -221,13 +211,11 @@
 | `wemg7p` | [wallhaven.cc/w/wemg7p](https://wallhaven.cc/w/wemg7p) | — |
 | `og3yg9` | [wallhaven.cc/w/og3yg9](https://wallhaven.cc/w/og3yg9) | [twitter.com](https://twitter.com/chocoshi3/status/1755894351354593563) |
 | `5g6o59` | [wallhaven.cc/w/5g6o59](https://wallhaven.cc/w/5g6o59) | [pixiv.net](https://www.pixiv.net/en/artworks/114757517) |
-| `j8m1ep` | [wallhaven.cc/w/j8m1ep](https://wallhaven.cc/w/j8m1ep) | — |
 | `l8k66q` | [wallhaven.cc/w/l8k66q](https://wallhaven.cc/w/l8k66q) | [pixiv.net](https://www.pixiv.net/en/artworks/107027102) |
 | `9devok` | [wallhaven.cc/w/9devok](https://wallhaven.cc/w/9devok) | [twitter.com](https://twitter.com/Shikikunt/status/1494115857454166017) |
 | `kwe877` | [wallhaven.cc/w/kwe877](https://wallhaven.cc/w/kwe877) | [twitter.com](https://twitter.com/yohan1754/status/1251516489955344384/photo/1) |
 | `1kjjo9` | [wallhaven.cc/w/1kjjo9](https://wallhaven.cc/w/1kjjo9) | — |
 | `eop37l` | [wallhaven.cc/w/eop37l](https://wallhaven.cc/w/eop37l) | [pixiv.net](https://www.pixiv.net/en/artworks/60898578) |
-| `o52jkp` | [wallhaven.cc/w/o52jkp](https://wallhaven.cc/w/o52jkp) | — |
 | `737jwy` | [wallhaven.cc/w/737jwy](https://wallhaven.cc/w/737jwy) | — |
 | `qrre3d` | [wallhaven.cc/w/qrre3d](https://wallhaven.cc/w/qrre3d) | [x.com](https://x.com/WW_devteam/status/1995825280561414488) |
 | `9dd11w` | [wallhaven.cc/w/9dd11w](https://wallhaven.cc/w/9dd11w) | — |
@@ -273,7 +261,6 @@
 | `og9jym` | [wallhaven.cc/w/og9jym](https://wallhaven.cc/w/og9jym) | [pixiv.net](https://www.pixiv.net/artworks/103744859) |
 | `y8qoqk` | [wallhaven.cc/w/y8qoqk](https://wallhaven.cc/w/y8qoqk) | — |
 | `zy93gy` | [wallhaven.cc/w/zy93gy](https://wallhaven.cc/w/zy93gy) | — |
-| `vmkwp8` | [wallhaven.cc/w/vmkwp8](https://wallhaven.cc/w/vmkwp8) | — |
 | `6o5mkl` | [wallhaven.cc/w/6o5mkl](https://wallhaven.cc/w/6o5mkl) | [pixiv.net](https://www.pixiv.net/artworks/90765657) |
 | `9dew8w` | [wallhaven.cc/w/9dew8w](https://wallhaven.cc/w/9dew8w) | [pixiv.net](https://www.pixiv.net/en/artworks/113078118) |
 | `d8xj6l` | [wallhaven.cc/w/d8xj6l](https://wallhaven.cc/w/d8xj6l) | [pixiv.net](https://www.pixiv.net/artworks/121646401) |
@@ -337,7 +324,6 @@
 | `g7kwe7` | [wallhaven.cc/w/g7kwe7](https://wallhaven.cc/w/g7kwe7) | [deviantart.com](https://www.deviantart.com/guweiz/art/Evening-707139459) |
 | `l3xkdp` | [wallhaven.cc/w/l3xkdp](https://wallhaven.cc/w/l3xkdp) | — |
 | `vqygwl` | [wallhaven.cc/w/vqygwl](https://wallhaven.cc/w/vqygwl) | [pixiv.net](https://www.pixiv.net/en/artworks/92843152) |
-| `8ood3o` | [wallhaven.cc/w/8ood3o](https://wallhaven.cc/w/8ood3o) | [pixiv.net](https://www.pixiv.net/artworks/76478613) |
 | `39dy2y` | [wallhaven.cc/w/39dy2y](https://wallhaven.cc/w/39dy2y) | — |
 | `3lr7oy` | [wallhaven.cc/w/3lr7oy](https://wallhaven.cc/w/3lr7oy) | — |
 | `ympp5x` | [wallhaven.cc/w/ympp5x](https://wallhaven.cc/w/ympp5x) | — |
@@ -392,7 +378,6 @@
 | `gwpg2e` | [wallhaven.cc/w/gwpg2e](https://wallhaven.cc/w/gwpg2e) | [twitter.com](https://twitter.com/Caaaaarrot_2525/status/1947277420962177284) |
 | `6dge2w` | [wallhaven.cc/w/6dge2w](https://wallhaven.cc/w/6dge2w) | [pixiv.net](https://www.pixiv.net/en/artworks/102212789) |
 | `kxr6o7` | [wallhaven.cc/w/kxr6o7](https://wallhaven.cc/w/kxr6o7) | [pixiv.net](https://www.pixiv.net/en/artworks/104581833) |
-| `83r7g2` | [wallhaven.cc/w/83r7g2](https://wallhaven.cc/w/83r7g2) | — |
 | `w5x2qq` | [wallhaven.cc/w/w5x2qq](https://wallhaven.cc/w/w5x2qq) | [x.com](https://x.com/gmmarady) |
 | `kxejv7` | [wallhaven.cc/w/kxejv7](https://wallhaven.cc/w/kxejv7) | — |
 | `5wz1r3` | [wallhaven.cc/w/5wz1r3](https://wallhaven.cc/w/5wz1r3) | [pixiv.net](https://www.pixiv.net/member_illust.php?mode=medium&illust_id=72309381) |
@@ -419,7 +404,6 @@
 | `wejwxq` | [wallhaven.cc/w/wejwxq](https://wallhaven.cc/w/wejwxq) | [pixiv.net](https://www.pixiv.net/en/artworks/66598164) |
 | `ymv8rl` | [wallhaven.cc/w/ymv8rl](https://wallhaven.cc/w/ymv8rl) | — |
 | `od2eq7` | [wallhaven.cc/w/od2eq7](https://wallhaven.cc/w/od2eq7) | [yande.re](https://yande.re/post/show/377176) |
-| `7pep83` | [wallhaven.cc/w/7pep83](https://wallhaven.cc/w/7pep83) | [x.com](https://x.com/yokaibanish/status/1558030544134340611) |
 | `2e6gmg` | [wallhaven.cc/w/2e6gmg](https://wallhaven.cc/w/2e6gmg) | — |
 | `k7o9qm` | [wallhaven.cc/w/k7o9qm](https://wallhaven.cc/w/k7o9qm) | — |
 | `579rm8` | [wallhaven.cc/w/579rm8](https://wallhaven.cc/w/579rm8) | — |
@@ -437,7 +421,7 @@
 | `eyljew` | [wallhaven.cc/w/eyljew](https://wallhaven.cc/w/eyljew) | [pixiv.net](https://www.pixiv.net/en/artworks/79827979) |
 | `jeevrw` | [wallhaven.cc/w/jeevrw](https://wallhaven.cc/w/jeevrw) | [pixiv.net](https://www.pixiv.net/en/artworks/79827979) |
 
-## 横图（项目横幅）（221 张）
+## 横图（项目横幅）（219 张）
 
 | 编号 | Wallhaven | 原作出处 |
 |---|---|---|
@@ -469,7 +453,6 @@
 | `g76mml` | [wallhaven.cc/w/g76mml](https://wallhaven.cc/w/g76mml) | [pixiv.net](https://www.pixiv.net/artworks/97911998) |
 | `yxe85x` | [wallhaven.cc/w/yxe85x](https://wallhaven.cc/w/yxe85x) | [pixiv.net](https://pixiv.net) |
 | `72yzje` | [wallhaven.cc/w/72yzje](https://wallhaven.cc/w/72yzje) | [pixiv.net](https://www.pixiv.net/en/artworks/94171738) |
-| `8o77d1` | [wallhaven.cc/w/8o77d1](https://wallhaven.cc/w/8o77d1) | [ze-robot.com](https://ze-robot.com/img/cute-anime-girl-with-glasses.html) |
 | `we8dv7` | [wallhaven.cc/w/we8dv7](https://wallhaven.cc/w/we8dv7) | — |
 | `7p3we9` | [wallhaven.cc/w/7p3we9](https://wallhaven.cc/w/7p3we9) | [artstation.com](https://www.artstation.com/artwork/aYQR6R) |
 | `2ydj6m` | [wallhaven.cc/w/2ydj6m](https://wallhaven.cc/w/2ydj6m) | [pixiv.net](https://www.pixiv.net/artworks/105998772) |
@@ -477,7 +460,6 @@
 | `q2qm5r` | [wallhaven.cc/w/q2qm5r](https://wallhaven.cc/w/q2qm5r) | [pixiv.net](https://www.pixiv.net/artworks/95945966) |
 | `r2ze21` | [wallhaven.cc/w/r2ze21](https://wallhaven.cc/w/r2ze21) | [pixiv.net](https://www.pixiv.net/en/artworks/79300529) |
 | `oxkdd9` | [wallhaven.cc/w/oxkdd9](https://wallhaven.cc/w/oxkdd9) | — |
-| `gpjm3d` | [wallhaven.cc/w/gpjm3d](https://wallhaven.cc/w/gpjm3d) | [twitter.com](https://twitter.com/yanshoujie/status/1584228261865095168) |
 | `dpv8d3` | [wallhaven.cc/w/dpv8d3](https://wallhaven.cc/w/dpv8d3) | [artstation.com](https://www.artstation.com/artwork/zOOvn6) |
 | `l36282` | [wallhaven.cc/w/l36282](https://wallhaven.cc/w/l36282) | [pixiv.net](https://www.pixiv.net/artworks/99523172) |
 | `3zmr6y` | [wallhaven.cc/w/3zmr6y](https://wallhaven.cc/w/3zmr6y) | [bluearchive.jp](https://bluearchive.jp/) |
@@ -526,7 +508,7 @@
 | `yx7g8k` | [wallhaven.cc/w/yx7g8k](https://wallhaven.cc/w/yx7g8k) | [twitter.com](https://twitter.com/qry51811566/status/1503735627690381312) |
 | `r27x11` | [wallhaven.cc/w/r27x11](https://wallhaven.cc/w/r27x11) | — |
 | `8opwwy` | [wallhaven.cc/w/8opwwy](https://wallhaven.cc/w/8opwwy) | — |
-| `72pgxv` | [wallhaven.cc/w/72pgxv](https://wallhaven.cc/w/72pgxv) | — |
+| `72pgxv` | [wallhaven.cc/w/72pgxv](https://wallhaven.cc/w/72pgxv) | [ze-robot.com](https://ze-robot.com/img/cute-anime-girl-with-glasses.html) |
 | `j38rp5` | [wallhaven.cc/w/j38rp5](https://wallhaven.cc/w/j38rp5) | [w.wallhaven.cc](https://w.wallhaven.cc/full/j3/wallhaven-j38rp5.jpg) |
 | `z897vv` | [wallhaven.cc/w/z897vv](https://wallhaven.cc/w/z897vv) | [w.wallhaven.cc](https://w.wallhaven.cc/full/z8/wallhaven-z897vv.jpg) |
 | `2yoyj9` | [wallhaven.cc/w/2yoyj9](https://wallhaven.cc/w/2yoyj9) | [twitter.com](https://twitter.com/masaki_hirooka/status/1635306087221178368) |

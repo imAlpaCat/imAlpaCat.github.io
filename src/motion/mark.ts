@@ -60,7 +60,7 @@ export function initMark() {
       return glyphCache[ch];
     }
     const glyphOf = (ch: string) => glyph(ch),
-      fit = (g: Pt[]) => Array.from({ length: K }, (_, i) => g[Math.floor((i * g.length) / K)]);
+      spread = (g: Pt[]) => Array.from({ length: K }, (_, i) => g[Math.floor((i * g.length) / K)]);
     // 表情：左眼、嘴、右眼；null 表示这个部件收在光标右边、隐藏（开场时右眼还没敲出来）
     const FACES: Record<string, (string | null)[]> = {
       prompt: ['>', '_', null],
@@ -132,7 +132,7 @@ export function initMark() {
       go();
     };
     const targets = (f: string) =>
-      FACES[f].map((ch, k) => (ch ? fit(glyphOf(ch)).map(([x, y]) => [LAYOUT[k][0] + x, LAYOUT[k][1] + y]) : null));
+      FACES[f].map((ch, k) => (ch ? spread(glyphOf(ch)).map(([x, y]) => [LAYOUT[k][0] + x, LAYOUT[k][1] + y]) : null));
     function step(now: number, dt: number, t: number) {
       const f = wantFace(now);
       if (f !== face) {

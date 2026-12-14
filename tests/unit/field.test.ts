@@ -55,7 +55,9 @@ describe('插画主色 dominantHue', () => {
 
 describe('hsl', () => {
   it('三原色', () => {
-    const near = (a: number[], b: number[]) => a.forEach((v, i) => expect(v).toBeCloseTo(b[i], 5));
+    const near = (a: number[], b: number[]) => {
+      for (const [i, v] of a.entries()) expect(v).toBeCloseTo(b[i], 5);
+    };
     near(hsl(0, 1, 0.5), [255, 0, 0]);
     near(hsl((2 * Math.PI) / 3, 1, 0.5), [0, 255, 0]);
     near(hsl((4 * Math.PI) / 3, 1, 0.5), [0, 0, 255]);

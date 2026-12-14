@@ -47,7 +47,13 @@ describe('loop：按需运行的绘制循环', () => {
   it('dt 从唤醒那一刻算起，并且有上限', () => {
     const env = setup();
     const dts: number[] = [];
-    const wake = loop((_, dt) => (dts.push(dt), false), { maxDt: 0.05 });
+    const wake = loop(
+      (_, dt) => {
+        dts.push(dt);
+        return false;
+      },
+      { maxDt: 0.05 },
+    );
     wake();
     env.frame(16);
     expect(dts[0]).toBeCloseTo(0.016, 6);
@@ -59,7 +65,10 @@ describe('loop：按需运行的绘制循环', () => {
   it('页面在后台时不排下一帧，回到前台自动唤醒', () => {
     const env = setup();
     let n = 0;
-    const wake = loop(() => (n++, true));
+    const wake = loop(() => {
+      n++;
+      return true;
+    });
     wake();
     (document as { hidden: boolean }).hidden = true;
     env.frame();

@@ -1,0 +1,22 @@
+name: Artwork Takedown Request / 插画撤下请求
+description: Request removal of an illustration you created from the showcase pool
+title: "[Takedown]: "
+labels: ["artwork-takedown"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Illustrations in `public/art/` are displayed solely for non-commercial personal showcase with attribution in `public/art/CREDITS.md`.
+        If you are the copyright holder and want your work removed, provide the image ID or link below and it will be taken down promptly.
+  - type: input
+    id: artwork-id
+    attributes:
+      label: Artwork ID or URL / 图片编号或链接
+      placeholder: e.g. zm8r9o or https://wallhaven.cc/w/zm8r9o
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: Additional details (optional) / 补充说明（可选）
+      placeholder: Link to original artist profile or any additional IDs to remove

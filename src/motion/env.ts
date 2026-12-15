@@ -1,4 +1,4 @@
-// 各个动效模块共用的小工具和媒体查询。
+// 各个动效模块共用的小工具、媒体查询、CSS 变量读取与主题订阅。
 export const $ = <T extends Element = HTMLElement>(s: string): T => {
   const el = document.querySelector<T>(s);
   if (!el) throw new Error(`页面上缺少元素 ${s}`);
@@ -12,6 +12,8 @@ export const fine = matchMedia('(hover:hover) and (pointer:fine)');
 /** 当前是不是深色：手动选过就看选的，没选过跟随系统 */
 export const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : mqDark.matches);
 export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
+/** 仅允许 http/https 链接，避免数据异常时输出 javascript: 等协议 */
+export const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : '');
 export const shuffle = <T>(a: T[]): T[] => {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -19,6 +21,49 @@ export const shuffle = <T>(a: T[]): T[] => {
   }
   return a;
 };
+
+// 全站共用一个隐藏探针元素解析 light-dark() 自定义属性，避免各模块重复往 body 插节点
+let probe: HTMLElement | null = null;
+export function cssVar(name: string): string {
+  if (!probe) {
+    probe = document.createElement('i');
+    probe.hidden = true;
+    probe.setAttribute('aria-hidden', 'true');
+    document.body.append(probe);
+  }
+  probe.style.color = `var(--${name})`;
+  return getComputedStyle(probe).color;
+}
+
+// 全站共用一个 MutationObserver 与媒体查询监听主题切换，避免每个模块各挂一份
+const themeListeners = new Set<() => void>();
+let themeWatching = false;
+export function onThemeChange(fn: () => void): () => void {
+  themeListeners.add(fn);
+  if (!themeWatching) {
+    themeWatching = true;
+    const emit = () => {
+      for (const cb of themeListeners) cb();
+    };
+    new MutationObserver(emit).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    mqDark.addEventListener('change', emit);
+  }
+  return () => themeListeners.delete(fn);
+}
+
+const reduceListeners = new Set<() => void>();
+let reduceWatching = false;
+export function onReduceMotionChange(fn: () => void): () => void {
+  reduceListeners.add(fn);
+  if (!reduceWatching) {
+    reduceWatching = true;
+    mqReduce.addEventListener('change', () => {
+      for (const cb of reduceListeners) cb();
+    });
+  }
+  return () => reduceListeners.delete(fn);
+}
+
 /** 跑在页面上的模块之间互相通知用的几个钩子（由各模块初始化时填上） */
 export const bus = {
   wakeWaves: () => {},

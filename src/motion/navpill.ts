@@ -2,22 +2,27 @@ import { $, root } from './env';
 
 /**
  * 顶栏导航：滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。
- * 首页上（section 为 'follow'）滚到哪一节胶囊就滑到哪一项；子页面上胶囊固定停在所属栏目，不属于任何栏目（如 404）就不显示。
+ * 首页上（section === 'follow'）从 DOM 动态发现导航项与区块，删减或重命名栏目不会崩溃；
+ * 子页面上胶囊固定停在所属栏目，不属于任何栏目（如 404）就不显示。
  */
 export function initNavPill(section: 'follow' | string | null) {
   const follow = section === 'follow';
-  /* ---------- 导航：滚到哪一节，白色胶囊就滑到哪一项 ---------- */
-  const nav = $('.nav'),
-    pill = nav.querySelector('i')!,
-    links = [...nav.querySelectorAll('a')];
-  const owner: Record<string, string> = {
-    about: 'about',
-    news: 'about',
-    experience: 'experience',
-    projects: 'projects',
-    writing: 'writing',
-    awards: 'awards',
-  };
+  const nav = $('.nav');
+  const pill = nav.querySelector('i')!;
+  const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
+  const validIds = new Set(links.map((l) => l.dataset.id!).filter(Boolean));
+
+  // 动态扫描首页上所有带 id 或 data-nav-owner 的 section，自动建立区块 → 导航项映射
+  const tracked: { el: HTMLElement; navId: string }[] = [];
+  if (follow) {
+    for (const el of document.querySelectorAll<HTMLElement>('section[id]')) {
+      const navId = el.dataset.navOwner || el.id;
+      if (validIds.has(navId)) tracked.push({ el, navId });
+    }
+  }
+  const firstId = links[0]?.dataset.id ?? '';
+  const lastId = links.at(-1)?.dataset.id ?? firstId;
+
   function select(id: string) {
     const a = links.find((l) => l.dataset.id === id);
     if (!a) return;
@@ -26,19 +31,23 @@ export function initNavPill(section: 'follow' | string | null) {
     pill.style.translate = `${a.offsetLeft}px 0`;
     pill.style.opacity = '1';
   }
-  const secs = follow ? Object.keys(owner).map((id) => document.getElementById(id)!) : [];
+
   function spy() {
     if (!follow) {
       if (section) select(section);
       return;
     }
-    // 到底了就选最后一节；否则选顶部已经越过屏幕三分之一的最后一节
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select('awards');
-    let cur = 'about';
-    for (const s of secs) if (s.getBoundingClientRect().top < innerHeight * 0.33) cur = owner[s.id];
+    if (!tracked.length) return;
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select(lastId);
+    let cur = firstId;
+    for (const item of tracked) {
+      if (item.el.getBoundingClientRect().top < innerHeight * 0.33) cur = item.navId;
+    }
     select(cur);
   }
+
   const lift = () => root.classList.toggle('lifted', scrollY > 48);
+
   // 玻璃上的高光跟着鼠标走
   for (const el of document.querySelectorAll<HTMLElement>('.nav,.mono,#theme')) {
     el.addEventListener('pointermove', (e: PointerEvent) => {
@@ -51,14 +60,17 @@ export function initNavPill(section: 'follow' | string | null) {
       el.style.removeProperty('--gy');
     });
   }
-  addEventListener(
-    'scroll',
-    () => {
-      if (follow) spy();
-      lift();
-    },
-    { passive: true },
-  );
+
+  let raf = 0;
+  const onScroll = () => {
+    lift();
+    if (!follow || raf) return;
+    raf = requestAnimationFrame(() => {
+      raf = 0;
+      spy();
+    });
+  };
+  addEventListener('scroll', onScroll, { passive: true });
   lift();
   addEventListener('resize', spy);
   document.fonts.ready.then(spy);

@@ -1,58 +1,120 @@
 ---
-// 首屏：左边随机插画和联系方式，右边名字、一句话身份和简介。
-// 插画在浏览器里从图池随机挑（见 motion/portrait.ts），这里先放一个名字首字的占位。
+// 首屏：左边插画/头像和联系方式，右边名字、一句话身份和简介。
+// portrait.mode 为 'pool' 时由 motion/portrait.ts 从图池随机挑图；为 'static' 时直接输出静态 <img>。
 import { getEntry } from 'astro:content';
+import { url } from '../lib/url';
+import { type SocialLink, site } from '../site.config';
 
 const me = (await getEntry('profile', 'me'))!.data;
-const zh = [...me.name];
+const chars = [...me.name];
+const isStaticPortrait = site.portrait.mode === 'static' && !!site.portrait.staticSrc;
+
+const resolveSocialHref = (s: SocialLink): string | null => {
+  if (s.href) return s.href;
+  if (s.kind === 'github') return me.github;
+  if (s.kind === 'email') return `mailto:${me.email}`;
+  if (s.kind === 'rss') return url('rss.xml');
+  return null;
+};
+const socials = site.socials
+  .map((s) => ({ ...s, resolved: resolveSocialHref(s) }))
+  .filter((s): s is SocialLink & { resolved: string } => !!s.resolved);
 ---
 
-<section class="hero" id="about" aria-label="关于我">
+<section class="hero" id="about" aria-label={site.ui.aboutSectionLabel}>
   <aside>
     <figure class="portrait" id="portrait" style="margin:0">
-      <div class="ph" aria-hidden="true">{zh[0]}</div>
-      <button class="shuffle" type="button" id="shuffle" aria-label="换一张插画" hidden
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            ><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path><path d="M21 3v5h-5"></path></g
-          ></svg
-        ></button
-      >
-      <figcaption class="credit" id="credit" hidden></figcaption>
+      {
+        isStaticPortrait ? (
+          <img
+            src={url(site.portrait.staticSrc!)}
+            alt={site.portrait.alt}
+            decoding="async"
+            fetchpriority="high"
+          />
+        ) : (
+          <>
+            <div class="ph" aria-hidden="true">{chars[0]}</div>
+            <button class="shuffle" type="button" id="shuffle" aria-label={site.ui.shuffleArtLabel} hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+                  <path d="M21 3v5h-5" />
+                </g>
+              </svg>
+            </button>
+          </>
+        )
+      }
+      <figcaption class="credit" id="credit" hidden={!isStaticPortrait || !site.portrait.creditText}>
+        {isStaticPortrait ? site.portrait.creditText : ''}
+      </figcaption>
     </figure>
-    <nav class="contact" aria-label="在别处找到我">
-      <a class="ic" href={me.github} aria-label="GitHub" translate="no"
-        ><svg viewBox="0 0 16 16" aria-hidden="true"
-          ><path
-            fill="currentColor"
-            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
-          ></path></svg
-        ></a
-      >
-      <a class="ic" href={`mailto:${me.email}`} aria-label="写信"
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-            ><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"
-            ></path></g
-          ></svg
-        ></a
-      >
-      <a class="ic" href="#writing" aria-label="札记"
-        ><svg viewBox="0 0 24 24" aria-hidden="true"
-          ><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-            ><path d="M4 11a9 9 0 0 1 9 9"></path><path d="M4 4a16 16 0 0 1 16 16"></path><circle cx="5" cy="19" r="1"
-            ></circle></g
-          ></svg
-        ></a
-      >
+    <nav class="contact" aria-label={site.ui.socialNavLabel}>
+      {
+        socials.map((s) => {
+          const external = /^https?:\/\//i.test(s.resolved);
+          return (
+            <a
+              class="ic"
+              href={s.resolved}
+              aria-label={s.label}
+              translate={s.kind === 'github' || s.kind === 'rss' || s.kind === 'x' ? 'no' : undefined}
+              rel={external ? 'noopener noreferrer' : undefined}
+            >
+              {s.kind === 'github' && (
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+                  />
+                </svg>
+              )}
+              {s.kind === 'email' && (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="16" x="2" y="4" rx="2" />
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                  </g>
+                </svg>
+              )}
+              {s.kind === 'rss' && (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M4 11a9 9 0 0 1 9 9" />
+                    <path d="M4 4a16 16 0 0 1 16 16" />
+                    <circle cx="5" cy="19" r="1" />
+                  </g>
+                </svg>
+              )}
+              {s.kind === 'x' && (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"
+                  />
+                </svg>
+              )}
+              {s.kind === 'link' && (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                  </g>
+                </svg>
+              )}
+            </a>
+          );
+        })
+      }
     </nav>
     <a class="mail" href={`mailto:${me.email}`}>{me.email}</a>
   </aside>
 
   <div>
     <h1 class="name">
-      <span class="zh">{zh.map((ch, i) => <span style={`--i:${i}`}>{ch}</span>)}</span><small translate="no"
-        >{me.nameLatin}</small
+      <span class="zh">{chars.map((ch, i) => <span style={`--i:${i}`}>{ch === ' ' ? '\u00A0' : ch}</span>)}</span><small
+        translate="no">{me.nameLatin}</small
       >
     </h1>
     <p class="role">{me.role}</p>

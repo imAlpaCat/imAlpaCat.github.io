@@ -1,12 +1,12 @@
 ---
-// 所有页面共用的外壳：<head>、背景点阵画布、玻璃顶栏、回到顶部按钮，以及页面上全部动效的脚本。
+// 所有页面共用的外壳：<head>、JSON-LD 结构化数据、背景点阵画布、玻璃顶栏、回到顶部按钮，以及动效脚本入口。
 import { getEntry } from 'astro:content';
 import Footer from '../components/Footer.astro';
 import TopBar from '../components/TopBar.astro';
 import { url } from '../lib/url';
-// 字体随网站打包（按字符分片，浏览器只下载用到的那几片），不向第三方发请求
-import '@fontsource-variable/geist';
-import '@fontsource-variable/noto-sans-sc';
+import { site } from '../site.config';
+// 字体由 astro.config.mjs 的 virtual:site-fonts 按 site.fonts 开关按需注入（选 system 时 0 KB 字体文件）
+import 'virtual:site-fonts';
 import '../styles/tokens.css';
 import '../styles/base.css';
 import '../styles/topbar.css';
@@ -24,17 +24,17 @@ interface Props {
   /** 首页：有随机插画、名字和按滚动位置跟随的导航 */
   home?: boolean;
   /** 子页面属于顶栏的哪一项（例如文章页属于 writing），胶囊停在那一项上 */
-  section?: 'about' | 'experience' | 'projects' | 'writing' | 'awards';
+  section?: string;
   /** “跳到正文”跳到哪里 */
   main?: string;
   /** 不让搜索引擎收录、不写 canonical（404 页） */
   noindex?: boolean;
-  /** 文章页：分享时标成文章，带上发布日期 */
+  /** 文章页：分享与结构化数据标成文章，带上发布日期 */
   article?: { published: Date };
 }
 const me = (await getEntry('profile', 'me'))!.data;
 const {
-  title = `${me.name}的个人站`,
+  title = `${me.name}${site.ui.homeTitleSuffix}`,
   description = me.description,
   home = false,
   section,
@@ -44,19 +44,57 @@ const {
 } = Astro.props;
 const fullTitle = home ? title : `${title} | ${me.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const homeUrl = new URL(url(), Astro.site);
 const shareImage = new URL(url('og.png'), Astro.site);
 const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><style>rect{fill:%2318191b}.a{fill:%23e2e5ea}.b{fill:%238fbbe6}@media (prefers-color-scheme:dark){rect{fill:%23e2e5ea}.a{fill:%2318191b}.b{fill:%231d5c96}}</style><rect width='32' height='32' rx='8'/><g class='a'><circle cx='3.2' cy='9.6' r='1.45'/><circle cx='6.4' cy='9.6' r='1.45'/><circle cx='9.6' cy='12.8' r='1.45'/><circle cx='12.8' cy='12.8' r='1.45'/><circle cx='16.0' cy='16.0' r='1.45'/><circle cx='9.6' cy='19.2' r='1.45'/><circle cx='12.8' cy='19.2' r='1.45'/><circle cx='3.2' cy='22.4' r='1.45'/><circle cx='6.4' cy='22.4' r='1.45'/></g><g class='b'><circle cx='22.4' cy='22.4' r='1.45'/><circle cx='25.6' cy='22.4' r='1.45'/><circle cx='28.8' cy='22.4' r='1.45'/></g></svg>`;
+
+const jsonLd = noindex
+  ? null
+  : article
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: title,
+        description,
+        datePublished: article.published.toISOString(),
+        url: canonical.href,
+        image: shareImage.href,
+        inLanguage: site.lang,
+        author: { '@type': 'Person', name: me.name, alternateName: me.nameLatin, url: homeUrl.href },
+      }
+    : home
+      ? {
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Person',
+              name: me.name,
+              alternateName: me.nameLatin,
+              description: me.description,
+              url: homeUrl.href,
+              sameAs: [me.github],
+            },
+            {
+              '@type': 'WebSite',
+              name: fullTitle,
+              url: homeUrl.href,
+              inLanguage: site.lang,
+            },
+          ],
+        }
+      : null;
+const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : null;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang={site.lang} data-fonts={site.fonts}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="alternate" type="application/rss+xml" title={`${me.name}的札记`} href={url('rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={`${me.name}${site.ui.rssTitleSuffix}`} href={url('rss.xml')} />
     <link rel="sitemap" href={url('sitemap-index.xml')} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={title} />
@@ -65,12 +103,13 @@ const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale" content={site.ogLocale} />
     <meta name="twitter:card" content="summary_large_image" />
     {article && <meta property="article:published_time" content={article.published.toISOString()} />}
     <link rel="icon" href={favicon} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)" />
+    {jsonLdText && <script is:inline type="application/ld+json" set:html={jsonLdText} />}
     <!-- 在首次绘制前套用记住的深浅色，避免闪一下 -->
     <script is:inline>
       try {
@@ -82,14 +121,20 @@ const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' view
     </script>
   </head>
   <body data-page={home ? 'home' : undefined} data-section={section}>
-    <a class="skip" href={`#${main}`}>跳到正文</a>
-    <canvas id="waves" aria-hidden="true"></canvas>
+    <a class="skip" href={`#${main}`}>{site.ui.skipToContent}</a>
+    {site.features.waves && <canvas id="waves" aria-hidden="true"></canvas>}
     <TopBar home={home} />
     <div class="page" id="page">
       <slot />
       <Footer />
     </div>
-    <button class="totop" type="button" id="totop" aria-label="回到顶部"><canvas aria-hidden="true"></canvas></button>
+    {
+      site.features.totop && (
+        <button class="totop" type="button" id="totop" aria-label={site.ui.backToTop}>
+          <canvas aria-hidden="true" />
+        </button>
+      )
+    }
     <script>
       import { start } from '../motion/main';
       start();

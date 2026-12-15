@@ -62,6 +62,30 @@ describe('loop：按需运行的绘制循环', () => {
     expect(dts[1]).toBe(0.05);
   });
 
+  it('支持 fps 节流：120 Hz 屏幕上按 30 fps 跳过多余帧', () => {
+    const env = setup();
+    let draws = 0;
+    const wake = loop(
+      () => {
+        draws++;
+        return true;
+      },
+      { fps: 30 },
+    );
+    wake();
+    // 唤醒后的第一帧立即画
+    env.frame(8);
+    expect(draws).toBe(1);
+    // 接下来 3 帧（8ms * 3 = 24ms < 33.3ms）应跳过
+    env.frame(8);
+    env.frame(8);
+    env.frame(8);
+    expect(draws).toBe(1);
+    // 再过 10ms（累计 34ms >= 33.3ms）触发下一次绘制
+    env.frame(10);
+    expect(draws).toBe(2);
+  });
+
   it('页面在后台时不排下一帧，回到前台自动唤醒', () => {
     const env = setup();
     let n = 0;

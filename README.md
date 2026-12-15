@@ -1,180 +1,160 @@
-# personal-site
+<div align="center">
 
-林野的个人主页。用 [Astro](https://astro.build) 生成的纯静态站点：每个页面都是普通的 HTML 和 CSS，只有动效用一段 TypeScript 驱动，没有前端框架的运行时。
+<h1>personal-site</h1>
 
-页面上的东西都用“点”画出来，背景、标志、开关、页尾彼此呼应：
+<p>
+  <strong>Zero-framework Astro static personal site &amp; digital garden</strong><br />
+  Halftone dot-matrix waves · Three-tier progressive liquid glass · Unified on-demand canvas loop · Footer dino easter egg
+</p>
 
-- **点阵海浪**：背景是逐帧计算的半调网点。几道正弦波叠出水面起伏；鼠标附近的点会被推开，点击会荡开涟漪；越往页面下方水面越平静，最后接上页尾的地平线。点的颜色会带一点当前插画的主色。
-- **液态玻璃顶栏**：滚过首屏后，标志、导航胶囊和开关各自浮起成一块玻璃。边缘像凸透镜一样把背景往里折，RGB 三个通道的折射量略有差别，所以边缘有一丝色散；亮边会朝向鼠标。Chromium 用原生 `backdrop-filter: url()`，Firefox 用 `-moz-element(#page)` 配合普通 SVG `filter: url()` 还原同一套凸镜折射与色散，其余浏览器（Safari 等）回落到清透低模糊 + 厚度高光的纯 CSS 液态玻璃。
-- **`>_<` 标志**：开场是一个闪着光标的命令行提示符，随后变成颜文字。它会眨眼、被戳会哭、滚太快会晕、一分钟没人理就睡着。所有字形都对齐在同一张点阵上，换表情时点会流到新的位置。
-- **日月开关**：和标志用同一种点阵，太阳的光芒上有一道亮光缓缓绕圈；切换深浅色时，同一批点一边旋转一边变成月牙。
-- **自适应指针**：参考 iPad 的指针。平常是一个跟手的圆点，移到小按钮上会吸附成按钮的形状，移到正文上变成一条竖线。
-- **页尾小恐龙**：格言 *Per aspera ad astra* 由点拼成。点一下，字被风吹散，小恐龙开始奔跑；碰撞按点判断，看着没碰到就不会判死。分数越高，天上的星星越多。
-- **随机插画**：首屏插画每次打开都会换一张，图片是从一万多张插画里经过模型初筛、三轮人工打标后留下的约四百张。
+<p>
+  <a href="https://imalpacat.github.io/"><strong>Live Demo ↗</strong></a>
+  &nbsp;·&nbsp;
+  <a href="#make-it-yours-in-3-minutes">Quick Start</a>
+  &nbsp;·&nbsp;
+  <a href="./docs/architecture.md">Architecture</a>
+  &nbsp;·&nbsp;
+  English / <a href="./README.zh-CN.md">简体中文</a>
+</p>
 
-所有动画都适配“减少动态效果”（系统开了这个选项，就只画静止的一帧），并且画面没有变化时会停止重绘，不会白白消耗电量。
+<p>
+  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml">
+    <img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" />
+  </a>
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?style=flat-square" alt="MIT License" />
+  </a>
+  <img src="https://img.shields.io/badge/Astro-7-BC52EE?style=flat-square&logo=astro&logoColor=white" alt="Astro 7" />
+  <img src="https://img.shields.io/badge/Zero_Framework_JS-~16KB_gzip-18191B?style=flat-square" alt="Zero Framework JS" />
+  <img src="https://img.shields.io/badge/Node-%3E%3D22.18-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node >=22.18" />
+</p>
 
-## 快速开始
+<br />
 
-需要 [Node.js](https://nodejs.org) 22.12 或更高版本。
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/preview-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="./docs/assets/preview-light.png" />
+  <img alt="Light and dark mode preview" src="./docs/assets/preview-light.png" width="880" />
+</picture>
 
-```powershell
+</div>
+
+---
+
+## Highlights
+
+Every visual element shares one dot-matrix visual language — background waves, logo, theme toggle, scroll-to-top trail, and footer runner — built directly on static HTML, centralized `light-dark()` CSS tokens, and vanilla TypeScript + Canvas.
+
+| Pillar | What It Does |
+|---|---|
+| **Static-first, zero framework runtime** | Pure HTML &amp; CSS at build time; fully readable without JavaScript. All 11 custom Canvas/DOM effects ship in a single **~16 KB gzip** bundle. |
+| **Three-tier progressive liquid glass** | **Chromium**: native `backdrop-filter: url()` SVG convex lens + subtle RGB dispersion. **Firefox**: real-time `-moz-element(#page)` mirror + SVG displacement (auto-sleeps at scroll top). **Safari &amp; others**: crisp low-blur CSS glass with directional specular rim. |
+| **Unified, battery-friendly motion loop** | One shared `requestAnimationFrame` engine (`src/motion/loop.ts`): pauses on background tabs and hidden elements, normalizes smoothing across 60/120 Hz, caps ambient effects at 30 fps, and honors `prefers-reduced-motion: reduce`. |
+| **Single-file customization** | Language, nav items, section labels, socials, footer motto, `bundled` vs `system` (0 KB) fonts, `pool` vs `static` portrait, and per-effect toggles all live in `src/site.config.ts`. |
+| **Publishing &amp; SEO built in** | Zod-validated YAML/Markdown collections, Shiki dual-theme syntax highlighting, RSS, Sitemap, dynamic `robots.txt`, JSON-LD (`Person` / `BlogPosting`), and an automatic OG image generator (`npm run og`). |
+| **Multi-engine quality gates** | Fast Vitest unit tests (< 1 s) + Playwright E2E across Chromium (desktop &amp; mobile), Firefox, and WebKit, plus axe WCAG 2.1 AA / best-practice checks and resource budgets. |
+
+### Interactive Details
+
+- **Halftone waves (`waves.ts`)**: Real-time multi-sine dot field that parts around the pointer, ripples on click, tints softly to the current portrait's dominant hue, and calms smoothly toward the footer horizon.
+- **`>_<` mark (`mark.ts`)**: Boots as a blinking terminal prompt `>_` before morphing into an expressive kaomoji that blinks, reacts to rapid scrolling (`@_@`), theme toggles (`-w-` / `owo`), repeated pokes (`>ω< → >﹏< → QAQ → T_T`), and falls asleep after 60 s idle.
+- **Sun/moon toggle (`sunmoon.ts`)**: Dot-matrix sun whose rays shimmer continuously; toggling theme rotates and morphs the same dots into a crescent moon.
+- **Adaptive pointer (`pointer.ts`)**: iPad-style precision pointer (desktop mouse/trackpad only) that snaps onto small controls and becomes an I-beam over prose and code.
+- **Footer dino runner (`runner.ts`)**: Dot-sampled motto (*Per aspera ad astra*) that blows away on click or Space to launch a pixel-accurate dot-collision runner with progressive starfields and live screen-reader announcements.
+
+---
+
+## Make It Yours in 3 Minutes
+
+Requires [Node.js](https://nodejs.org) **22.18+** (Node 24 recommended; see `.node-version`).
+
+### 1. Clone &amp; Run Locally
+
+```bash
+git clone https://github.com/imAlpaCat/imAlpaCat.github.io.git my-site
+cd my-site
 npm install
-```
-
-```powershell
 npm run dev
 ```
 
-然后在浏览器打开 <http://localhost:4321/>。修改代码或内容后，页面会自动刷新。
+Open <http://localhost:4321/>.
 
-> 以后换成自己的域名时，改 `astro.config.mjs` 里的 `site`，再运行 `npm run og` 重新生成分享卡片图（图上印着网址）。站内链接和测试都从这一项推导，不用改。
+### 2. Edit Three Places
 
-## 常用命令
+1. **`astro.config.mjs`**: Set `site` (and `base` if deploying to a subpath). Canonical URLs, RSS, Sitemap, `robots.txt`, and OG tags all derive from this.
+2. **`src/site.config.ts`**: Configure your `lang`, `nav`, `sections`, `socials`, `motto`, `features`, `fonts` (`'bundled'` or `'system'` for **0 KB font downloads**), and `portrait`:
+   - For a personal photo/avatar with zero artwork pool, set `portrait.mode: 'static'` and `portrait.staticSrc: 'avatar.webp'`, and remove `public/art/`.
+3. **`src/content/`**: Replace `profile.yaml`, `news.yaml`, `jobs.yaml`, `awards.yaml`, `projects/*.md`, and `posts/*.md`. Invalid fields or dates fail fast at build time via `src/content.config.ts`.
 
-| 命令 | 作用 |
-|---|---|
-| `npm run dev` | 启动开发服务器，边改边看 |
-| `npm run build` | 生成可发布的静态网站，输出到 `dist/` |
-| `npm run preview` | 在本地预览 `dist/` 里的构建结果，地址是 <http://127.0.0.1:4322/> |
-| `npm run check` | 类型检查（TypeScript）以及代码格式和规范检查（Biome）；`.astro` 组件暂时不在检查范围内，见 PLAN.md |
-| `npm run format` | 自动整理代码格式 |
-| `npm test` | 先跑单元测试，再构建网站、用独立端口启动预览，跑全部浏览器测试（不会误用开着的开发服务器） |
-| `npm run test:unit` | 只跑单元测试，不到一秒 |
-| `npm run test:visual:update` | 有意修改外观后，重新生成截图基准 |
-| `npm run review` | 打开配图审图页，地址是 <http://localhost:5178/tools/review.html> |
-| `npm run credits` | 根据图池重新生成配图出处清单 |
-| `npm run og` | 重新生成分享卡片图 `public/og.png`（改了名字或一句话身份之后） |
+### 3. Regenerate OG Card &amp; Deploy
 
-第一次运行测试前，需要先装一次测试用的浏览器：`npx playwright install chromium firefox`。
-
-## 改内容
-
-文字内容都在 `src/content/` 下，改完保存，页面就会更新，不需要碰代码。
-
-| 文件 | 内容 |
-|---|---|
-| `profile.yaml` | 名字、一句话身份、简介、邮箱、GitHub、页脚说明 |
-| `news.yaml` | 近事 |
-| `jobs.yaml` | 履迹（机构、职位、时间、要点、字标配色） |
-| `projects/*.md` | 所作：每个项目一个文件，开头写标题、年份、简介、标签、顺序，正文是详情页 |
-| `posts/*.md` | 札记：每篇一个文件 |
-| `awards.yaml` | 嘉许 |
-
-YAML 列表按文件里写的顺序显示，最新的写在最上面。每个字段的含义和格式在 `src/content.config.ts` 里有定义：漏写了必填项、日期格式不对，`npm run build` 会直接报错，并指出是哪个文件的哪一项，不会悄悄生成一个缺内容的页面。
-
-## 写一篇札记
-
-在 `src/content/posts/` 下新建一个 Markdown 文件。文件名就是文章的网址，只用小写字母、数字和连字符，比如 `my-first-post.md` 对应 `/writing/my-first-post/`。
-
-```markdown
----
-title: 文章标题
-date: 2026-12-20
-summary: 一句话摘要，显示在列表、RSS 和分享预览里。
-draft: true
----
-
-正文从这里开始。可以用 Markdown 的标题、列表、表格、引用、代码块和脚注。
+```bash
+npx playwright install chromium firefox
+npm run og       # regenerates public/og.png matching your name, role & domain
+npm run check
+npm test
 ```
 
-- 日期写成 `2026-12-20` 这样的完整格式（月和日都两位），否则构建会报错。
-- 链接到站内其他页面时，地址以 `/` 结尾，比如 `../../writing/my-first-post/`。
-- `draft: true` 是草稿：`npm run dev` 里能看到，正式构建时不生成。写完后删掉这一行。
-- 文章按 `date` 从新到旧排。首页的“札记”显示最新四篇，`/writing/` 是全部文章。
-- RSS、站点地图和文章页的前后篇链接都会自动更新。
-- 发布：提交并推送到 `main`。全部检查通过后几分钟，网站自动更新（见“发布”一节）。
+---
 
-## 页面
+## Deployment
 
-| 地址 | 页面 |
+This project outputs pure static files to `dist/` and deploys cleanly anywhere:
+
+| Platform | Setup |
 |---|---|
-| `/` | 首页 |
-| `/writing/` | 札记目录 |
-| `/writing/<文件名>/` | 一篇札记 |
-| `/projects/<文件名>/` | 一个项目的详情 |
-| `/rss.xml` | RSS 订阅 |
-| `/sitemap-index.xml` | 站点地图，给搜索引擎看的 |
-| 其他地址 | 404 页 |
+| **GitHub Pages** | Built-in via `.github/workflows/ci.yml` (runs check → single build → 3-engine browser tests → deploys the exact verified artifact). Enable **Settings → Pages → Source: GitHub Actions**. |
+| **Vercel** | Import repo → Framework Preset: **Astro** → Build Command: `npm run build` → Output Directory: `dist`. |
+| **Cloudflare Pages** | Connect repo → Build command: `npm run build` → Output directory: `dist` → Set `NODE_VERSION=24`. |
+| **Netlify** | Connect repo → Build command: `npm run build` → Publish directory: `dist`. |
 
-## 项目结构
+> **Using Vercel / Cloudflare / Netlify on a fork?** Set repository variable `DISABLE_PAGES_DEPLOY=true` in GitHub Settings so CI still runs all checks without attempting a GitHub Pages deploy.
 
-```
+---
+
+## Commands
+
+| Command | Description |
+|---|---|
+| `npm run dev` | Start local dev server at <http://localhost:4321/> |
+| `npm run build` | Build static production site to `dist/` |
+| `npm run preview` | Preview `dist/` locally at <http://127.0.0.1:4322/> |
+| `npm run check` | `astro sync`, TypeScript strict check (`tsc --noEmit`), and Biome lint/format check |
+| `npm run format` | Auto-format files with Biome |
+| `npm run test:unit` | Fast Vitest unit tests (< 1 s) for pure math, state machines, and config invariants |
+| `npm run test:e2e` | Playwright E2E, axe accessibility, and resource budget tests (`TEST_WEBKIT=1` adds Safari engine locally) |
+| `npm test` | Run unit tests followed by browser E2E suite |
+| `npm run og` | Render `public/og.png` using your site's wave formula and bundled fonts |
+| `npm run pool:verify` | Verify art pool file integrity, 600 KB ceiling, credits sync, and visual deduplication |
+| `npm run credits` | Regenerate `public/art/CREDITS.md` from `public/art/pool.json` |
+| `npm run review` | Launch local curation UI at <http://127.0.0.1:5178/tools/review.html> |
+
+---
+
+## Project Structure
+
+```text
 src/
-  content/            网站的全部文字内容（YAML）
-  content.config.ts   每种内容有哪些字段、各是什么格式
-  pages/              页面；文件路径就是网址（[id].astro 是按内容文件批量生成的页面）
-  lib/                站内地址拼接、取内容的共用函数
-  layouts/Base.astro  所有页面共用的外壳：<head>、背景画布、顶栏、动效脚本
-  components/         页面片段：顶栏、首屏、各节、页尾，以及文章和项目共用的版式 Doc
-  styles/             tokens.css 是颜色、字号、版心宽度这些设计参数，其余按页面区域分文件
-  motion/             动效，每个效果一个模块，由 main.ts 按固定顺序启动；插画和名字只在首页启动，其余全站共用
-                      loop.ts 是共用的绘制循环；field.ts、dots.ts 是可单独测试的纯计算
-public/art/           随机配图：图池清单 pool.json、缩小后的 WebP 图片、出处清单 CREDITS.md
-tools/                配图流水线（抓图池、审图、转 WebP、生成出处）以及审图页
+  site.config.ts        Centralized customization (lang, nav, socials, fonts, portrait mode, feature flags)
+  content.config.ts     Zod schemas for YAML and Markdown collections
+  content/              All site copy: profile, news, jobs, awards, projects/*.md, posts/*.md
+  layouts/Base.astro    Shared shell: meta/OG/JSON-LD, theme flash guard, top bar, footer, motion entry
+  components/           Static UI blocks (TopBar, Hero, Section, Sections, Footer, Doc)
+  pages/                Routes: /, /writing/, /writing/[id]/, /projects/[id]/, /rss.xml, /robots.txt, /404
+  styles/               Design tokens (tokens.css) + modular CSS per region
+  motion/               Vanilla TS/Canvas effects + pure testable math/state modules
+tools/                  OG generator and optional Wallhaven artwork curation pipeline
 tests/
-  unit/               单元测试（Vitest）：纯计算、内容文件和配图的不变量
-  e2e/                交互行为测试（Playwright）
-  visual/             截图对比测试；基准按系统分开存（win32/、linux/）
-  support/            让页面可以稳定截图的辅助代码
-PLAN.md               项目规划和分阶段进度
-.github/workflows/    CI：每次推送自动检查和测试
+  unit/                 Vitest unit tests (waves, hue, collision, loop, glass math, mark state, pointer math)
+  e2e/                  Playwright E2E, axe WCAG 2.1 AA + best-practice a11y, and performance budgets
+docs/
+  architecture.md       Design decisions, browser support floor (Baseline 2024), and known boundaries
 ```
 
-## 设计说明
+---
 
-**静态优先。** 页面结构和内容在构建时就生成好了：没有 JavaScript 也能完整阅读，搜索引擎和读屏软件看到的就是最终内容。脚本只负责动效，失败了也不影响阅读。
+## License &amp; Artwork Attribution
 
-**动效不依赖框架。** 十一个效果都是直接操作 Canvas 和 DOM 的小模块（`src/motion/`），共用一个按需运行的绘制循环（`loop.ts`）：页面在后台、元素不在屏幕上，或者画面已经静止时，就停止重绘。速度按真实经过的时间计算，在 60 Hz 和 120 Hz 的屏幕上一样快。字体（Geist 和思源黑体）随网站打包，按字符分片、只下载用到的部分，不向第三方发请求。模块之间只通过 `env.ts` 里的几个钩子通信，比如点击标志时让背景荡开涟漪。
-
-**设计参数集中管理。** 颜色用 CSS 的 `light-dark()` 同时定义浅色和深色两套，字号是一组固定的阶梯。组件里不直接写颜色和尺寸，改 `tokens.css` 一处，全站跟着变。
-
-**渐进增强。** 液态玻璃按浏览器能力分三档：Chromium 走原生 SVG 背景滤镜，Firefox 走 `-moz-element(#page)` 实时镜像 + SVG 位移滤镜，Safari 等其余浏览器走清透低模糊的纯 CSS 液态玻璃；自定义指针只在有鼠标的设备上出现；触屏和“减少动态效果”的设置都单独处理。
-
-## 测试
-
-网站从单文件版本迁移过来时，以 v1.0（`git show v1.0:index.html`）为基准逐像素对照。测试分三类：
-
-- **单元测试**（`tests/unit/`）：海浪高度的范围和连续性、插画主色（红多蓝少时取红，而不是平均成紫色）、小恐龙的逐点碰撞、绘制循环的启停和帧间隔换算，以及配图的不变量：每张图都有出处、本地文件齐全、出处清单和图池一致。
-
-- **截图测试**（`tests/visual/`）：桌面和手机两种尺寸、浅色和深色两种主题，分别截首屏、项目区和页尾，和基准图对比。为了每次截图都一样，测试用 Playwright 的虚拟时钟接管时间，并把随机数换成固定种子：动画停在同一时刻，随机插画也是同一张。页面代码里没有为测试留任何后门。
-- **行为测试**（`tests/e2e/`）：页面无脚本报错、内容顺序（期望值直接从 YAML 读）、深浅色记忆、导航跟随滚动、液态玻璃滤镜、指针点击时不跑偏、吸附按钮、小恐龙能开跑、“减少动态效果”时画面确实静止、手机宽度下没有横向滚动。
-
-不同系统的字体抗锯齿有细微差别，所以截图基准按系统分开存：`win32/` 在本机生成，`linux/` 由 CI 生成。有意修改外观后，两份都要更新：
-
-1. 本机运行 `npm run test:visual:update`，更新 `win32/`。
-2. 在 GitHub 的 Actions 页面手动运行 CI，勾选“重新生成 Linux 截图基准”；跑完后下载附件 `linux-snapshots`，覆盖到 `tests/visual/__screenshots__/linux/`。
-3. 看一眼新截图，提交时在说明里写清楚改了什么。
-
-## 发布
-
-网站地址：<https://imalpacat.github.io/>
-
-推送到 `main` 后，GitHub Actions 依次跑检查和测试；全部通过，才会构建并发布到 GitHub Pages，通常三四分钟后生效。有一项没过就不发布，线上保持上一版，在仓库的 Actions 页面能看到是哪一步没过。
-
-## 持续集成
-
-每次推送到 `main` 或提交拉取请求，GitHub Actions 会自动运行（`.github/workflows/ci.yml`）：
-
-- **检查、单元测试、构建**：类型检查、Biome、Vitest、`astro build`。
-- **浏览器测试**：在官方 Playwright 镜像里跑行为测试、截图测试、无障碍检查（axe，WCAG 2.1 A/AA，浅色深色各一遍）和性能预算（每页各类资源的下载量上限，见 `tests/e2e/budget.spec.ts`）。镜像固定了浏览器和系统字体，所以截图结果在哪台机器上都一样。镜像版本要和 `package.json` 里的 `@playwright/test` 保持一致。
-
-失败时，测试报告和截图对比会作为附件上传，在这次运行的页面上下载。
-- **发布**：前两项都通过、且是推到 `main` 时，构建并发布到 GitHub Pages。
-
-## 配图
-
-随机插画和项目横幅来自 [Wallhaven](https://wallhaven.cc) 的动漫分类（只取全年龄内容）。挑选流程：
-
-1. `npm run pool:build`：按收藏数抓取候选，过滤掉带擦边标签和手动排除的图片，生成 `public/art/pool.json`。
-2. `npm run review`：在审图页上逐张看，点选不想要的或可以收录的，把编号贴进 `tools/data/` 下的排除或收录名单，然后回到第 1 步。
-3. `npm run pool:webp`：把图池里的图片缩小并转成 WebP，存入 `public/art/img/`。都从原图缩小：竖图宽 1000 px，大多数一两百 KB，最大的约 500 KB；横幅宽 1200 px，大多数几十 KB。已经转过的会跳过，`npm run pool:webp -- --redo landscape` 可以重做某一类。
-4. `npm run credits`：生成出处清单 `public/art/CREDITS.md`。
-
-## 版权
-
-插画的版权归原作者所有。这里只做非商业的个人展示：首屏插画的左下角会链回 Wallhaven 页面和原作出处，全部 629 张图片的出处见 [`public/art/CREDITS.md`](public/art/CREDITS.md)。如果你是作者，不希望作品出现在这里，请[开一个 issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues)，我会尽快移除。
-
-署名不等于获得授权；如果作者提出要求，图片会被撤下。
-
-`reference/` 文件夹里是用来做设计对比的他人作品，只保留在本地，不提交到仓库。
+- **Source code**: Licensed under the [MIT License](./LICENSE).
+- **Illustrations (`public/art/`)**: Third-party anime illustrations displayed solely for non-commercial personal showcase on the live site; copyright remains with their original artists (see [`public/art/CREDITS.md`](./public/art/CREDITS.md)). **They are NOT covered by the MIT License.** If you fork this repository, replace `public/art/` with your own images or switch `portrait.mode` to `'static'`.
+- **Takedown**: If you are an artist and would like your work removed, please open an [Artwork Takedown issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues/new?template=artwork_takedown.yml) and it will be removed promptly.

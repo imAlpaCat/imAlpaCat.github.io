@@ -5,11 +5,13 @@ interface Props {
   title: string;
   latin: string;
   headingId: string;
+  /** 如果该节在顶栏归属于另一项（例如 news 归属于 about），写在这里，供导航滚动跟随自动识别 */
+  navOwner?: string;
 }
-const { id, title, latin, headingId } = Astro.props;
+const { id, title, latin, headingId, navOwner } = Astro.props;
 ---
 
-<section class="sec" id={id} aria-labelledby={headingId}>
+<section class="sec" id={id} data-nav-owner={navOwner} aria-labelledby={headingId}>
   <h2 id={headingId}>{title} <small translate="no">{latin}</small></h2>
   <slot />
 </section>

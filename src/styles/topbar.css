@@ -15,23 +15,24 @@
 .top > * {
   pointer-events: auto;
 }
-/* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动（见脚本），像从点阵里浮起的一朵浪 */
+/* 标志和开关直接站在背景上，没有框；标志的点由背景同一道海浪驱动，像从点阵里浮起的一朵浪 */
 .mono,
 .round {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 12px;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
   transition:
     background-color 0.25s,
-    color 0.25s;
+    color 0.25s,
+    scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .mono {
+  width: 60px;
+  height: 44px;
+  border-radius: 22px;
   color: var(--mark);
 }
 .mono canvas {
@@ -39,6 +40,12 @@
   width: 56px;
   height: 44px;
 } /* 脸是横向的，画布也横一点 */
+.mono-text {
+  font:
+    500 var(--t-s) / 1 ui-monospace,
+    monospace;
+  letter-spacing: -0.02em;
+}
 .round {
   color: var(--muted);
 }
@@ -48,21 +55,21 @@
 :not(.lifted) .round:hover {
   background: var(--hover);
 }
-.round svg {
-  width: 18px;
-  height: 18px;
-}
-.round svg[hidden] {
-  display: none;
-}
 #sunmoon {
   display: block;
   width: 40px;
   height: 40px;
 }
 #theme {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   color: var(--mark);
 } /* 和左上角标志同一种墨色 */
+.theme-glyph {
+  font-size: 18px;
+  line-height: 1;
+}
 .nav {
   position: relative;
   display: flex;
@@ -70,30 +77,6 @@
   padding: 4px;
   border-radius: 999px;
   border: 1px solid transparent;
-  transition:
-    background-color 0.4s,
-    border-color 0.4s,
-    box-shadow 0.4s,
-    -webkit-backdrop-filter 0.4s,
-    backdrop-filter 0.4s;
-}
-/* 滚过首屏一点之后：导航浮出玻璃胶囊，顶部升起一层和底色相同的薄雾，让滚上来的正文淡出，不和顶栏打架 */
-.mono,
-#theme {
-  border: 0;
-  transition:
-    color 0.25s,
-    scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.mono {
-  width: 60px;
-  height: 44px;
-  border-radius: 22px;
-}
-#theme {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
 }
 /* 液态玻璃（照苹果 iOS 26 的 Liquid Glass 思路）：滚动后标志、导航、主题按钮各自垫上一块“透镜”。
    1. 透镜折射：玻璃边缘一圈会把底下的内容往里弯（像凸透镜的边），中间基本是清的——这是它和普通毛玻璃最大的区别，

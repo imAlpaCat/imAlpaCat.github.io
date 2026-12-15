@@ -2,6 +2,15 @@
   "name": "personal-site",
   "private": true,
   "type": "module",
+  "license": "MIT",
+  "description": "Zero-framework Astro static personal site with halftone waves, progressive liquid glass, and interactive dot-matrix canvas motion.",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/imAlpaCat/imAlpaCat.github.io.git"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
@@ -9,15 +18,20 @@
     "check": "astro sync && tsc --noEmit && biome check .",
     "format": "biome format --write .",
     "test": "vitest run && playwright test",
+    "test:unit": "vitest run",
     "test:e2e": "playwright test tests/e2e",
-    "test:visual": "playwright test tests/visual",
-    "test:visual:update": "playwright test tests/visual --update-snapshots",
-    "review": "node tools/serve.mjs",
+    "og": "node tools/og.mjs",
     "credits": "node tools/credits.mjs",
+    "review": "node tools/serve.mjs",
     "pool:build": "node tools/wallhaven-pool.mjs",
     "pool:webp": "node tools/make-webp.mjs",
-    "test:unit": "vitest run",
-    "og": "node tools/og.mjs"
+    "pool:verify": "node tools/verify-pool.mjs"
+  },
+  "dependencies": {
+    "@astrojs/rss": "^4.0.20",
+    "@astrojs/sitemap": "^3.7.8",
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/noto-sans-sc": "^5.3.2"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
@@ -29,15 +43,5 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "yaml": "^2.9.1"
-  },
-  "description": "林野的个人站：Astro 静态站点，点阵海浪背景、液态玻璃顶栏、页尾小恐龙。",
-  "engines": {
-    "node": ">=22.12"
-  },
-  "dependencies": {
-    "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.8",
-    "@fontsource-variable/geist": "^5.3.1",
-    "@fontsource-variable/noto-sans-sc": "^5.3.2"
   }
 }

@@ -1,5 +1,5 @@
 import { bitmap, pile, type Sprite, spritesTouch } from './dots';
-import { $, mqDark, mqReduce, root } from './env';
+import { $, cssVar, mqReduce, onReduceMotionChange, onThemeChange, root } from './env';
 import { loop } from './loop';
 
 /** 格言上的一个点：hx/hy 是在字上的原位，sx/sy 是吹散或飘回的起点 */
@@ -54,6 +54,11 @@ export function initRunner() {
   {
     const cv = $<HTMLCanvasElement>('#runner'),
       g = cv.getContext('2d')!,
+      motto = cv.dataset.motto || 'Per aspera ad astra',
+      live = document.getElementById('runner-live'),
+      announce = (msg: string) => {
+        if (live) live.textContent = msg;
+      },
       TAU = Math.PI * 2,
       P = 3,
       DR = P * 0.4,
@@ -267,7 +272,7 @@ export function initRunner() {
       if ('letterSpacing' in ox) ox.letterSpacing = `${-FS * 0.03}px`;
       ox.textAlign = 'center';
       ox.textBaseline = 'middle';
-      ox.fillText('Per aspera ad astra', W / 2, MY);
+      ox.fillText(motto, W / 2, MY);
       const d = ox.getImageData(0, 0, W, H).data,
         o = [];
       for (let y = 0; y + P <= H; y += P)
@@ -308,22 +313,15 @@ export function initRunner() {
       words = sampleWords();
       if (state !== 'text') for (const p of words) p.a = 0;
     }
-    const pr = document.createElement('i');
-    pr.hidden = true;
-    document.body.append(pr);
-    const css = (v: string) => {
-      pr.style.color = `var(--${v})`;
-      return getComputedStyle(pr).color;
-    };
     let C = { wave: '', mark: '', faint: '', muted: '', accent: '', bg: '' };
     const readC = () => {
       C = {
-        wave: css('wave'),
-        mark: css('mark'),
-        faint: css('faint'),
-        muted: css('muted'),
-        accent: css('accent'),
-        bg: css('bg'),
+        wave: cssVar('wave'),
+        mark: cssVar('mark'),
+        faint: cssVar('faint'),
+        muted: cssVar('muted'),
+        accent: cssVar('accent'),
+        bg: cssVar('bg'),
       };
     };
     const alpha = (c: string, a: number) => {
@@ -387,6 +385,7 @@ export function initRunner() {
       nextGap = W * 0.35;
       fade = 1;
       bestAtStart = best;
+      announce('游戏开始');
       clouds = [0, 1, 2, 3].map((i) => {
         const far = i < 2;
         return {
@@ -474,6 +473,7 @@ export function initRunner() {
         if (Math.floor(score / 100) > lvl) {
           lvl = Math.floor(score / 100);
           flashT = now;
+          announce(`已达 ${lvl * 100} 分`);
         }
         for (const o of obs) o.x -= speed * dt * (o.bird ? 1.12 : 1);
         obs = obs.filter((o) => o.x > -80);
@@ -497,6 +497,7 @@ export function initRunner() {
               /* 同上 */
             }
           }
+          announce(`游戏结束，得分 ${score}，最高 ${best}。按空格键重新开始。`);
         }
       }
       for (const c of clouds) {
@@ -711,7 +712,7 @@ export function initRunner() {
         }
         g.globalAlpha = 1;
       }
-      // 格言：点按透明度分四档一起画；中文那一行是普通文字，跟着一起淡入淡出
+      // 格言：点按透明度分四档一起画
       g.fillStyle = C.mark;
       for (let b = 1; b <= 4; b++) {
         const lo = (b - 1) / 4,
@@ -856,17 +857,18 @@ export function initRunner() {
       held = false;
       duck = false;
     });
-    new MutationObserver(() => {
-      readC();
-      kick();
-    }).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
-    mqDark.addEventListener('change', () => {
+    onThemeChange(() => {
       readC();
       kick();
     });
+    onReduceMotionChange(kick);
+    let rt: ReturnType<typeof setTimeout> | undefined;
     addEventListener('resize', () => {
-      size();
-      kick();
+      clearTimeout(rt);
+      rt = setTimeout(() => {
+        size();
+        kick();
+      }, 150);
     });
     readC();
     size();

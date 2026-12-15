@@ -1,8 +1,7 @@
-// 页面上全部动效的入口。全站共用的效果每页都启动，首页专有的（随机插画、名字）只在首页启动。
-// 首页的初始化顺序和单文件版 v1.0 相同：有几处用到随机数（配图、眨眼、云朵），
-// 顺序一样，测试里固定种子后截图才能逐像素对上。
+// 页面上全部动效的入口。全站共用的效果按 site.config.ts 的 features 开关启动，首页专有的只在首页启动。
 
 import { base, url } from '../lib/url';
+import { site } from '../site.config';
 import { initGlass } from './glass';
 import { initMark } from './mark';
 import { initName } from './name';
@@ -17,15 +16,27 @@ import { initWaves } from './waves';
 
 export function start() {
   const home = document.body.dataset.page === 'home';
-  if (home) initPortrait(url('art/pool.json'), base);
+  const { features, portrait, ui } = site;
+  // 先初始化海浪，确保 static 头像命中缓存时 bus.tintFrom 已就绪
+  if (features.waves) initWaves();
+  if (home) {
+    initPortrait({
+      mode: portrait.mode,
+      poolUrl: portrait.mode === 'pool' ? url(portrait.poolUrl) : '',
+      base,
+      alt: portrait.alt,
+      creditPrefix: ui.creditPrefix,
+      creditPrimaryLabel: ui.creditPrimaryLabel,
+      creditSourceLabel: ui.creditSourceLabel,
+    });
+  }
   initNavPill(home ? 'follow' : (document.body.dataset.section ?? null));
-  if (home) initName();
-  initWaves();
-  initMark();
+  if (home && features.nameWeight) initName();
+  if (features.mark) initMark();
   initTheme();
-  initSunMoon();
-  initGlass();
-  initRunner();
-  initTotop();
-  initPointer();
+  if (features.sunmoon) initSunMoon();
+  if (features.glass) initGlass();
+  if (features.runner) initRunner();
+  if (features.totop) initTotop();
+  if (features.pointer) initPointer();
 }

@@ -1,5 +1,5 @@
-// 给审图页用的极简静态服务器：在仓库根目录起服务，打开 http://localhost:5178/tools/review.html。
-// 审图页要读 public/art/pool.json 和 tools/data/*.json，网站的开发服务器不会提供这些文件，所以单独起一个。
+// 给审图页用的极简静态服务器：仅监听本机 127.0.0.1，打开 http://127.0.0.1:5178/tools/review.html。
+// 审图页要读 tools/data/*.json，网站的开发服务器不会提供这些文件，所以单独起一个。
 // 用法：npm run review
 import fs from 'node:fs';
 import http from 'node:http';
@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = Number(process.env.PORT ?? 5178);
+const HOST = '127.0.0.1';
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
@@ -20,8 +21,14 @@ const TYPES = {
 
 http
   .createServer((req, res) => {
-    const url = new URL(req.url ?? '/', 'http://localhost');
-    const file = path.join(ROOT, decodeURIComponent(url.pathname));
+    let pathname;
+    try {
+      pathname = decodeURIComponent(new URL(req.url ?? '/', `http://${HOST}`).pathname);
+    } catch {
+      res.writeHead(400).end('bad request');
+      return;
+    }
+    const file = path.join(ROOT, pathname);
     // 只允许读仓库里的文件
     if (!file.startsWith(ROOT + path.sep)) {
       res.writeHead(403).end();
@@ -35,4 +42,4 @@ http
       res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(body);
     });
   })
-  .listen(PORT, () => console.log(`审图页：http://localhost:${PORT}/tools/review.html`));
+  .listen(PORT, HOST, () => console.log(`审图页：http://${HOST}:${PORT}/tools/review.html`));

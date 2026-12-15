@@ -1,7 +1,5 @@
-# 每次推送和拉取请求：代码检查、单元测试、构建，以及浏览器里的行为和截图测试。
-# 推送到 main 且全部通过后，自动发布到 GitHub Pages（deploy 任务）；有一项没过就不发布，线上保持上一版。
-# 手动运行时可以勾选“重新生成 Linux 截图基准”：截图结果打包成附件 linux-snapshots，
-# 下载后放进 tests/visual/__screenshots__/linux/ 再提交（有意改了外观时才需要）。
+# 每次推送与拉取请求：静态检查、单元测试、单次构建，随后复用同一份 dist 产物跑三大浏览器引擎的 E2E/无障碍/性能预算测试。
+# 推送到 main 且全部通过后，直接把同一份通过验证的 dist 发布到 GitHub Pages（如 Fork 后改用 Vercel/Cloudflare，可在仓库 Variables 中设置 DISABLE_PAGES_DEPLOY=true）。
 name: CI
 
 on:
@@ -9,11 +7,6 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
-    inputs:
-      update_snapshots:
-        description: 重新生成 Linux 截图基准
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -24,36 +17,50 @@ concurrency:
 
 jobs:
   check:
-    name: 检查、单元测试、构建
+    name: Check, Unit Tests & Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
       - run: npm run check
       - run: npm run test:unit
+      - run: npm run pool:verify
       - run: npm run build
+      - name: Upload built site artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-dist
+          path: dist/
+          retention-days: 1
 
   browser:
-    name: 浏览器测试（行为 + 截图）
+    name: Browser E2E, A11y & Budget (Chromium / Firefox / WebKit)
+    needs: [check]
     runs-on: ubuntu-latest
-    # 官方 Playwright 镜像：浏览器和系统字体固定，截图基准在哪台机器上拍都一样。版本要和 package.json 里的 @playwright/test 一致
+    # 官方 Playwright 镜像内置 Chromium / Firefox / WebKit，版本与 package.json 的 @playwright/test 保持一致
     container: mcr.microsoft.com/playwright:v1.66.0-noble
     env:
       HOME: /root
+      SKIP_BUILD: '1'
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .node-version
           cache: npm
       - run: npm ci
-      - name: 运行浏览器测试
-        run: npx playwright test ${{ inputs.update_snapshots && 'tests/visual --update-snapshots' || '' }}
-      - name: 失败时上传测试报告
+      - name: Download built site artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: site-dist
+          path: dist/
+      - name: Run Playwright E2E, A11y & Budget tests
+        run: npx playwright test
+      - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@v7
         with:
@@ -62,20 +69,12 @@ jobs:
             playwright-report/
             test-results/
           retention-days: 7
-      - name: 上传新的截图基准
-        if: inputs.update_snapshots
-        uses: actions/upload-artifact@v7
-        with:
-          name: linux-snapshots
-          path: tests/visual/__screenshots__/linux/
-          retention-days: 7
 
   deploy:
-    name: 发布到 GitHub Pages
+    name: Deploy to GitHub Pages
     needs: [check, browser]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DISABLE_PAGES_DEPLOY != 'true'
     runs-on: ubuntu-latest
-    # 只有这个任务能写 Pages；同一时间只发布一次，新的推送排队等前一次发完，不中途打断
     permissions:
       pages: write
       id-token: write
@@ -86,13 +85,11 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - name: Download verified site artifact
+        uses: actions/download-artifact@v7
         with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run build
+          name: site-dist
+          path: dist/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:

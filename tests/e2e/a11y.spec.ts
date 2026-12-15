@@ -2,8 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { projectsInOrder, publishedPosts } from '../support/content';
 
-// 无障碍检查：用 axe 扫每一类页面，浅色和深色各一遍（对比度在两套配色下都要够）。
-// 只查 WCAG 2.1 A/AA 的规则；出了问题，报告里会写清是哪个元素、违反哪一条。
+// 无障碍检查：用 axe 扫每一类页面（WCAG 2.1 A/AA + best-practice 地标/结构规则），浅色和深色各一遍。
 
 const pages = [
   ['首页', './'],
@@ -13,19 +12,29 @@ const pages = [
   ['404', '404.html'],
 ] as const;
 
+const runAxe = async (page: import('@playwright/test').Page) => {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'])
+    .analyze();
+  return violations.map((v) => `${v.id}（${v.help}）：${v.nodes.map((n) => n.target.join(' ')).join('、')}`);
+};
+
 for (const theme of ['light', 'dark'] as const) {
   for (const [name, path] of pages) {
-    test(`${name}（${theme}）没有 WCAG A/AA 问题`, async ({ page }) => {
+    test(`${name}（${theme}）没有 WCAG A/AA 与最佳实践问题`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-        .analyze();
-      const report = violations.map(
-        (v) => `${v.id}（${v.help}）：${v.nodes.map((n) => n.target.join(' ')).join('、')}`,
-      );
-      expect(report).toEqual([]);
+      expect(await runAxe(page)).toEqual([]);
     });
   }
+
+  test(`首页滚动浮起液态玻璃顶栏后（${theme}）无障碍与对比度正常`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await page.goto('./');
+    await page.evaluate(() => document.fonts.ready);
+    await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    await expect(page.locator('html')).toHaveClass(/lifted/);
+    expect(await runAxe(page)).toEqual([]);
+  });
 }

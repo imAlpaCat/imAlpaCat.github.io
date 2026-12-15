@@ -144,12 +144,20 @@
   color: light-dark(var(--shiki-light), var(--shiki-dark));
 }
 
-/* 表格：数字列右对齐、等宽数字（Markdown 里用 ---: 标出的列） */
+/* 表格：数字列右对齐、等宽数字（Markdown 里用 ---: 标出的列）；窄屏横向可滚不截断 */
 .doc-body table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--t-s);
   font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .doc-body table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
 }
 .doc-body th,
 .doc-body td {

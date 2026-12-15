@@ -61,14 +61,14 @@ const save=()=>{
   document.querySelectorAll('.wall').forEach(w=>{const b=w.previousElementSibling.querySelector('b');if(b)b.textContent=`已选 ${[...w.children].filter(f=>out.has(f.dataset.id)).length} / ${w.children.length}`});
 };
 
-fetch(DATA==='pool'?'../public/art/pool.json':`data/${DATA}.json`).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(pool=>{
+fetch(DATA==='pool'?'data/pool-full.json':`data/${DATA}.json`).then(r=>{if(!r.ok)throw new Error(`HTTP ${r.status}`);return r.json()}).then(pool=>{
   const groups=pool.groups||[{name:'竖图',use:`${pool.portrait.length} 张，用作右侧插画和文章封面，按收藏数从高到低`,list:pool.portrait},{name:'横图',use:`${pool.landscape.length} 张，用作项目图，按收藏数从高到低`,list:pool.landscape}];
   { // 不在当前这批里的标记（已进 exclude.txt 的，或上一批打标时留下的）不再算，免得混进这次的"复制标注"
     const ids=new Set(groups.flatMap(g=>g.list.map(x=>x.id)));
     for(const id of out)if(!ids.has(id))out.delete(id);
   }
   $('#info').textContent=LABEL
-    ?`打标（生成于 ${pool.built}）：点选你觉得可以放进网站的图，再点一次取消；没选的就当不行。标记自动存在这个浏览器里，可以分几次标。标完点"复制标注"，贴到 tools/data/include.txt 末尾，再运行 node tools/wallhaven-pool.mjs；或者直接告诉 Claude。`
+    ?`打标（生成于 ${pool.built}）：点选你觉得可以放进网站的图，再点一次取消；没选的就当不行。标记自动存在这个浏览器里，可以分几次标。标完点"复制标注"，贴到 tools/data/include.txt 末尾，再运行 node tools/wallhaven-pool.mjs。`
     :`图池生成于 ${pool.built}。点一张标记"不要"，再点一次取消；标完点"复制编号"，贴到 tools/data/exclude.txt 末尾，再运行 node tools/wallhaven-pool.mjs。`;
   if(LABEL)$('#copy').textContent='复制标注';
   for(const {name,use,list} of groups){

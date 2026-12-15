@@ -1,8 +1,9 @@
 ---
-// 首屏下面的五节：近事、履迹、所作、札记、嘉许。内容全部来自 src/content/。
+// 首屏下面的五节：近事、履迹、所作、札记、嘉许。内容全部来自 src/content/，标题与数量由 src/site.config.ts 控制。
 import { getCollection } from 'astro:content';
 import { getPosts, getProjects, isoDate, yearMonth } from '../lib/content';
 import { url } from '../lib/url';
+import { site } from '../site.config';
 import Section from './Section.astro';
 
 type Listed = 'news' | 'jobs' | 'awards';
@@ -17,21 +18,26 @@ const [news, jobs, projects, posts, awards] = await Promise.all([
   getPosts(),
   inFileOrder('awards'),
 ]);
-/** 首页只列最新的几篇札记，其余在 /writing/ */
-const LATEST = 4;
+const { sections, ui } = site;
 
 /** 机构字标的配色：浅色用给定的底色和字色，深色把字色压暗当底、底色当字。 */
 const tone = ([bg, fg]: [string, string]) =>
   `--lb:light-dark(${bg},color-mix(in oklab,${fg} 45%,#0f1012));--lc:light-dark(${fg},${bg})`;
 ---
 
-<Section id="news" title="近事" latin="News" headingId="news-h">
+<Section
+  id="news"
+  title={sections.news.title}
+  latin={sections.news.latin}
+  headingId="news-h"
+  navOwner={sections.news.navOwner}
+>
   <ul class="rows" id="news-list">
     {news.map(({ data }) => <li><time>{data.date}</time><span set:html={data.text} /></li>)}
   </ul>
 </Section>
 
-<Section id="experience" title="履迹" latin="Experience" headingId="exp-h">
+<Section id="experience" title={sections.experience.title} latin={sections.experience.latin} headingId="exp-h">
   <ul class="jobs" id="jobs">
     {
       jobs.map(({ data }) => (
@@ -49,16 +55,18 @@ const tone = ([bg, fg]: [string, string]) =>
   </ul>
 </Section>
 
-<Section id="projects" title="所作" latin="Projects" headingId="proj-h">
+<Section id="projects" title={sections.projects.title} latin={sections.projects.latin} headingId="proj-h">
   <ul class="projects" id="proj">
     {
       projects.map(({ id, data }) => (
         <li>
           <article class="proj">
             {data.image ? (
-              <div class="banner" style={`background-image:url("${encodeURI(url(data.image))}")`} />
+              <div class="banner">
+                <img class="banner-img" src={url(data.image)} alt="" loading="lazy" decoding="async" />
+              </div>
             ) : (
-              <div class="banner" data-random>
+              <div class="banner" data-random={site.portrait.mode === 'pool' ? '' : undefined}>
                 <span class="g" aria-hidden="true">{[...data.title][0]}</span>
               </div>
             )}
@@ -71,8 +79,8 @@ const tone = ([bg, fg]: [string, string]) =>
               </h3>
               <p>{data.summary}</p>
               {data.href && (
-                <a class="link more" href={data.href}>
-                  查看代码
+                <a class="link more" href={data.href} rel="noopener noreferrer">
+                  {sections.projects.codeLinkLabel}
                 </a>
               )}
               <div class="tags">{data.tags.map((t) => <span>{t}</span>)}</div>
@@ -84,10 +92,10 @@ const tone = ([bg, fg]: [string, string]) =>
   </ul>
 </Section>
 
-<Section id="writing" title="札记" latin="Writing" headingId="writing-h">
+<Section id="writing" title={sections.writing.title} latin={sections.writing.latin} headingId="writing-h">
   <ul class="rows posts" id="posts">
     {
-      posts.slice(0, LATEST).map(({ id, data }) => (
+      posts.slice(0, sections.writing.latestCount).map(({ id, data }) => (
         <li>
           <time datetime={isoDate(data.date)}>{yearMonth(data.date)}</time>
           <a href={url(`writing/${id}/`)}>
@@ -98,10 +106,10 @@ const tone = ([bg, fg]: [string, string]) =>
       ))
     }
   </ul>
-  <p class="all"><a class="link" href={url('writing/')}>全部 {posts.length} 篇札记</a></p>
+  <p class="all"><a class="link" href={url('writing/')}>{ui.allPostsText(posts.length)}</a></p>
 </Section>
 
-<Section id="awards" title="嘉许" latin="Honors" headingId="awards-h">
+<Section id="awards" title={sections.awards.title} latin={sections.awards.latin} headingId="awards-h">
   <ul class="rows" id="award-list">
     {awards.map(({ data }) => <li><time>{data.date}</time><span>{data.title}</span></li>)}
   </ul>

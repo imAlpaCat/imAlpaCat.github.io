@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      astro-and-tooling:
+        patterns:
+          - "astro*"
+          - "@astrojs/*"
+          - "@biomejs/*"
+          - "@fontsource-variable/*"
+          - "vitest"
+          - "typescript"
+    ignore:
+      # @playwright/test version must stay aligned with the Docker image tag in .github/workflows/ci.yml
+      - dependency-name: "@playwright/test"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

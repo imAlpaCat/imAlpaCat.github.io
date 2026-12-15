@@ -1,27 +1,39 @@
 ---
 import { url } from '../lib/url';
+import { type NavItem, site } from '../site.config';
 
 interface Props {
   home: boolean;
 }
 const { home } = Astro.props;
 // 顶栏：左边 >_< 标志、中间胶囊导航、右边深浅色开关。滚过首屏后三块各自浮起成液态玻璃（见 motion/glass.ts）。
-const sections = [
-  { id: 'about', label: '其人' },
-  { id: 'experience', label: '履迹' },
-  { id: 'projects', label: '所作' },
-  { id: 'writing', label: '札记' },
-  { id: 'awards', label: '嘉许' },
-];
-/** 首页上是本页锚点；子页面上指回首页的那一节，札记例外：指向札记目录 */
-const href = (id: string) => (home ? `#${id}` : id === 'writing' ? url('writing/') : url(`#${id}`));
+const firstId = site.nav[0]?.id ?? 'about';
+const href = (item: NavItem) =>
+  home ? `#${item.id}` : item.subpagePath ? url(item.subpagePath) : url(`#${item.id}`);
 ---
 
 <header class="top">
-  <a class="mono" href={home ? '#about' : url()} aria-label={home ? '回到顶部' : '回到首页'}><canvas id="mark" aria-hidden="true"></canvas></a>
-  <nav class="nav" aria-label="主导航">
+  <a class="mono" href={home ? `#${firstId}` : url()} aria-label={home ? site.ui.backToTop : site.ui.backToHome}>
+    {site.features.mark ? <canvas id="mark" aria-hidden="true" /> : <span class="mono-text" aria-hidden="true">&gt;_&lt;</span>}
+  </a>
+  <nav class="nav" aria-label={site.ui.mainNavLabel}>
     <i aria-hidden="true"></i>
-    {sections.map((s) => <a href={href(s.id)} data-id={s.id}>{s.label}</a>)}
+    {site.nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
   </nav>
-  <button class="round" type="button" id="theme" aria-label="切换深浅色"><canvas id="sunmoon" aria-hidden="true"></canvas></button>
+  <button
+    class="round"
+    type="button"
+    id="theme"
+    aria-label={site.ui.themeToggleLabel}
+    data-light-label={site.ui.switchToLightLabel}
+    data-dark-label={site.ui.switchToDarkLabel}
+  >
+    {
+      site.features.sunmoon ? (
+        <canvas id="sunmoon" aria-hidden="true" />
+      ) : (
+        <span class="theme-glyph" aria-hidden="true">◐</span>
+      )
+    }
+  </button>
 </header>

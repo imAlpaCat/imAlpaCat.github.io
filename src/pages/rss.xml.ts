@@ -5,12 +5,13 @@ import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
 import { getPosts } from '../lib/content';
 import { url } from '../lib/url';
+import { site } from '../site.config';
 
 export async function GET(context: APIContext) {
   const me = (await getEntry('profile', 'me'))!.data;
   const posts = await getPosts();
   return rss({
-    title: `${me.name}的札记`,
+    title: `${me.name}${site.ui.rssTitleSuffix}`,
     description: me.description,
     site: new URL(url(), context.site),
     items: posts.map(({ id, data }) => ({
@@ -19,6 +20,6 @@ export async function GET(context: APIContext) {
       pubDate: data.date,
       link: url(`writing/${id}/`),
     })),
-    customData: '<language>zh-cn</language>',
+    customData: `<language>${site.rssLang}</language>`,
   });
 }

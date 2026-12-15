@@ -19,11 +19,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { toSlimPool } from './slim-pool.mjs';
 
 const SITE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const DATA = path.join(SITE, 'tools/data'); // 打标记录、候选、标签缓存：只给工具用，不进网站
-const OUT = path.join(SITE, 'public/art/pool.json'),
-  CANDIDATES = path.join(DATA, 'candidates.json');
+const DATA = path.join(SITE, 'tools/data'); // 打标记录、候选、标签缓存与完整图池：只给工具用，不进网站
+const FULL_OUT = path.join(DATA, 'pool-full.json');
+const OUT = path.join(SITE, 'public/art/pool.json');
+const CANDIDATES = path.join(DATA, 'candidates.json');
 const CACHE = path.join(DATA, 'tags-cache.json');
 const UA = { 'user-agent': 'personal-site-pool/0.1' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -283,26 +285,25 @@ const landscape = L.out.收 || [];
 if (!portrait.length || !landscape.length)
   throw new Error(`图池是空的（竖图 ${portrait.length}、横图 ${landscape.length}），门槛可能设得太高`);
 const built = new Date().toISOString().slice(0, 10);
-fs.writeFileSync(
-  OUT,
-  JSON.stringify({
-    built,
-    from: 'wallhaven.cc：动漫分类、全年龄，按收藏数从高到低',
-    rule: {
-      labelMin,
-      ruleMin,
-      landscapeMin,
-      maxMB,
-      blockTags: BLOCK_TAGS,
-      sceneTags: SCENE_TAGS,
-      poseTags: POSE_TAGS,
-      included: included.size,
-      excluded: excluded.size,
-    },
-    portrait,
-    landscape,
-  }),
-);
+const fullPool = {
+  built,
+  from: 'wallhaven.cc：动漫分类、全年龄，按收藏数从高到低',
+  rule: {
+    labelMin,
+    ruleMin,
+    landscapeMin,
+    maxMB,
+    blockTags: BLOCK_TAGS,
+    sceneTags: SCENE_TAGS,
+    poseTags: POSE_TAGS,
+    included: included.size,
+    excluded: excluded.size,
+  },
+  portrait,
+  landscape,
+};
+fs.writeFileSync(FULL_OUT, JSON.stringify(fullPool));
+fs.writeFileSync(OUT, JSON.stringify(toSlimPool(fullPool)));
 const todo = P.out.等你标 || [];
 fs.writeFileSync(
   CANDIDATES,

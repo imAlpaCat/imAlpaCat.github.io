@@ -1,15 +1,21 @@
 ---
-// 找不到页面。GitHub Pages 遇到不存在的地址会返回这一页。
+// 找不到页面。GitHub Pages / Cloudflare / Vercel 遇到不存在的地址会返回这一页。
 import Base from '../layouts/Base.astro';
 import { url } from '../lib/url';
+import { site } from '../site.config';
 ---
 
-<Base title="找不到这个页面" description="这个地址没有对应的页面。" noindex>
+<Base title={site.ui.notFoundTitle} description={site.ui.notFoundDescription} noindex>
   <main id="main" class="doc missing">
     <header class="doc-head">
-      <h1>找不到这个页面</h1>
-      <p class="lead">地址可能打错了，或者页面已经挪走了。</p>
-      <p class="lead"><a class="link" href={url()}>回到首页</a>，或者看看<a class="link" href={url('writing/')}>全部札记</a>。</p>
+      <h1>{site.ui.notFoundTitle}</h1>
+      <p class="lead">{site.ui.notFoundLead}</p>
+      <p class="lead">
+        <a class="link" href={url()}>{site.ui.notFoundBackHome}</a>{site.ui.notFoundOr}<a
+          class="link"
+          href={url('writing/')}>{site.ui.notFoundAllPosts}</a
+        >。
+      </p>
     </header>
   </main>
 </Base>

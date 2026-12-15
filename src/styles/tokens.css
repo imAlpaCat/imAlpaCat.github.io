@@ -47,7 +47,12 @@
   --r: 12px;
   --w: 880px;
   --pad: 24px;
-  --sans: "Geist Variable", "Noto Sans SC Variable", sans-serif;
+  --sans:
+    "Geist Variable", "Noto Sans SC Variable", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", sans-serif;
+}
+:root[data-fonts="system"] {
+  --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
 }
 :root[data-theme="light"] {
   color-scheme: light;

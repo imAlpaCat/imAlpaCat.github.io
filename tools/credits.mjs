@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { site } from '../src/site.config.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POOL = path.join(ROOT, 'public/art/pool.json');
@@ -29,12 +30,17 @@ const table = (title, list) =>
     '',
   ].join('\n');
 
+const issueUrl = site.repoUrl ? `${site.repoUrl.replace(/\/$/, '')}/issues` : '';
+const takedownLine = issueUrl
+  ? `如果你是作者、不希望作品出现在这里，请[开一个 issue](${issueUrl})，会尽快移除。`
+  : '如果你是作者、不希望作品出现在这里，请联系站点维护者，会尽快移除。';
+
 const md = [
   '# 配图出处',
   '',
   '本站的随机插画和项目横幅取自 [Wallhaven](https://wallhaven.cc) 的动漫分类，**版权归各自的原作者所有**。',
   '这里只做非商业的个人展示，图片缩成了小尺寸的 WebP。首屏插画的左下角会链回它的出处，全部图片的出处列在下面。',
-  '如果你是作者、不希望作品出现在这里，请[开一个 issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues)，会尽快移除。',
+  takedownLine,
   '',
   `> 由 \`tools/credits.mjs\` 根据 \`public/art/pool.json\` 生成（图池生成于 ${pool.built}），不要手改。`,
   '',

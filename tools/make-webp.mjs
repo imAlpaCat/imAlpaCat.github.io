@@ -11,11 +11,15 @@
 //   node tools/make-webp.mjs [--cache <放着原图的目录>] [--redo portrait|landscape]
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { toSlimPool } from './slim-pool.mjs';
 
-const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
-const POOL = path.join(ROOT, 'public/art/pool.json'),
-  OUT = path.join(ROOT, 'public/art/img');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FULL_POOL = path.join(ROOT, 'tools/data/pool-full.json');
+const SLIM_POOL = path.join(ROOT, 'public/art/pool.json');
+const POOL = fs.existsSync(FULL_POOL) ? FULL_POOL : SLIM_POOL;
+const OUT = path.join(ROOT, 'public/art/img');
 const arg = process.argv.indexOf('--cache'),
   CACHE = arg > 0 ? process.argv[arg + 1] : null;
 const redoArg = process.argv.indexOf('--redo'),
@@ -83,7 +87,8 @@ async function worker() {
   }
 }
 await Promise.all(Array.from({ length: 4 }, worker));
-fs.writeFileSync(POOL, JSON.stringify(pool));
+fs.writeFileSync(FULL_POOL, JSON.stringify(pool));
+fs.writeFileSync(SLIM_POOL, JSON.stringify(toSlimPool(pool)));
 const mb = (b) => (b / 1e6).toFixed(1);
 console.log(
   `新转 ${made} 张（原 ${mb(inBytes)} MB → ${mb(outBytes)} MB），已有跳过 ${skipped} 张，失败 ${failed.length} 张`,

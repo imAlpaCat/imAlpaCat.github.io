@@ -48,36 +48,39 @@ const html = `<!doctype html><meta charset="utf-8">
 <main><h1>${esc(me.name)}<small>${esc(me.nameLatin)}</small></h1><p>${esc(me.role)}</p></main>
 <footer>${site}${base}</footer>`;
 
-const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: W, height: H } });
-// 写成临时文件再打开：直接 setContent 的页面读不了本地字体文件
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'og-'));
-fs.writeFileSync(path.join(tmp, 'card.html'), html);
-await page.goto(pathToFileURL(path.join(tmp, 'card.html')).href);
-await page.evaluate(async (text) => {
-  await Promise.all(
-    [200, 400, 500].flatMap((w) => [
-      document.fonts.load(`${w} 30px "Geist Variable"`, text),
-      document.fonts.load(`${w} 30px "Noto Sans SC Variable"`, text),
-    ]),
-  );
-  await document.fonts.ready;
-  const missing = ['Geist Variable', 'Noto Sans SC Variable'].filter(
-    (f) => ![...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'),
-  );
-  if (missing.length) throw new Error(`字体没有加载：${missing.join('、')}`);
-}, `${me.name}${me.nameLatin}${me.role}${site}${base}`);
-await page.evaluate((list) => {
-  const g = document.querySelector('canvas').getContext('2d');
-  for (const [x, y, r, a] of list) {
-    g.fillStyle = `rgba(79, 111, 146, ${a})`;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
-  }
-}, dots);
-const out = path.join(root, 'public/og.png');
-await page.screenshot({ path: out });
-await browser.close();
-fs.rmSync(tmp, { recursive: true });
-console.log(`已生成 ${path.relative(root, out)}`);
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  // 写成临时文件再打开：直接 setContent 的页面读不了本地字体文件
+  fs.writeFileSync(path.join(tmp, 'card.html'), html);
+  await page.goto(pathToFileURL(path.join(tmp, 'card.html')).href);
+  await page.evaluate(async (text) => {
+    await Promise.all(
+      [200, 400, 500].flatMap((w) => [
+        document.fonts.load(`${w} 30px "Geist Variable"`, text),
+        document.fonts.load(`${w} 30px "Noto Sans SC Variable"`, text),
+      ]),
+    );
+    await document.fonts.ready;
+    const missing = ['Geist Variable', 'Noto Sans SC Variable'].filter(
+      (f) => ![...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'),
+    );
+    if (missing.length) throw new Error(`字体没有加载：${missing.join('、')}`);
+  }, `${me.name}${me.nameLatin}${me.role}${site}${base}`);
+  await page.evaluate((list) => {
+    const g = document.querySelector('canvas').getContext('2d');
+    for (const [x, y, r, a] of list) {
+      g.fillStyle = `rgba(79, 111, 146, ${a})`;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.fill();
+    }
+  }, dots);
+  const out = path.join(root, 'public/og.png');
+  await page.screenshot({ path: out });
+  console.log(`已生成 ${path.relative(root, out)}`);
+} finally {
+  await browser.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+}

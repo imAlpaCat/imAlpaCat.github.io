@@ -3,8 +3,9 @@
 import { render } from 'astro:content';
 import Doc from '../../components/Doc.astro';
 import Base from '../../layouts/Base.astro';
-import { getPosts, isoDate, fullDate, type Post } from '../../lib/content';
+import { fullDate, getPosts, isoDate, type Post } from '../../lib/content';
 import { url } from '../../lib/url';
+import { site } from '../../site.config';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -26,20 +27,20 @@ const { title, summary, date } = post.data;
 
 <Base title={title} description={summary} section="writing" article={{ published: date }}>
   <Doc title={title} lead={summary} when={fullDate(date)} datetime={isoDate(date)}>
-    <a slot="crumb" class="crumb" href={url('writing/')}>札记</a>
+    <a slot="crumb" class="crumb" href={url('writing/')}>{site.sections.writing.title}</a>
     <Content />
     {
       (newer || older) && (
-        <nav slot="after" class="doc-pager" aria-label="上一篇和下一篇">
+        <nav slot="after" class="doc-pager" aria-label={site.ui.pagerLabel}>
           {older && (
             <a href={url(`writing/${older.id}/`)} rel="prev">
-              <small>更早</small>
+              <small>{site.ui.olderPostLabel}</small>
               {older.data.title}
             </a>
           )}
           {newer && (
             <a href={url(`writing/${newer.id}/`)} rel="next">
-              <small>更新</small>
+              <small>{site.ui.newerPostLabel}</small>
               {newer.data.title}
             </a>
           )}

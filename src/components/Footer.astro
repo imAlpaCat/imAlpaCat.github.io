@@ -1,16 +1,33 @@
 ---
-// 页尾：点阵格言 Per aspera ad astra 和小恐龙（画布，见 motion/runner.ts），画布的地平线就是页脚的分隔线。
+// 页尾：点阵格言和小恐龙（画布，见 motion/runner.ts），画布的地平线就是页脚的分隔线。
 import { getEntry } from 'astro:content';
+import { site } from '../site.config';
 
 const me = (await getEntry('profile', 'me'))!.data;
-const year = 2026;
+const nowYear = new Date().getFullYear();
+const yearText =
+  nowYear > site.copyrightStartYear ? `${site.copyrightStartYear}–${nowYear}` : String(site.copyrightStartYear);
 ---
 
 <footer>
-  <canvas
-    id="runner"
-    tabindex="0"
-    role="img"
-    aria-label="Per aspera ad astra。点一下开始小恐龙跳跃游戏：空格或上方向键跳，下方向键趴下。"></canvas>
-  <p>© {year} {me.name}。{me.footnote}</p>
+  {
+    site.features.runner ? (
+      <>
+        <canvas
+          id="runner"
+          data-motto={site.motto}
+          tabindex="0"
+          role="application"
+          aria-roledescription="interactive canvas game"
+          aria-label={site.ui.runnerAriaLabel(site.motto)}
+        />
+        <div class="sr-only" id="runner-live" aria-live="polite" aria-atomic="true" />
+      </>
+    ) : (
+      <p class="motto-static" aria-label={site.motto}>
+        {site.motto}
+      </p>
+    )
+  }
+  <p>© {yearText} {me.name}。{me.footnote}</p>
 </footer>

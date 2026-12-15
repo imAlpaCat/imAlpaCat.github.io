@@ -78,6 +78,10 @@
     opacity 0.25s,
     transform 0.4s;
 }
+.shuffle[hidden],
+.credit[hidden] {
+  display: none;
+}
 .shuffle svg {
   width: 15px;
   height: 15px;
@@ -114,7 +118,8 @@
   opacity: 1;
 }
 @media (hover: none) {
-  .shuffle {
+  .shuffle,
+  .credit {
     opacity: 1;
   }
 }

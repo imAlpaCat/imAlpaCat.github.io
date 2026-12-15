@@ -55,6 +55,7 @@ export function initNavPill(section: 'follow' | string | null) {
   const langSwitch = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
   if (follow && langSwitch) {
     langSwitch.addEventListener('click', () => {
+      spy();
       const baseHref = langSwitch.getAttribute('href')?.split('#')[0] ?? '';
       if (baseHref && activeId && activeId !== firstId) {
         langSwitch.setAttribute('href', `${baseHref}#${activeId}`);

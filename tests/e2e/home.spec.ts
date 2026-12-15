@@ -63,9 +63,10 @@ test('中英双语切换：顶栏按钮互跳并保留首页当前阅读区块',
   await expect(page).toHaveURL(/\/en\/#projects$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#proj-h')).toContainText(site.i18n.en.sections.projects.title);
+  await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', 'projects');
   // 再切回中文
   await page.locator('[data-lang-switch]').click();
-  await expect(page).toHaveURL(/\/(?:#projects)?$/);
+  await expect(page).toHaveURL(/\/#projects$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
 });
 

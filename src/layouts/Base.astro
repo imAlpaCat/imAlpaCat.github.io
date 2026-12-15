@@ -64,8 +64,6 @@ const shareImage = new URL(url(bundle.ogImage), Astro.site);
 const zhUrl = lang === 'zh' ? canonical : alternateUrl;
 const enUrl = lang === 'en' ? canonical : alternateUrl;
 
-const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><style>rect{fill:%2318191b}.a{fill:%23e2e5ea}.b{fill:%238fbbe6}@media (prefers-color-scheme:dark){rect{fill:%23e2e5ea}.a{fill:%2318191b}.b{fill:%231d5c96}}</style><rect width='32' height='32' rx='8'/><g class='a'><circle cx='3.2' cy='9.6' r='1.45'/><circle cx='6.4' cy='9.6' r='1.45'/><circle cx='9.6' cy='12.8' r='1.45'/><circle cx='12.8' cy='12.8' r='1.45'/><circle cx='16.0' cy='16.0' r='1.45'/><circle cx='9.6' cy='19.2' r='1.45'/><circle cx='12.8' cy='19.2' r='1.45'/><circle cx='3.2' cy='22.4' r='1.45'/><circle cx='6.4' cy='22.4' r='1.45'/></g><g class='b'><circle cx='22.4' cy='22.4' r='1.45'/><circle cx='25.6' cy='22.4' r='1.45'/><circle cx='28.8' cy='22.4' r='1.45'/></g></svg>`;
-
 const jsonLd = noindex
   ? null
   : article
@@ -145,7 +143,7 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
     {isBilingual() && <meta property="og:locale:alternate" content={otherBundle.ogLocale} />}
     <meta name="twitter:card" content="summary_large_image" />
     {article && <meta property="article:published_time" content={article.published.toISOString()} />}
-    <link rel="icon" href={favicon} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)" />
     {jsonLdText && <script is:inline type="application/ld+json" set:html={jsonLdText} />}

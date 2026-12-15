@@ -23,7 +23,7 @@ export function initGlass() {
     CSS.supports('background-image', '-moz-element(#page)') &&
     CSS.supports('filter', 'url(#lg-nav)');
 
-  const els = [['nav', $('.nav')] as const, ['mono', $('.mono')] as const, ['theme', $('#theme')] as const];
+  const els = [['nav', $('.nav')] as const, ['mono', $('.mono')] as const, ['controls', $('.controls')] as const];
   const glassEls = els.map(([, el]) => el);
 
   let lr = 0;

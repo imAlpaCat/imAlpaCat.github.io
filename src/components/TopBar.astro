@@ -1,39 +1,70 @@
 ---
-import { url } from '../lib/url';
+import { isBilingual, type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
 import { type NavItem, site } from '../site.config';
 
 interface Props {
+  lang: Locale;
   home: boolean;
+  alternateHref: string;
 }
-const { home } = Astro.props;
-// 顶栏：左边 >_< 标志、中间胶囊导航、右边深浅色开关。滚过首屏后三块各自浮起成液态玻璃（见 motion/glass.ts）。
-const firstId = site.nav[0]?.id ?? 'about';
+const { lang, home, alternateHref } = Astro.props;
+const bundle = localeBundle(lang);
+const otherBundle = localeBundle(otherLocale(lang));
+const showLang = isBilingual();
+// 顶栏严格保持三块液态玻璃：左 >_< 胶囊、中导航胶囊、右控制胶囊（EN/中 + 日月开关）。
+const firstId = bundle.nav[0]?.id ?? 'about';
 const href = (item: NavItem) =>
-  home ? `#${item.id}` : item.subpagePath ? url(item.subpagePath) : url(`#${item.id}`);
+  home ? `#${item.id}` : item.subpagePath ? localePath(lang, item.subpagePath) : localePath(lang, `#${item.id}`);
 ---
 
 <header class="top">
-  <a class="mono" href={home ? `#${firstId}` : url()} aria-label={home ? site.ui.backToTop : site.ui.backToHome}>
-    {site.features.mark ? <canvas id="mark" aria-hidden="true" /> : <span class="mono-text" aria-hidden="true">&gt;_&lt;</span>}
-  </a>
-  <nav class="nav" aria-label={site.ui.mainNavLabel}>
-    <i aria-hidden="true"></i>
-    {site.nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
-  </nav>
-  <button
-    class="round"
-    type="button"
-    id="theme"
-    aria-label={site.ui.themeToggleLabel}
-    data-light-label={site.ui.switchToLightLabel}
-    data-dark-label={site.ui.switchToDarkLabel}
+  <a
+    class="mono"
+    href={home ? `#${firstId}` : localePath(lang)}
+    aria-label={home ? bundle.ui.backToTop : bundle.ui.backToHome}
   >
     {
-      site.features.sunmoon ? (
-        <canvas id="sunmoon" aria-hidden="true" />
+      site.features.mark ? (
+        <canvas id="mark" aria-hidden="true" />
       ) : (
-        <span class="theme-glyph" aria-hidden="true">◐</span>
+        <span class="mono-text" aria-hidden="true">&gt;_&lt;</span>
       )
     }
-  </button>
+  </a>
+  <nav class="nav" aria-label={bundle.ui.mainNavLabel}>
+    <i aria-hidden="true"></i>
+    {bundle.nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
+  </nav>
+  <div class:list={['controls', { solo: !showLang }]}>
+    {
+      showLang && (
+        <a
+          class="lang-btn"
+          href={alternateHref}
+          hreflang={otherBundle.htmlLang}
+          aria-label={bundle.ui.switchLangLabel}
+          data-lang-switch
+          translate="no"
+        >
+          {bundle.ui.switchLangText}
+        </a>
+      )
+    }
+    <button
+      class="round"
+      type="button"
+      id="theme"
+      aria-label={bundle.ui.themeToggleLabel}
+      data-light-label={bundle.ui.switchToLightLabel}
+      data-dark-label={bundle.ui.switchToDarkLabel}
+    >
+      {
+        site.features.sunmoon ? (
+          <canvas id="sunmoon" aria-hidden="true" />
+        ) : (
+          <span class="theme-glyph" aria-hidden="true">◐</span>
+        )
+      }
+    </button>
+  </div>
 </header>

@@ -1,0 +1,59 @@
+---
+// 单篇札记视图：中英文共用；若另一语言存在同 id 译本则切换直达译本，否则安全回落到另一语言目录页。
+import { render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { resolveAlternateDetailPath } from '../lib/bilingual';
+import { fullDate, hasPostIn, isoDate, type PostEntry } from '../lib/content';
+import { type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
+import Doc from './Doc.astro';
+
+interface Props {
+  lang: Locale;
+  post: PostEntry;
+  newer?: PostEntry;
+  older?: PostEntry;
+}
+const { lang, post, newer, older } = Astro.props;
+const bundle = localeBundle(lang);
+const other = otherLocale(lang);
+const hasAlt = await hasPostIn(other, post.id);
+const alternateHref = resolveAlternateDetailPath(
+  hasAlt,
+  localePath(other, `writing/${post.id}/`),
+  localePath(other, 'writing/'),
+);
+const { Content } = await render(post);
+const { title, summary, date } = post.data;
+---
+
+<Base
+  lang={lang}
+  title={title}
+  description={summary}
+  section="writing"
+  alternateHref={alternateHref}
+  article={{ published: date }}
+>
+  <Doc title={title} lead={summary} when={fullDate(date)} datetime={isoDate(date)}>
+    <a slot="crumb" class="crumb" href={localePath(lang, 'writing/')}>{bundle.sections.writing.title}</a>
+    <Content />
+    {
+      (newer || older) && (
+        <nav slot="after" class="doc-pager" aria-label={bundle.ui.pagerLabel}>
+          {older && (
+            <a href={localePath(lang, `writing/${older.id}/`)} rel="prev">
+              <small>{bundle.ui.olderPostLabel}</small>
+              {older.data.title}
+            </a>
+          )}
+          {newer && (
+            <a href={localePath(lang, `writing/${newer.id}/`)} rel="next">
+              <small>{bundle.ui.newerPostLabel}</small>
+              {newer.data.title}
+            </a>
+          )}
+        </nav>
+      )
+    }
+  </Doc>
+</Base>

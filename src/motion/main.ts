@@ -1,7 +1,7 @@
-// 页面上全部动效的入口。全站共用的效果按 site.config.ts 的 features 开关启动，首页专有的只在首页启动。
+// 页面上全部动效的入口。全站共用的效果按 site.config.ts 的 features 开关启动，文案按 body[data-lang] 自动切换。
 
 import { base, url } from '../lib/url';
-import { site } from '../site.config';
+import { type Locale, site } from '../site.config';
 import { initGlass } from './glass';
 import { initMark } from './mark';
 import { initName } from './name';
@@ -16,7 +16,9 @@ import { initWaves } from './waves';
 
 export function start() {
   const home = document.body.dataset.page === 'home';
-  const { features, portrait, ui } = site;
+  const lang = (document.body.dataset.lang === 'en' ? 'en' : 'zh') as Locale;
+  const { ui } = site.i18n[lang];
+  const { features, portrait } = site;
   // 先初始化海浪，确保 static 头像命中缓存时 bus.tintFrom 已就绪
   if (features.waves) initWaves();
   if (home) {
@@ -24,8 +26,9 @@ export function start() {
       mode: portrait.mode,
       poolUrl: portrait.mode === 'pool' ? url(portrait.poolUrl) : '',
       base,
-      alt: portrait.alt,
+      alt: ui.portraitAlt,
       creditPrefix: ui.creditPrefix,
+      creditJoiner: ui.creditJoiner,
       creditPrimaryLabel: ui.creditPrimaryLabel,
       creditSourceLabel: ui.creditSourceLabel,
     });
@@ -36,7 +39,13 @@ export function start() {
   initTheme();
   if (features.sunmoon) initSunMoon();
   if (features.glass) initGlass();
-  if (features.runner) initRunner();
+  if (features.runner) {
+    initRunner({
+      start: ui.runnerStart,
+      milestone: ui.runnerMilestone,
+      gameOver: ui.runnerGameOver,
+    });
+  }
   if (features.totop) initTotop();
   if (features.pointer) initPointer();
 }

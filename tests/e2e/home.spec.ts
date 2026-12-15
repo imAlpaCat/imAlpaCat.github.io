@@ -2,11 +2,12 @@ import { expect, test } from '@playwright/test';
 import { site } from '../../src/site.config';
 import { projectsInOrder, publishedPosts, yamlList } from '../support/content';
 
+const zh = site.i18n.zh;
 const news = yamlList<{ text: string }>('news');
 const projects = projectsInOrder();
 const posts = publishedPosts();
 
-// 首页的交互行为与跨引擎验证（期望值全部从配置与内容文件推导，改内容或文案后无需改测试）。
+// 首页的交互行为、中英双语切换与跨引擎验证。
 
 test('打开页面没有脚本报错，主地标、配图和内容都在', async ({ page }) => {
   const errors: string[] = [];
@@ -33,7 +34,7 @@ test('内容按顺序显示：近事按文件顺序，项目按 order，札记�
   await expect(page.locator('#news-list li > span')).toHaveText(news.map((n) => plain(n.text)));
   await expect(page.locator('#proj h3 a')).toHaveText(projects.map((p) => p.title));
   await expect(page.locator('#posts b')).toHaveText(
-    posts.slice(0, site.sections.writing.latestCount).map((p) => p.title),
+    posts.slice(0, zh.sections.writing.latestCount).map((p) => p.title),
   );
 });
 
@@ -51,38 +52,56 @@ test('项目卡片和札记都能点进详情页', async ({ page }) => {
   await expect(page.locator('h1')).toHaveText(posts[0].title);
 });
 
+test('中英双语切换：顶栏按钮互跳并保留首页当前阅读区块', async ({ page }) => {
+  test.skip(site.locales.length < 2, '单语言模式下跳过');
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+  // 滚到项目区再切英文，应直接定位到 /en/#projects
+  await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', 'projects');
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(/\/en\/#projects$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('#proj-h')).toContainText(site.i18n.en.sections.projects.title);
+  // 再切回中文
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(/\/(?:#projects)?$/);
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+});
+
 test('深浅色开关：切换后记住，刷新还在', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('./');
   await page.locator('#theme').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('#theme')).toHaveAttribute('aria-label', site.ui.switchToLightLabel);
+  await expect(page.locator('#theme')).toHaveAttribute('aria-label', zh.ui.switchToLightLabel);
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('导航胶囊跟着滚动走，顶栏滚过之后浮起', async ({ page }) => {
   await page.goto('./');
-  await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', site.nav[0].id);
+  await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', zh.nav[0].id);
   await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
   await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', 'projects');
   await expect(page.locator('html')).toHaveClass(/lifted/);
 });
 
-test('液态玻璃：Chromium 上给每块看得见的玻璃生成一个位移滤镜', async ({ page, browserName, isMobile }) => {
+test('液态玻璃：Chromium 上给三块看得见的玻璃生成位移滤镜', async ({ page, browserName, isMobile }) => {
   test.skip(browserName !== 'chromium' || !site.features.glass, '只在 Chromium 开启液态玻璃时跑');
   await page.goto('./');
   await expect(page.locator('html')).toHaveClass(/\blg\b/);
-  const ids = isMobile ? ['nav', 'theme'] : ['nav', 'mono', 'theme'];
+  const ids = isMobile ? ['nav', 'controls'] : ['nav', 'mono', 'controls'];
   for (const id of ids) await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
   await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
+  await expect(page.locator('.controls')).toHaveCSS('--lgf', 'url(#lg-controls)');
 });
 
 test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠、滚动对齐', async ({ page, browserName }) => {
   test.skip(browserName !== 'firefox' || !site.features.glass, '只在 Firefox 开启液态玻璃时跑');
   await page.goto('./');
   await expect(page.locator('html')).toHaveClass(/\blg-ff\b/);
-  for (const id of ['nav', 'mono', 'theme']) {
+  for (const id of ['nav', 'mono', 'controls']) {
     await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
     await expect(page.locator(`filter#lg-${id} feGaussianBlur`)).toHaveAttribute('edgeMode', 'duplicate');
   }
@@ -202,9 +221,11 @@ test('开了“减少动态效果”：正常显示，画面静止不动', async
   expect(errors).toEqual([]);
 });
 
-test('手机宽度下没有横向滚动条', async ({ page }) => {
+test('手机 360px 宽度下中英文首页均无横向滚动条', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto('./');
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  for (const path of ['./', 'en/']) {
+    await page.goto(path);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    expect(overflow, path).toBeLessThanOrEqual(0);
+  }
 });

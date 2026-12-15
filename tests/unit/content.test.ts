@@ -10,23 +10,28 @@ const root = path.resolve(import.meta.dirname, '../..');
 const read = (p: string) => fs.readFileSync(path.join(root, p), 'utf8');
 
 describe('src/content 列表文件', () => {
-  for (const name of ['news', 'jobs', 'awards']) {
-    it(`${name}.yaml：每项有 id，且互不重复`, () => {
-      const items = parse(read(`src/content/${name}.yaml`)) as { id?: string }[];
-      expect(items.length).toBeGreaterThan(0);
-      const ids = items.map((x) => x.id);
-      expect(ids.every(Boolean)).toBe(true);
-      expect(new Set(ids).size).toBe(ids.length);
-    });
+  for (const dir of ['', 'en/']) {
+    for (const name of ['news', 'jobs', 'awards']) {
+      it(`${dir}${name}.yaml：每项有 id，且互不重复`, () => {
+        const items = parse(read(`src/content/${dir}${name}.yaml`)) as { id?: string }[];
+        expect(items.length).toBeGreaterThan(0);
+        const ids = items.map((x) => x.id);
+        expect(ids.every(Boolean)).toBe(true);
+        expect(new Set(ids).size).toBe(ids.length);
+      });
+    }
   }
 });
 
 describe('site.config.ts 与静态资源一致性', () => {
-  it('顶栏导航项非空且 id 互不重复', () => {
-    expect(site.nav.length).toBeGreaterThan(0);
-    const ids = site.nav.map((n) => n.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
+  for (const lang of site.locales) {
+    it(`${lang} 顶栏导航项非空且 id 互不重复`, () => {
+      const nav = site.i18n[lang].nav;
+      expect(nav.length).toBeGreaterThan(0);
+      const ids = nav.map((n) => n.id);
+      expect(new Set(ids).size).toBe(ids.length);
+    });
+  }
 
   it('首屏插画配置与本地文件一致', () => {
     if (site.portrait.mode === 'static') {
@@ -41,7 +46,6 @@ describe('site.config.ts 与静态资源一致性', () => {
       landscape: { id: string; img?: string; page?: string }[];
       rule?: unknown;
     };
-    // 公开图池清单不应包含内部过滤规则（blockTags 等）
     expect(pool.rule).toBeUndefined();
     const all = [...pool.portrait, ...pool.landscape];
     expect(all.length).toBeGreaterThan(0);

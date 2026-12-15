@@ -94,7 +94,7 @@ button {
   .doc-body pre {
     border: 1px solid CanvasText;
   }
-  .lifted :is(.nav, .mono, #theme) {
+  .lifted :is(.nav, .mono, .controls) {
     background: Canvas;
     border: 1px solid CanvasText;
   }

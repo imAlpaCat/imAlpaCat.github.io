@@ -1,51 +1,20 @@
 ---
-// 一篇札记：/writing/<文件名>/
-import { render } from 'astro:content';
-import Doc from '../../components/Doc.astro';
-import Base from '../../layouts/Base.astro';
-import { fullDate, getPosts, isoDate, type Post } from '../../lib/content';
-import { url } from '../../lib/url';
-import { site } from '../../site.config';
+import PostDetailView from '../../components/PostDetailView.astro';
+import { getOwnPosts, type PostEntry } from '../../lib/content';
 
 export async function getStaticPaths() {
-  const posts = await getPosts();
-  // 前后篇按时间顺序：newer 是比这篇新的那篇
+  const posts = await getOwnPosts('zh');
   return posts.map((post, i) => ({
     params: { id: post.id },
     props: { post, newer: posts[i - 1], older: posts[i + 1] },
   }));
 }
 interface Props {
-  post: Post;
-  newer?: Post;
-  older?: Post;
+  post: PostEntry;
+  newer?: PostEntry;
+  older?: PostEntry;
 }
 const { post, newer, older } = Astro.props;
-const { Content } = await render(post);
-const { title, summary, date } = post.data;
 ---
 
-<Base title={title} description={summary} section="writing" article={{ published: date }}>
-  <Doc title={title} lead={summary} when={fullDate(date)} datetime={isoDate(date)}>
-    <a slot="crumb" class="crumb" href={url('writing/')}>{site.sections.writing.title}</a>
-    <Content />
-    {
-      (newer || older) && (
-        <nav slot="after" class="doc-pager" aria-label={site.ui.pagerLabel}>
-          {older && (
-            <a href={url(`writing/${older.id}/`)} rel="prev">
-              <small>{site.ui.olderPostLabel}</small>
-              {older.data.title}
-            </a>
-          )}
-          {newer && (
-            <a href={url(`writing/${newer.id}/`)} rel="next">
-              <small>{site.ui.newerPostLabel}</small>
-              {newer.data.title}
-            </a>
-          )}
-        </nav>
-      )
-    }
-  </Doc>
-</Base>
+<PostDetailView lang="zh" post={post} newer={newer} older={older} />

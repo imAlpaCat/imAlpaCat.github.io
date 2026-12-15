@@ -1,0 +1,10 @@
+# Recent updates (displayed in file order, newest first).
+- id: site-rewrite
+  date: "2026.12"
+  text: Rebuilt this personal site with Astro and zero frontend framework runtime; curated ~400 illustrations from 10k+ candidates through model filtering and three manual rounds.
+- id: roma-repro
+  date: "2026.12"
+  text: Started reproducing RoMA‑27B results on LIBERO‑Pro using a single A800 GPU.
+- id: agent-infra
+  date: "2026.12"
+  text: Organized a shared server handbook and skill set across coding agents — cluster jobs, network proxies, and strict safety boundaries.

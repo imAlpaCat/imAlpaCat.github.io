@@ -22,6 +22,7 @@ export interface PortraitOptions {
   base: string;
   alt: string;
   creditPrefix: string;
+  creditJoiner: string;
   creditPrimaryLabel: string;
   creditSourceLabel: string;
 }
@@ -57,7 +58,7 @@ export function initPortrait(opts: PortraitOptions) {
         `<a href="${esc(srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(opts.creditSourceLabel)}</a>`,
       );
     }
-    return parts.length ? `${esc(opts.creditPrefix)}${parts.join('，')}` : '';
+    return parts.length ? `${esc(opts.creditPrefix)}${parts.join(esc(opts.creditJoiner))}` : '';
   };
 
   function showPortrait(tries = 3) {

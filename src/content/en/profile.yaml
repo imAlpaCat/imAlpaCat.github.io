@@ -1,0 +1,14 @@
+# English profile mirror (paired with src/content/profile.yaml).
+name: Lin Ye
+nameLatin: 林野
+role: Embodied AI Research Engineer focusing on VLA evaluation & reproduction
+description: Lin Ye, Embodied AI Research Engineer working on reproducible evaluation of Vision-Language-Action models.
+shareDescription: Embodied AI Research Engineer — VLA evaluation, reproducible benchmarks, experiment tooling, and curated art.
+email: hi@example.com
+github: https://github.com/imAlpaCat
+bio:
+  - text: I work with Vision-Language-Action (VLA) models — getting published papers running in simulation, building fair and reproducible evaluation harnesses, and pinpointing the exact conditions where policies break down.
+  - text: 'Lately I have been studying perturbation robustness for large VLA models: measuring how much success rates drop — and at which phase of a rollout — when object poses, instruction phrasing, and camera viewpoints shift. I care deeply about research engineering too; clean scaffolding lowers the marginal cost of every next idea, and my tools live on <a href="https://github.com/imAlpaCat" rel="noopener noreferrer">GitHub</a>.'
+  - text: Outside work I collect anime illustrations. The portrait on the left changes on every visit — hand-curated down from over ten thousand candidates.
+    quiet: true
+footnote: Name, email, experience, and honors are sample placeholders; artwork belongs to its original artists (see portrait credits).

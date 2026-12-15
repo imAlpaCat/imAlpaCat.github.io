@@ -1,37 +1,14 @@
 ---
-// 一个项目的详情页：/projects/<文件名>/
-import { type CollectionEntry, render } from 'astro:content';
-import Doc from '../../components/Doc.astro';
-import Base from '../../layouts/Base.astro';
-import { getProjects } from '../../lib/content';
-import { url } from '../../lib/url';
-import { site } from '../../site.config';
+import ProjectDetailView from '../../components/ProjectDetailView.astro';
+import { getOwnProjects, type ProjectEntry } from '../../lib/content';
 
 export async function getStaticPaths() {
-  return (await getProjects()).map((project) => ({ params: { id: project.id }, props: { project } }));
+  return (await getOwnProjects('zh')).map((project) => ({ params: { id: project.id }, props: { project } }));
 }
 interface Props {
-  project: CollectionEntry<'projects'>;
+  project: ProjectEntry;
 }
 const { project } = Astro.props;
-const { Content } = await render(project);
-const { title, summary, year, tags, href } = project.data;
-const { projects } = site.sections;
 ---
 
-<Base title={title} description={summary} section="projects">
-  <Doc title={title} lead={summary} when={year}>
-    <a slot="crumb" class="crumb" href={url('#projects')}>{projects.title}</a>
-    <div slot="meta" class="doc-meta">
-      <div class="tags">{tags.map((t) => <span>{t}</span>)}</div>
-      {
-        href && (
-          <a class="link" href={href} rel="noopener noreferrer">
-            {projects.codeLinkLabel}
-          </a>
-        )
-      }
-    </div>
-    <Content />
-  </Doc>
-</Base>
+<ProjectDetailView lang="zh" project={project} />

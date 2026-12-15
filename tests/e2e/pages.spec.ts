@@ -3,7 +3,7 @@ import config from '../../astro.config.mjs';
 import { site } from '../../src/site.config';
 import { projectsInOrder, publishedPosts } from '../support/content';
 
-// 首页以外的页面：文章、札记目录、项目详情、404、RSS、站点地图、robots.txt 与 JSON-LD。
+// 首页以外的页面：中英文文章、目录、项目详情、404、双语 RSS、hreflang、站点地图、robots.txt 与 JSON-LD。
 
 const posts = publishedPosts();
 const projects = projectsInOrder();
@@ -18,9 +18,17 @@ function watchErrors(page: Page) {
   return errors;
 }
 
-test('每个子页面都能打开，没有脚本报错，动效照常运行', async ({ page }) => {
+test('中英文子页面都能打开，没有脚本报错，动效照常运行', async ({ page }) => {
   const errors = watchErrors(page);
-  const paths = ['writing/', ...posts.map((p) => `writing/${p.id}/`), ...projects.map((p) => `projects/${p.id}/`)];
+  const paths = [
+    'writing/',
+    'en/',
+    'en/writing/',
+    ...posts.map((p) => `writing/${p.id}/`),
+    ...posts.map((p) => `en/writing/${p.id}/`),
+    ...projects.map((p) => `projects/${p.id}/`),
+    ...projects.map((p) => `en/projects/${p.id}/`),
+  ];
   for (const path of paths) {
     const res = await page.goto(path);
     expect(res?.status(), path).toBe(200);
@@ -32,7 +40,7 @@ test('每个子页面都能打开，没有脚本报错，动效照常运行', as
   expect(errors).toEqual([]);
 });
 
-test('文章页：标题、日期、导航选中、前后篇链接与结构化数据正确', async ({ page }) => {
+test('文章页：标题、日期、导航选中、前后篇、hreflang、结构化数据与语言直切正确', async ({ page }) => {
   test.skip(posts.length < 2, '至少要有两篇札记才有前后篇');
   const [newest, second] = posts;
   await page.goto(`writing/${second.id}/`);
@@ -45,9 +53,17 @@ test('文章页：标题、日期、导航选中、前后篇链接与结构化�
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}');
   expect(ld['@type']).toBe('BlogPosting');
   expect(ld.headline).toBe(second.title);
+  // hreflang 双语互链与语言直切到对应英文译文
+  await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
+    'href',
+    abs(`en/writing/${second.id}/`),
+  );
+  await page.locator('[data-lang-switch]').click();
+  await expect(page).toHaveURL(new RegExp(`/en/writing/${second.id}/$`));
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 });
 
-test('子页面的顶栏：栏目指回首页对应位置，札记指向目录', async ({ page }) => {
+test('子页面的顶栏：栏目指回对应语言首页位置，札记指向目录', async ({ page }) => {
   await page.goto(`projects/${projects[0].id}/`);
   await expect(page.locator('.nav [aria-current]')).toHaveAttribute('data-id', 'projects');
   await expect(page.locator('.nav a[data-id="experience"]')).toHaveAttribute(
@@ -68,17 +84,24 @@ test('札记目录列出全部文章，从新到旧', async ({ page }) => {
 test('不存在的地址显示 404 页', async ({ page }) => {
   const res = await page.goto('no-such-page/');
   expect(res?.status()).toBe(404);
-  await expect(page.locator('h1')).toHaveText(site.ui.notFoundTitle);
+  await expect(page.locator('h1')).toHaveText(site.i18n.zh.ui.notFoundTitle);
   await expect(page.locator('.nav [aria-current]')).toHaveCount(0);
 });
 
-test('RSS、站点地图与 robots.txt 完整且地址绝对正确', async ({ request }) => {
+test('中英文 RSS、站点地图与 robots.txt 完整且地址绝对正确', async ({ request }) => {
   const rss = await (await request.get('rss.xml')).text();
   for (const p of posts) expect(rss).toContain(abs(`writing/${p.id}/`));
   expect(rss.match(/<item>/g)).toHaveLength(posts.length);
 
+  const rssEn = await (await request.get('en/rss.xml')).text();
+  for (const p of posts) expect(rssEn).toContain(abs(`en/writing/${p.id}/`));
+  expect(rssEn.match(/<item>/g)).toHaveLength(posts.length);
+
   const sitemap = await (await request.get('sitemap-0.xml')).text();
-  for (const p of posts) expect(sitemap).toContain(abs(`writing/${p.id}/`));
+  for (const p of posts) {
+    expect(sitemap).toContain(abs(`writing/${p.id}/`));
+    expect(sitemap).toContain(abs(`en/writing/${p.id}/`));
+  }
   for (const p of projects) expect(sitemap).toContain(abs(`projects/${p.id}/`));
   expect(sitemap).not.toContain(abs('404'));
 
@@ -86,14 +109,17 @@ test('RSS、站点地图与 robots.txt 完整且地址绝对正确', async ({ re
   expect(robots).toContain(`Sitemap: ${abs('sitemap-index.xml')}`);
 });
 
-test('分享信息：每页有自己的标题、描述和绝对地址的卡片图', async ({ page, request }) => {
+test('中英文分享信息：每页有自己的标题、描述与对应语言的卡片图', async ({ page, request }) => {
   const post = posts[0];
   await page.goto(`writing/${post.id}/`);
   const meta = (p: string) => page.locator(`meta[property="${p}"]`);
   await expect(meta('og:title')).toHaveAttribute('content', post.title);
   await expect(meta('og:description')).toHaveAttribute('content', post.summary);
   await expect(meta('og:type')).toHaveAttribute('content', 'article');
-  const image = await meta('og:image').getAttribute('content');
-  expect(image).toBe(abs('og.png'));
+  expect(await meta('og:image').getAttribute('content')).toBe(abs('og.png'));
   expect((await request.get('og.png')).status()).toBe(200);
+
+  await page.goto('en/');
+  expect(await meta('og:image').getAttribute('content')).toBe(abs('og-en.png'));
+  expect((await request.get('og-en.png')).status()).toBe(200);
 });

@@ -1,0 +1,19 @@
+---
+// 首页视图：中英文共用，由 pages/index.astro 与 pages/en/index.astro 传入 lang。
+import Base from '../layouts/Base.astro';
+import { type Locale, localePath, otherLocale } from '../lib/i18n';
+import Hero from './Hero.astro';
+import Sections from './Sections.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+---
+
+<Base lang={lang} home main="main" alternateHref={localePath(otherLocale(lang))}>
+  <main id="main">
+    <Hero lang={lang} />
+    <Sections lang={lang} />
+  </main>
+</Base>

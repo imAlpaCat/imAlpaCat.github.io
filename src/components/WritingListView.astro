@@ -1,0 +1,56 @@
+---
+// 札记目录视图：按年份分组，优先当前语言，未翻译的另一语言文章也列出并附带淡色语言徽标。
+import Base from '../layouts/Base.astro';
+import { getListingPosts, isoDate } from '../lib/content';
+import { type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const bundle = localeBundle(lang);
+const posts = await getListingPosts(lang);
+const years = [...new Set(posts.map((p) => p.entry.data.date.getUTCFullYear()))];
+const md = (d: Date) => `${String(d.getUTCMonth() + 1).padStart(2, '0')}.${String(d.getUTCDate()).padStart(2, '0')}`;
+const { writing } = bundle.sections;
+---
+
+<Base
+  lang={lang}
+  title={writing.title}
+  description={bundle.ui.writingDescription}
+  section="writing"
+  alternateHref={localePath(otherLocale(lang), 'writing/')}
+>
+  <main id="main" class="listing">
+    <h1>{writing.title} <small translate="no">{writing.latin}</small></h1>
+    <p class="listing-note">
+      {bundle.ui.writingNotePrefix(posts.length)}<a class="link" href={localePath(lang, 'rss.xml')}>RSS</a>{
+        bundle.ui.writingNoteRssSuffix
+      }
+    </p>
+    {
+      years.map((y) => (
+        <section aria-labelledby={`y${y}`}>
+          <h2 id={`y${y}`}>{y}</h2>
+          <ul class="rows posts">
+            {posts
+              .filter((p) => p.entry.data.date.getUTCFullYear() === y)
+              .map(({ entry: { data }, href, isFallback }) => (
+                <li>
+                  <time datetime={isoDate(data.date)}>{md(data.date)}</time>
+                  <a href={href}>
+                    <b>
+                      {data.title}
+                      {isFallback && <em class="lang-tag">{bundle.ui.untranslatedBadge}</em>}
+                    </b>
+                    <span>{data.summary}</span>
+                  </a>
+                </li>
+              ))}
+          </ul>
+        </section>
+      ))
+    }
+  </main>
+</Base>

@@ -240,3 +240,18 @@
   margin: 16px 0 0;
   font-size: var(--t-s);
 }
+/* 跨语言回退展示（例如英文目录下展示尚未翻译的中文文章）的淡色语言徽标 */
+.lang-tag {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--hover);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.7;
+  color: var(--faint);
+  vertical-align: 1px;
+}

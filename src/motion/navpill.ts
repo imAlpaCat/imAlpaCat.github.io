@@ -23,9 +23,12 @@ export function initNavPill(section: 'follow' | string | null) {
   const firstId = links[0]?.dataset.id ?? '';
   const lastId = links.at(-1)?.dataset.id ?? firstId;
 
+  let activeId = firstId;
+
   function select(id: string) {
     const a = links.find((l) => l.dataset.id === id);
     if (!a) return;
+    activeId = id;
     for (const l of links) l.toggleAttribute('aria-current', l === a);
     pill.style.width = `${a.offsetWidth}px`;
     pill.style.translate = `${a.offsetLeft}px 0`;
@@ -48,8 +51,19 @@ export function initNavPill(section: 'follow' | string | null) {
 
   const lift = () => root.classList.toggle('lifted', scrollY > 48);
 
+  // 首页切换语言时保留当前阅读区块（如在 #projects 点击 EN 直接跳到 /en/#projects）
+  const langSwitch = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
+  if (follow && langSwitch) {
+    langSwitch.addEventListener('click', () => {
+      const baseHref = langSwitch.getAttribute('href')?.split('#')[0] ?? '';
+      if (baseHref && activeId && activeId !== firstId) {
+        langSwitch.setAttribute('href', `${baseHref}#${activeId}`);
+      }
+    });
+  }
+
   // 玻璃上的高光跟着鼠标走
-  for (const el of document.querySelectorAll<HTMLElement>('.nav,.mono,#theme')) {
+  for (const el of document.querySelectorAll<HTMLElement>('.nav,.mono,.controls')) {
     el.addEventListener('pointermove', (e: PointerEvent) => {
       const b = el.getBoundingClientRect();
       el.style.setProperty('--gx', `${e.clientX - b.left}px`);

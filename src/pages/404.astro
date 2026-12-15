@@ -1,20 +1,23 @@
 ---
 // 找不到页面。GitHub Pages / Cloudflare / Vercel 遇到不存在的地址会返回这一页。
 import Base from '../layouts/Base.astro';
-import { url } from '../lib/url';
+import { localeBundle, localePath } from '../lib/i18n';
 import { site } from '../site.config';
+
+const lang = site.defaultLocale;
+const { ui } = localeBundle(lang);
 ---
 
-<Base title={site.ui.notFoundTitle} description={site.ui.notFoundDescription} noindex>
+<Base lang={lang} title={ui.notFoundTitle} description={ui.notFoundDescription} noindex>
   <main id="main" class="doc missing">
     <header class="doc-head">
-      <h1>{site.ui.notFoundTitle}</h1>
-      <p class="lead">{site.ui.notFoundLead}</p>
+      <h1>{ui.notFoundTitle}</h1>
+      <p class="lead">{ui.notFoundLead}</p>
       <p class="lead">
-        <a class="link" href={url()}>{site.ui.notFoundBackHome}</a>{site.ui.notFoundOr}<a
+        <a class="link" href={localePath(lang)}>{ui.notFoundBackHome}</a>{ui.notFoundOr}<a
           class="link"
-          href={url('writing/')}>{site.ui.notFoundAllPosts}</a
-        >。
+          href={localePath(lang, 'writing/')}>{ui.notFoundAllPosts}</a
+        >{ui.notFoundEnd}
       </p>
     </header>
   </main>

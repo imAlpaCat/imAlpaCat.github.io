@@ -1,8 +1,9 @@
 ---
-// 所有页面共用的外壳：<head>、JSON-LD 结构化数据、背景点阵画布、玻璃顶栏、回到顶部按钮，以及动效脚本入口。
-import { getEntry } from 'astro:content';
+// 所有页面共用的外壳：<head>（含 hreflang 双语互链与 JSON-LD）、背景画布、三岛玻璃顶栏、回到顶部按钮与动效入口。
 import Footer from '../components/Footer.astro';
 import TopBar from '../components/TopBar.astro';
+import { getProfile } from '../lib/content';
+import { isBilingual, type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
 import { url } from '../lib/url';
 import { site } from '../site.config';
 // 字体由 astro.config.mjs 的 virtual:site-fonts 按 site.fonts 开关按需注入（选 system 时 0 KB 字体文件）
@@ -18,7 +19,9 @@ import '../styles/pointer.css';
 import '../styles/responsive.css';
 
 interface Props {
-  /** 页面标题；不写就是“某某的个人站” */
+  /** 当前页面语言（默认 zh） */
+  lang?: Locale;
+  /** 页面标题；不写则用默认站点标题 */
   title?: string;
   description?: string;
   /** 首页：有随机插画、名字和按滚动位置跟随的导航 */
@@ -29,23 +32,38 @@ interface Props {
   main?: string;
   /** 不让搜索引擎收录、不写 canonical（404 页） */
   noindex?: boolean;
+  /** 另一语言对应页面的站内路径（含 base，由调用页计算；缺省跳回另一语言首页） */
+  alternateHref?: string;
   /** 文章页：分享与结构化数据标成文章，带上发布日期 */
   article?: { published: Date };
 }
-const me = (await getEntry('profile', 'me'))!.data;
+
+const lang = Astro.props.lang ?? site.defaultLocale;
+const other = otherLocale(lang);
+const bundle = localeBundle(lang);
+const otherBundle = localeBundle(other);
+const me = await getProfile(lang);
+const defaultTitle = bundle.ui.homeTitleSuffix ? `${me.name}${bundle.ui.homeTitleSuffix}` : me.name;
+
 const {
-  title = `${me.name}${site.ui.homeTitleSuffix}`,
+  title = defaultTitle,
   description = me.description,
   home = false,
   section,
   main = 'main',
   article,
   noindex = false,
+  alternateHref = localePath(other),
 } = Astro.props;
+
 const fullTitle = home ? title : `${title} | ${me.name}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const homeUrl = new URL(url(), Astro.site);
-const shareImage = new URL(url('og.png'), Astro.site);
+const alternateUrl = new URL(alternateHref, Astro.site);
+const homeUrl = new URL(localePath(lang), Astro.site);
+const shareImage = new URL(url(bundle.ogImage), Astro.site);
+const zhUrl = lang === 'zh' ? canonical : alternateUrl;
+const enUrl = lang === 'en' ? canonical : alternateUrl;
+
 const favicon = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><style>rect{fill:%2318191b}.a{fill:%23e2e5ea}.b{fill:%238fbbe6}@media (prefers-color-scheme:dark){rect{fill:%23e2e5ea}.a{fill:%2318191b}.b{fill:%231d5c96}}</style><rect width='32' height='32' rx='8'/><g class='a'><circle cx='3.2' cy='9.6' r='1.45'/><circle cx='6.4' cy='9.6' r='1.45'/><circle cx='9.6' cy='12.8' r='1.45'/><circle cx='12.8' cy='12.8' r='1.45'/><circle cx='16.0' cy='16.0' r='1.45'/><circle cx='9.6' cy='19.2' r='1.45'/><circle cx='12.8' cy='19.2' r='1.45'/><circle cx='3.2' cy='22.4' r='1.45'/><circle cx='6.4' cy='22.4' r='1.45'/></g><g class='b'><circle cx='22.4' cy='22.4' r='1.45'/><circle cx='25.6' cy='22.4' r='1.45'/><circle cx='28.8' cy='22.4' r='1.45'/></g></svg>`;
 
 const jsonLd = noindex
@@ -59,8 +77,8 @@ const jsonLd = noindex
         datePublished: article.published.toISOString(),
         url: canonical.href,
         image: shareImage.href,
-        inLanguage: site.lang,
-        author: { '@type': 'Person', name: me.name, alternateName: me.nameLatin, url: homeUrl.href },
+        inLanguage: bundle.htmlLang,
+        author: { '@type': 'Person', name: me.name, alternateName: me.nameLatin || undefined, url: homeUrl.href },
       }
     : home
       ? {
@@ -69,7 +87,7 @@ const jsonLd = noindex
             {
               '@type': 'Person',
               name: me.name,
-              alternateName: me.nameLatin,
+              alternateName: me.nameLatin || undefined,
               description: me.description,
               url: homeUrl.href,
               sameAs: [me.github],
@@ -78,7 +96,7 @@ const jsonLd = noindex
               '@type': 'WebSite',
               name: fullTitle,
               url: homeUrl.href,
-              inLanguage: site.lang,
+              inLanguage: bundle.htmlLang,
             },
           ],
         }
@@ -87,14 +105,34 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
 ---
 
 <!doctype html>
-<html lang={site.lang} data-fonts={site.fonts}>
+<html lang={bundle.htmlLang} data-fonts={site.fonts}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <link rel="alternate" type="application/rss+xml" title={`${me.name}${site.ui.rssTitleSuffix}`} href={url('rss.xml')} />
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonical} />
+          {isBilingual() && (
+            <>
+              <link rel="alternate" hreflang="zh-CN" href={zhUrl} />
+              <link rel="alternate" hreflang="en" href={enUrl} />
+              <link rel="alternate" hreflang="x-default" href={zhUrl} />
+            </>
+          )}
+        </>
+      )
+    }
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={`${me.name}${bundle.ui.rssTitleSuffix}`}
+      href={localePath(lang, 'rss.xml')}
+    />
     <link rel="sitemap" href={url('sitemap-index.xml')} />
     <meta property="og:type" content={article ? 'article' : 'website'} />
     <meta property="og:title" content={title} />
@@ -103,7 +141,8 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:locale" content={site.ogLocale} />
+    <meta property="og:locale" content={bundle.ogLocale} />
+    {isBilingual() && <meta property="og:locale:alternate" content={otherBundle.ogLocale} />}
     <meta name="twitter:card" content="summary_large_image" />
     {article && <meta property="article:published_time" content={article.published.toISOString()} />}
     <link rel="icon" href={favicon} />
@@ -120,17 +159,17 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
       }
     </script>
   </head>
-  <body data-page={home ? 'home' : undefined} data-section={section}>
-    <a class="skip" href={`#${main}`}>{site.ui.skipToContent}</a>
+  <body data-lang={lang} data-page={home ? 'home' : undefined} data-section={section}>
+    <a class="skip" href={`#${main}`}>{bundle.ui.skipToContent}</a>
     {site.features.waves && <canvas id="waves" aria-hidden="true"></canvas>}
-    <TopBar home={home} />
+    <TopBar lang={lang} home={home} alternateHref={alternateHref} />
     <div class="page" id="page">
       <slot />
-      <Footer />
+      <Footer lang={lang} />
     </div>
     {
       site.features.totop && (
-        <button class="totop" type="button" id="totop" aria-label={site.ui.backToTop}>
+        <button class="totop" type="button" id="totop" aria-label={bundle.ui.backToTop}>
           <canvas aria-hidden="true" />
         </button>
       )

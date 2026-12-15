@@ -1,9 +1,15 @@
 ---
 // 页尾：点阵格言和小恐龙（画布，见 motion/runner.ts），画布的地平线就是页脚的分隔线。
-import { getEntry } from 'astro:content';
+import { getProfile } from '../lib/content';
+import { type Locale, localeBundle } from '../lib/i18n';
 import { site } from '../site.config';
 
-const me = (await getEntry('profile', 'me'))!.data;
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const bundle = localeBundle(lang);
+const me = await getProfile(lang);
 const nowYear = new Date().getFullYear();
 const yearText =
   nowYear > site.copyrightStartYear ? `${site.copyrightStartYear}–${nowYear}` : String(site.copyrightStartYear);
@@ -18,8 +24,8 @@ const yearText =
           data-motto={site.motto}
           tabindex="0"
           role="application"
-          aria-roledescription="interactive canvas game"
-          aria-label={site.ui.runnerAriaLabel(site.motto)}
+          aria-roledescription={bundle.ui.runnerRoleDescription}
+          aria-label={bundle.ui.runnerAriaLabel(site.motto)}
         />
         <div class="sr-only" id="runner-live" aria-live="polite" aria-atomic="true" />
       </>
@@ -29,5 +35,5 @@ const yearText =
       </p>
     )
   }
-  <p>© {yearText} {me.name}。{me.footnote}</p>
+  <p>© {yearText} {me.name}{bundle.ui.copyrightSeparator}{me.footnote}</p>
 </footer>

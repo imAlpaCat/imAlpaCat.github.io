@@ -1,7 +1,5 @@
-// 生成分享卡片图 public/og.png（1200×630）：链接贴进聊天软件、社交网站时显示的那张预览图。
-// 用法：npm run og。改了名字或一句话介绍（src/content/profile.yaml）后重新生成并提交。
-//
-// 卡片用测试用的 Chromium 渲染：字体和网站打包的是同一份，背景点阵用和网站同一个海浪公式（src/motion/field.ts）。
+// 生成分享卡片图（1200×630）：中文 public/og.png 与英文 public/og-en.png（按 site.locales 启用的语言生成）。
+// 用法：npm run og。改了名字或一句话介绍（src/content/profile.yaml、src/content/en/profile.yaml）后重新生成并提交。
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,10 +8,10 @@ import { chromium } from '@playwright/test';
 import { parse } from 'yaml';
 import config from '../astro.config.mjs';
 import { wave } from '../src/motion/field.ts';
+import { site as siteConfig } from '../src/site.config.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const me = parse(fs.readFileSync(path.join(root, 'src/content/profile.yaml'), 'utf8'));
-const site = new URL(config.site).host;
+const host = new URL(config.site).host;
 const base = config.base.replace(/\/$/, '');
 const W = 1200;
 const H = 630;
@@ -21,17 +19,33 @@ const H = 630;
 // 点阵：和首页背景一样的海浪，左边（文字底下）淡、右边浓
 const dots = [];
 const G = 14;
-for (let y = G / 2; y < H; y += G)
+for (let y = G / 2; y < H; y += G) {
   for (let x = G / 2; x < W; x += G) {
-    const h = (wave(x * 1.4, y * 1.4, 12) + 1) / 2; // 0..1
+    const h = (wave(x * 1.4, y * 1.4, 12) + 1) / 2;
     const side = Math.min(1, Math.max(0, (x - 520) / 520)) ** 1.4;
     const a = side * (0.15 + 0.75 * h * h);
     if (a > 0.02) dots.push([x, y, 0.7 + 1.5 * h, a]);
   }
+}
 
 const css = (pkg) => pathToFileURL(path.join(root, 'node_modules', pkg, 'index.css')).href;
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
-const html = `<!doctype html><meta charset="utf-8">
+
+const targets = siteConfig.locales.map((lang) => ({
+  lang,
+  profilePath: path.join(root, lang === 'en' ? 'src/content/en/profile.yaml' : 'src/content/profile.yaml'),
+  outPath: path.join(root, 'public', siteConfig.i18n[lang].ogImage),
+  footerUrl: lang === siteConfig.defaultLocale ? `${host}${base}` : `${host}${base}/${lang}/`,
+}));
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'og-'));
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ viewport: { width: W, height: H } });
+  for (const t of targets) {
+    if (!fs.existsSync(t.profilePath)) continue;
+    const me = parse(fs.readFileSync(t.profilePath, 'utf8'));
+    const html = `<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="${css('@fontsource-variable/geist')}">
 <link rel="stylesheet" href="${css('@fontsource-variable/noto-sans-sc')}">
 <style>
@@ -45,41 +59,36 @@ const html = `<!doctype html><meta charset="utf-8">
   footer { position: absolute; left: 96px; bottom: 64px; font-size: 22px; color: #6b6e75; }
 </style>
 <canvas width="${W}" height="${H}"></canvas>
-<main><h1>${esc(me.name)}<small>${esc(me.nameLatin)}</small></h1><p>${esc(me.role)}</p></main>
-<footer>${site}${base}</footer>`;
+<main><h1>${esc(me.name)}${me.nameLatin ? `<small>${esc(me.nameLatin)}</small>` : ''}</h1><p>${esc(me.role)}</p></main>
+<footer>${esc(t.footerUrl)}</footer>`;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'og-'));
-const browser = await chromium.launch();
-try {
-  const page = await browser.newPage({ viewport: { width: W, height: H } });
-  // 写成临时文件再打开：直接 setContent 的页面读不了本地字体文件
-  fs.writeFileSync(path.join(tmp, 'card.html'), html);
-  await page.goto(pathToFileURL(path.join(tmp, 'card.html')).href);
-  await page.evaluate(async (text) => {
-    await Promise.all(
-      [200, 400, 500].flatMap((w) => [
-        document.fonts.load(`${w} 30px "Geist Variable"`, text),
-        document.fonts.load(`${w} 30px "Noto Sans SC Variable"`, text),
-      ]),
+    const file = path.join(tmp, `card-${t.lang}.html`);
+    fs.writeFileSync(file, html);
+    await page.goto(pathToFileURL(file).href);
+    await page.evaluate(
+      async (text) => {
+        await Promise.all(
+          [200, 400, 500].flatMap((w) => [
+            document.fonts.load(`${w} 30px "Geist Variable"`, text),
+            document.fonts.load(`${w} 30px "Noto Sans SC Variable"`, text),
+          ]),
+        );
+        await document.fonts.ready;
+      },
+      `${me.name}${me.nameLatin || ''}${me.role}${t.footerUrl}`,
     );
-    await document.fonts.ready;
-    const missing = ['Geist Variable', 'Noto Sans SC Variable'].filter(
-      (f) => ![...document.fonts].some((x) => x.family.replace(/"/g, '') === f && x.status === 'loaded'),
-    );
-    if (missing.length) throw new Error(`字体没有加载：${missing.join('、')}`);
-  }, `${me.name}${me.nameLatin}${me.role}${site}${base}`);
-  await page.evaluate((list) => {
-    const g = document.querySelector('canvas').getContext('2d');
-    for (const [x, y, r, a] of list) {
-      g.fillStyle = `rgba(79, 111, 146, ${a})`;
-      g.beginPath();
-      g.arc(x, y, r, 0, Math.PI * 2);
-      g.fill();
-    }
-  }, dots);
-  const out = path.join(root, 'public/og.png');
-  await page.screenshot({ path: out });
-  console.log(`已生成 ${path.relative(root, out)}`);
+    await page.evaluate((list) => {
+      const g = document.querySelector('canvas').getContext('2d');
+      for (const [x, y, r, a] of list) {
+        g.fillStyle = `rgba(79, 111, 146, ${a})`;
+        g.beginPath();
+        g.arc(x, y, r, 0, Math.PI * 2);
+        g.fill();
+      }
+    }, dots);
+    await page.screenshot({ path: t.outPath });
+    console.log(`已生成 ${path.relative(root, t.outPath)}`);
+  }
 } finally {
   await browser.close();
   fs.rmSync(tmp, { recursive: true, force: true });

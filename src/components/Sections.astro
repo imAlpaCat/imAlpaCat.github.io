@@ -1,24 +1,32 @@
 ---
-// 首屏下面的五节：近事、履迹、所作、札记、嘉许。内容全部来自 src/content/，标题与数量由 src/site.config.ts 控制。
-import { getCollection } from 'astro:content';
-import { getPosts, getProjects, isoDate, yearMonth } from '../lib/content';
+// 首屏下面的五节：按当前语言取对应内容；未翻译的项目和文章也会列出并附带淡色语言徽标。
+import {
+  getAwards,
+  getJobs,
+  getListingPosts,
+  getListingProjects,
+  getNews,
+  isoDate,
+  yearMonth,
+} from '../lib/content';
+import { type Locale, localeBundle, localePath } from '../lib/i18n';
 import { url } from '../lib/url';
 import { site } from '../site.config';
 import Section from './Section.astro';
 
-type Listed = 'news' | 'jobs' | 'awards';
-/** 按 YAML 文件里写的顺序取出一个集合 */
-const inFileOrder = async <C extends Listed>(c: C) =>
-  (await getCollection(c)).sort((a, b) => a.data.order - b.data.order);
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const { sections, ui } = localeBundle(lang);
 
 const [news, jobs, projects, posts, awards] = await Promise.all([
-  inFileOrder('news'),
-  inFileOrder('jobs'),
-  getProjects(),
-  getPosts(),
-  inFileOrder('awards'),
+  getNews(lang),
+  getJobs(lang),
+  getListingProjects(lang),
+  getListingPosts(lang),
+  getAwards(lang),
 ]);
-const { sections, ui } = site;
 
 /** 机构字标的配色：浅色用给定的底色和字色，深色把字色压暗当底、底色当字。 */
 const tone = ([bg, fg]: [string, string]) =>
@@ -58,7 +66,7 @@ const tone = ([bg, fg]: [string, string]) =>
 <Section id="projects" title={sections.projects.title} latin={sections.projects.latin} headingId="proj-h">
   <ul class="projects" id="proj">
     {
-      projects.map(({ id, data }) => (
+      projects.map(({ entry: { data }, href, isFallback }) => (
         <li>
           <article class="proj">
             {data.image ? (
@@ -72,8 +80,9 @@ const tone = ([bg, fg]: [string, string]) =>
             )}
             <div class="body">
               <h3>
-                <a class="card-link" href={url(`projects/${id}/`)}>
+                <a class="card-link" href={href}>
                   {data.title}
+                  {isFallback && <em class="lang-tag">{ui.untranslatedBadge}</em>}
                 </a>
                 <span>{data.year}</span>
               </h3>
@@ -95,18 +104,21 @@ const tone = ([bg, fg]: [string, string]) =>
 <Section id="writing" title={sections.writing.title} latin={sections.writing.latin} headingId="writing-h">
   <ul class="rows posts" id="posts">
     {
-      posts.slice(0, sections.writing.latestCount).map(({ id, data }) => (
+      posts.slice(0, sections.writing.latestCount).map(({ entry: { data }, href, isFallback }) => (
         <li>
           <time datetime={isoDate(data.date)}>{yearMonth(data.date)}</time>
-          <a href={url(`writing/${id}/`)}>
-            <b>{data.title}</b>
+          <a href={href}>
+            <b>
+              {data.title}
+              {isFallback && <em class="lang-tag">{ui.untranslatedBadge}</em>}
+            </b>
             <span>{data.summary}</span>
           </a>
         </li>
       ))
     }
   </ul>
-  <p class="all"><a class="link" href={url('writing/')}>{ui.allPostsText(posts.length)}</a></p>
+  <p class="all"><a class="link" href={localePath(lang, 'writing/')}>{ui.allPostsText(posts.length)}</a></p>
 </Section>
 
 <Section id="awards" title={sections.awards.title} latin={sections.awards.latin} headingId="awards-h">

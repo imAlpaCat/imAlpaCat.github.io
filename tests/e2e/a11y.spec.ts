@@ -2,11 +2,13 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { projectsInOrder, publishedPosts } from '../support/content';
 
-// 无障碍检查：用 axe 扫每一类页面（WCAG 2.1 A/AA + best-practice 地标/结构规则），浅色和深色各一遍。
+// 无障碍检查：用 axe 扫中英文各类页面（WCAG 2.1 A/AA + best-practice 地标/结构规则），浅色和深色各一遍。
 
 const pages = [
-  ['首页', './'],
-  ['札记目录', 'writing/'],
+  ['首页（中）', './'],
+  ['首页（英）', 'en/'],
+  ['札记目录（中）', 'writing/'],
+  ['札记目录（英）', 'en/writing/'],
   ['文章', `writing/${publishedPosts()[0].id}/`],
   ['项目', `projects/${projectsInOrder()[0].id}/`],
   ['404', '404.html'],

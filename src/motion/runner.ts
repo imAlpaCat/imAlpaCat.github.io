@@ -43,7 +43,18 @@ interface Dust {
   t: number;
 }
 
-export function initRunner() {
+export interface RunnerMessages {
+  start: string;
+  milestone: (score: number) => string;
+  gameOver: (score: number, best: number) => string;
+}
+
+export function initRunner(messages?: RunnerMessages) {
+  const msg: RunnerMessages = messages ?? {
+    start: '游戏开始',
+    milestone: (s) => `已达 ${s} 分`,
+    gameOver: (s, b) => `游戏结束，得分 ${s}，最高 ${b}。按空格键重新开始。`,
+  };
   /* ---------- 页尾：格言和小恐龙 ----------
    平时：正中是用点拼成的格言 Per aspera ad astra 和一行中文，地平线上站着一只点阵小恐龙，隔几秒眨眼；
    鼠标划过，字上的点被拨开，小恐龙微微蹲下、像在等你。
@@ -385,7 +396,7 @@ export function initRunner() {
       nextGap = W * 0.35;
       fade = 1;
       bestAtStart = best;
-      announce('游戏开始');
+      announce(msg.start);
       clouds = [0, 1, 2, 3].map((i) => {
         const far = i < 2;
         return {
@@ -473,7 +484,7 @@ export function initRunner() {
         if (Math.floor(score / 100) > lvl) {
           lvl = Math.floor(score / 100);
           flashT = now;
-          announce(`已达 ${lvl * 100} 分`);
+          announce(msg.milestone(lvl * 100));
         }
         for (const o of obs) o.x -= speed * dt * (o.bird ? 1.12 : 1);
         obs = obs.filter((o) => o.x > -80);
@@ -497,7 +508,7 @@ export function initRunner() {
               /* 同上 */
             }
           }
-          announce(`游戏结束，得分 ${score}，最高 ${best}。按空格键重新开始。`);
+          announce(msg.gameOver(score, best));
         }
       }
       for (const c of clouds) {

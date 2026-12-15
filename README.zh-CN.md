@@ -50,7 +50,7 @@
 | **静态优先、零框架运行时** | 构建直出普通 HTML/CSS，关掉 JavaScript 也能完整阅读；全部 11 个手写 Canvas/DOM 动效合包仅 **~16 KB gzip**。 |
 | **三档渐进液态玻璃** | **Chromium**：原生 `backdrop-filter: url()` 凸透镜折射 + RGB 微色散；**Firefox**：`-moz-element(#page)` 实时镜像 + SVG 位移滤镜（页顶自动休眠）；**Safari 等**：清透低模糊 + 定向亮边纯 CSS 兜底。 |
 | **统一省电绘制循环** | 共用 `src/motion/loop.ts`：后台切页与隐藏元素自动停帧、60/120 Hz 速度一致、背景氛围动画 30 fps 节流、全面适配 `prefers-reduced-motion: reduce`。 |
-| **单入口集中定制** | 语言、导航栏目、各节标题、社交链接、页尾格言、字体策略（打包字体或 0 KB 系统字体）、插画模式（图池随机或静态头像）与每项动效开关均收拢在 `src/site.config.ts`。 |
+| **单入口定制与静默双语** | 内置纯静态中英双语（`/` 与 `/en/`），顶栏右侧合并玻璃胶囊一键互切（`EN` / `中`），含 `hreflang`、双语 RSS/OG 图与未翻译文章带徽标兜底展示；也可在 `src/site.config.ts` 一行切回单语言。 |
 | **开箱即用的写作与 SEO** | Zod 校验 YAML/Markdown 内容、Shiki 亮暗双色代码高亮、RSS、Sitemap、动态 `robots.txt`、JSON-LD 结构化数据（`Person`/`BlogPosting`）与同源 OG 分享卡片生成器（`npm run og`）。 |
 | **全引擎自动化守护** | 毫秒级 Vitest 单元测试 + Playwright 跨 Chromium（桌面/手机）、Firefox、WebKit 行为测试、axe WCAG 2.1 AA 与地标检查、资源下载预算卡口。 |
 

@@ -36,6 +36,11 @@ jobs:
           name: site-dist
           path: dist/
           retention-days: 1
+      - name: Upload GitHub Pages artifact
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DISABLE_PAGES_DEPLOY != 'true'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
 
   browser:
     name: Browser E2E, A11y & Budget (Chromium / Firefox / WebKit)
@@ -85,14 +90,5 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Download verified site artifact
-        uses: actions/download-artifact@v7
-        with:
-          name: site-dist
-          path: dist/
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
       - id: deployment
         uses: actions/deploy-pages@v5

@@ -160,18 +160,18 @@ export const site: SiteConfig = {
       rssLang: 'zh-cn',
       ogImage: 'og.png',
       nav: [
-        { id: 'about', label: '其人' },
+        { id: 'about', label: '自述' },
         { id: 'experience', label: '履迹' },
         { id: 'projects', label: '所作' },
         { id: 'writing', label: '札记', subpagePath: 'writing/' },
-        { id: 'awards', label: '嘉许' },
+        { id: 'awards', label: '奖誉' },
       ],
       sections: {
         news: { title: '近事', latin: 'News', navOwner: 'about' },
         experience: { title: '履迹', latin: 'Experience' },
         projects: { title: '所作', latin: 'Projects', codeLinkLabel: '查看代码' },
         writing: { title: '札记', latin: 'Writing', latestCount: 4 },
-        awards: { title: '嘉许', latin: 'Honors' },
+        awards: { title: '奖誉', latin: 'Honors' },
       },
       socials: [
         { kind: 'github', label: 'GitHub' },
@@ -238,7 +238,7 @@ export const site: SiteConfig = {
         experience: { title: 'Experience', latin: '履迹' },
         projects: { title: 'Projects', latin: '所作', codeLinkLabel: 'Source' },
         writing: { title: 'Writing', latin: '札记', latestCount: 4 },
-        awards: { title: 'Honors', latin: '嘉许' },
+        awards: { title: 'Honors', latin: '奖誉' },
       },
       socials: [
         { kind: 'github', label: 'GitHub' },

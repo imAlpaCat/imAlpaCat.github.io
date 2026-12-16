@@ -18,12 +18,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&style=flat-square&label=CI" alt="CI 状态" />
-  </a>
-  <a href="./LICENSE">
-    <img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?style=flat-square" alt="MIT License" />
-  </a>
+  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&style=flat-square&label=CI" alt="CI 状态" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Astro-7-BC52EE?style=flat-square&logo=astro&logoColor=white" alt="Astro 7" />
   <img src="https://img.shields.io/badge/Zero_Framework_JS-~16KB_gzip-18191B?style=flat-square" alt="约 16KB gzip JS" />
   <img src="https://img.shields.io/badge/Node-%3E%3D22.18-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node >=22.18" />
@@ -154,5 +150,5 @@ draft: true
 ## 许可协议与配图版权声明
 
 - **源代码**：采用 [MIT License](./LICENSE) 开源。
-- **配图资产（`public/art/`）**：本站线上展示的随机插画与横幅取自 [Wallhaven](https://wallhaven.cc) 动漫全年龄分类，**版权归各自原画师所有**，全部出处见 [`public/art/CREDITS.md`](./public/art/CREDITS.md)。**第三方插画不包含在 MIT 协议授权范围内**；如你 Fork 本仓库搭建个人站，请替换为自有图片或切换为 `portrait.mode: 'static'`。
+- **配图资产（`public/art/`）**：本站线上展示的随机插画与横幅取自 [Wallhaven](https://wallhaven.cc) 动漫全年龄分类，**版权归各自原画师所有**，全部出处见 [`public/art/CREDITS.md`](./public/art/CREDITS.md) 与 [`NOTICE`](./NOTICE)。**第三方插画不包含在 MIT 协议授权范围内**；如你 Fork 本仓库搭建个人站，请替换为自有图片或切换为 `portrait.mode: 'static'`。
 - **版权撤下**：如果你是原画师且不希望作品出现在本站，请提交 [插画撤下请求](https://github.com/imAlpaCat/imAlpaCat.github.io/issues/new?template=artwork_takedown.yml)，我们会尽快移除。

@@ -19,18 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-
-THIRD-PARTY ARTWORK EXCLUSION NOTICE
-
-This MIT License applies strictly to the source code, stylesheets, templates,
-tooling scripts, and tests in this repository.
-
-Illustrations stored under `public/art/` are third-party works displayed solely
-for non-commercial personal showcase on the live site; copyright remains with
-their respective original artists (see `public/art/CREDITS.md`). They are NOT
-licensed under the MIT License and must not be redistributed or reused without
-permission from their respective copyright holders. If you fork or adapt this
-repository for your own site, replace `public/art/` with your own artwork or
-switch `portrait.mode` to `'static'` in `src/site.config.ts`.

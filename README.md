@@ -4,7 +4,7 @@
 
 <p>
   <strong>Zero-framework Astro static personal site &amp; digital garden</strong><br />
-  Halftone dot-matrix waves · Three-tier progressive liquid glass · Unified on-demand canvas loop · Footer dino easter egg
+  Halftone waves · Progressive liquid glass · On-demand canvas loop · Footer dino runner
 </p>
 
 <p>
@@ -18,12 +18,8 @@
 </p>
 
 <p>
-  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml">
-    <img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" />
-  </a>
-  <a href="./LICENSE">
-    <img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?style=flat-square" alt="MIT License" />
-  </a>
+  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?style=flat-square" alt="MIT License" /></a>
   <img src="https://img.shields.io/badge/Astro-7-BC52EE?style=flat-square&logo=astro&logoColor=white" alt="Astro 7" />
   <img src="https://img.shields.io/badge/Zero_Framework_JS-~16KB_gzip-18191B?style=flat-square" alt="Zero Framework JS" />
   <img src="https://img.shields.io/badge/Node-%3E%3D22.18-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node >=22.18" />
@@ -156,5 +152,5 @@ docs/
 ## License &amp; Artwork Attribution
 
 - **Source code**: Licensed under the [MIT License](./LICENSE).
-- **Illustrations (`public/art/`)**: Third-party anime illustrations displayed solely for non-commercial personal showcase on the live site; copyright remains with their original artists (see [`public/art/CREDITS.md`](./public/art/CREDITS.md)). **They are NOT covered by the MIT License.** If you fork this repository, replace `public/art/` with your own images or switch `portrait.mode` to `'static'`.
+- **Illustrations (`public/art/`)**: Third-party anime illustrations displayed solely for non-commercial personal showcase on the live site; copyright remains with their original artists (see [`public/art/CREDITS.md`](./public/art/CREDITS.md) and [`NOTICE`](./NOTICE)). **They are NOT covered by the MIT License.** If you fork this repository, replace `public/art/` with your own images or switch `portrait.mode` to `'static'`.
 - **Takedown**: If you are an artist and would like your work removed, please open an [Artwork Takedown issue](https://github.com/imAlpaCat/imAlpaCat.github.io/issues/new?template=artwork_takedown.yml) and it will be removed promptly.

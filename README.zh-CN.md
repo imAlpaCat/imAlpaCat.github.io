@@ -1,31 +1,38 @@
-# 陈墨涵 · Mohan Chen
+<div align="center">
 
-[个人主页](https://imalpacat.github.io/) · [札记](https://imalpacat.github.io/writing/) · [RSS 订阅](https://imalpacat.github.io/rss.xml) · [English](./README.md)
+<h1><a href="https://imalpacat.github.io/"><img src="./docs/assets/personal-site.svg" alt="personal-site" width="100%"></a></h1>
 
-Hi there! 我是 **AlpaCat**，一个致力于实现通用物理智能的「能工智人」。
+<p><strong>用 Astro 构建的中英双语个人网站与博客</strong><br>
+静态页面 · 点阵海浪 · 液态玻璃</p>
 
-目前是[北京邮电大学未来学院](https://future.bupt.edu.cn/)的大四学生，在[上海人工智能实验室](https://www.shlab.org.cn/)做研究实习，研究 Robot-Use Agents。关注 Embodied AI、AI Infra，以及一切酷东西。
+<p>
+  <a href="https://imalpacat.github.io/"><strong>访问网站 ↗</strong></a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="./docs/architecture.md">架构设计</a> ·
+  <a href="./README.md">English</a>
+</p>
 
-我会在札记里写写研究中遇到的问题、自己做的小工具和生活里的趣事。第一篇是 [Hello, world!](https://imalpacat.github.io/writing/hello-world/)。最近写的 [tend](https://github.com/imAlpaCat/tend) 是一个 Rust 终端工具，可以查看远程 GPU 工作站的资源占用，估算距离空闲关机还有多久。
+<p>
+  <a href="https://github.com/imAlpaCat/imAlpaCat.github.io/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/imAlpaCat/imAlpaCat.github.io/ci.yml?branch=main&amp;label=CI&amp;logo=githubactions&amp;style=flat-square&amp;logoColor=white" alt="持续集成"></a>
+  <a href="./package.json"><img src="https://img.shields.io/github/package-json/dependency-version/imAlpaCat/imAlpaCat.github.io/dev/astro?label=Astro&amp;logo=astro&amp;color=BC52EE&amp;style=flat-square&amp;logoColor=white" alt="Astro 版本"></a>
+  <a href="./.node-version"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FimAlpaCat%2FimAlpaCat.github.io%2Fmain%2F.node-version&amp;query=%24&amp;label=Node.js&amp;logo=nodedotjs&amp;color=338548&amp;style=flat-square&amp;logoColor=white" alt="Node.js 构建版本"></a>
+  <a href="./src/motion/"><img src="https://img.shields.io/badge/UI-Vanilla_TS-3178C6?logo=typescript&amp;style=flat-square&amp;logoColor=white" alt="原生 TypeScript"></a>
+  <a href="https://imalpacat.github.io/"><img src="https://img.shields.io/badge/host-GitHub_Pages-1d5c96?logo=github&amp;style=flat-square&amp;logoColor=white" alt="GitHub Pages"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/github/license/imAlpaCat/imAlpaCat.github.io?label=License&amp;style=flat-square&amp;logoColor=white" alt="开源许可"></a>
+</p>
 
-可以在 [GitHub](https://github.com/imAlpaCat) 找到我，也欢迎来信 [imalpacat@gmail.com](mailto:imalpacat@gmail.com)。
+</div>
 
-<a href="https://imalpacat.github.io/">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/preview-dark.png" />
-    <img src="./docs/assets/preview-light.png" width="880" alt="陈墨涵的个人主页，包含插画、个人简介和近事" />
-  </picture>
-</a>
+## 项目特点
 
-## 关于这个站
+- **静态优先**　Astro 在构建时将 YAML 和 Markdown 转成 HTML。关闭 JavaScript 也能阅读文章、浏览项目、切换语言和订阅 RSS。
+- **双语发布**　中英文页面按文件名配对。尚无译文时，列表会标明原文语言并链接到原文。两种语言各有独立的 RSS 和分享卡片。
+- **按需绘制**　点阵海浪、表情标志和页尾小游戏共用[动画循环](./src/motion/loop.ts)，标签页进入后台时暂停。动效遵循系统的「减少动态效果」设置，导航栏的[玻璃效果](./src/motion/glass.ts)随浏览器能力调整。
+- **本地资源**　字体、图标和插画随站点发布。可在[站点配置](./src/site.config.ts)中切换到系统字体、固定头像，或单独关闭动效。
 
-本站用 Astro 将 Markdown 和 YAML 生成为中英文静态页面。点阵海浪、会眨眼的 `>_<` 和页尾小游戏都用 TypeScript 和 Canvas 实现。点一下页尾的格言，按空格就能让小恐龙跳起来。
+## 快速开始
 
-[架构设计](./docs/architecture.md) · [站点配置](./src/site.config.ts) · [内容字段](./src/content.config.ts)
-
-## 本地运行
-
-项目使用 [`.node-version`](./.node-version) 指定的 Node.js 24。
+使用 [`.node-version`](./.node-version) 指定的 Node.js 版本和随附的 npm。
 
 ```sh
 git clone https://github.com/imAlpaCat/imAlpaCat.github.io.git
@@ -34,22 +41,48 @@ npm ci
 npm run dev
 ```
 
-打开 [localhost:4321](http://localhost:4321/) 查看开发版。要预览正式构建，依次运行 `npm run build` 和 `npm run preview`，再打开 [127.0.0.1:4322](http://127.0.0.1:4322/)。
+打开[中文首页](http://localhost:4321/)或[英文首页](http://localhost:4321/en/)。试着点击页面背景触发涟漪，或在页尾点一下格言，按空格让小恐龙跳起来。
 
-## 更新内容
+## 维护内容
 
-| 内容 | 编辑位置 |
-| --- | --- |
-| 自述、近事、履迹和奖誉 | [中文目录](./src/content/)和[英文目录](./src/content/en/)中的 `profile.yaml`、`news.yaml`、`jobs.yaml`、`awards.yaml` |
-| 项目 | [中文项目](./src/content/projects/)和[英文项目](./src/content/en/projects/)中的 Markdown 文件 |
-| 札记 | [中文札记](./src/content/posts/)和[英文札记](./src/content/en/posts/)中的 Markdown 文件 |
-| 行内图标 | [名称和链接](./src/lib/brands.ts)与[本地图标](./public/logos/) |
+中文内容放在 [`src/content/`](./src/content/)，英文放在 [`src/content/en/`](./src/content/en/)。两个目录结构相同。构建时会按[字段定义](./src/content.config.ts)校验内容。
 
-写新文章时，可以参照[第一篇札记](./src/content/posts/hello-world.md)，在文件开头填写标题 `title`、日期 `date`（`YYYY-MM-DD`）和摘要 `summary`。中英文使用相同文件名，切换语言时就能直达译文。两种语言的 RSS 分别收录对应语言的文章。
+| 要改什么 | 编辑位置 | 显示规则 |
+| --- | --- | --- |
+| 个人简介和联系方式 | `profile.yaml` | 姓名和身份也用于分享卡片 |
+| 近事、履迹、奖誉 | `news.yaml`、`jobs.yaml`、`awards.yaml` | 按文件顺序显示，每个列表内的 `id` 唯一 |
+| 项目 | `projects/*.md` | 按 `order` 从小到大排列，详情页地址由文件名决定 |
+| 文章 | `posts/*.md` | 按 `date` 从新到旧排列，构建时生成目录和 RSS |
 
-`draft: true` 的草稿仅在本地开发时可见。标记为 `example: true` 的模板文章在开发和发布时都会隐藏。修改分享卡片上的姓名或简介后，运行 `npm run og` 重新生成两张卡片。
+### 发布文章
 
-## 测试与发布
+新建 `src/content/posts/my-note.md`。文件开头的两条 `---` 之间是文章信息，之后是 Markdown 正文。
+
+```markdown
+---
+title: 文章标题
+date: 2026-01-01
+summary: 用一句话概括文章，显示在目录和 RSS 中。
+draft: true
+---
+
+正文从这里开始。
+```
+
+1. 运行 `npm run dev`，在 [`/writing/my-note/`](http://localhost:4321/writing/my-note/) 预览草稿。
+2. 如有译文，将它保存为 `src/content/en/posts/my-note.md`，两篇文章即可直接互相切换。
+3. 发布时删除要发布版本的 `draft: true`。每种语言的 RSS 只收录该语言已发布的文章。标有 `example: true` 的示例始终隐藏。
+
+<details>
+<summary><strong>配置导航、图标、插画和分享卡片</strong></summary>
+
+- 在 [`src/site.config.ts`](./src/site.config.ts) 调整导航、栏目、社交链接、字体和动效。使用固定头像时，将图片放入 `public/`，设置 `portrait.mode` 为 `'static'`，`portrait.staticSrc` 为相对 `public/` 的路径。
+- 在 [`public/logos/`](./public/logos/) 放置图标，在 [`src/lib/brands.ts`](./src/lib/brands.ts) 登记键名和网址。简介、近事和奖项标题支持 `[显示名称](键名)`。履迹的 `id` 必须匹配已登记的键名，可单独指定带字版标志。
+- 在 [`astro.config.mjs`](./astro.config.mjs) 设置站点网址和部署子路径。修改域名、姓名或身份后，运行 `npm run og` 更新中英文分享卡片。
+
+</details>
+
+## 测试与部署
 
 ```sh
 npx playwright install chromium firefox
@@ -58,10 +91,16 @@ npm run pool:verify
 npm test
 ```
 
-[GitHub Actions](./.github/workflows/ci.yml) 会先运行静态检查与单元测试，再构建网站并用 Chromium、Firefox 和 WebKit 测试。推送到 `main` 后，检查全部通过就会把这份 `dist/` 发布到 GitHub Pages。
+- `npm run check` 同步 Astro 类型，运行 TypeScript 和 Biome 检查。
+- `npm run pool:verify` 检查插画是否缺失、重复、超出体积限制或缺少署名。
+- `npm test` 依次运行 [Vitest 单元测试](./tests/unit/)和 [Playwright 浏览器测试](./tests/e2e/)，覆盖页面交互、无障碍和资源体积。
+
+**本地预览**　先运行 `npm run build`，再运行 `npm run preview`，打开 [127.0.0.1:4322](http://127.0.0.1:4322/)。本地浏览器测试默认也使用这个端口。
+
+**自动部署**　[GitHub Actions](./.github/workflows/ci.yml) 只构建一次，在 Chromium、Firefox 和 WebKit 上验证同一份 `dist/`。推送到 `main` 且检查通过后，工作流会将站点发布到 GitHub Pages。使用其他静态托管服务时，可设置仓库变量 `DISABLE_PAGES_DEPLOY=true`，保留检查并跳过 Pages 发布。
 
 ## 许可与署名
 
-源代码采用 [MIT 许可](./LICENSE)。插画版权归各自的画师所有，不包含在代码许可中。详见[插画出处](./public/art/CREDITS.md)、[图标来源](./public/logos/CREDITS.md)和[版权声明](./NOTICE)。
+源代码采用 [MIT 许可](./LICENSE)。第三方插画归各自的画师所有，不在代码许可范围内。复用本站时，请替换 `public/art/` 中的插画或改用自己的固定头像。图标的来源与许可见[图标清单](./public/logos/CREDITS.md)。
 
-[申请撤下插画](https://github.com/imAlpaCat/imAlpaCat.github.io/issues/new?template=artwork_takedown.yml)
+[贡献指南](./CONTRIBUTING.md) · [版权声明](./NOTICE) · [插画出处](./public/art/CREDITS.md) · [申请撤下插画](https://github.com/imAlpaCat/imAlpaCat.github.io/issues/new?template=artwork_takedown.yml)

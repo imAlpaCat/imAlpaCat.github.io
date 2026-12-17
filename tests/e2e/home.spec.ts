@@ -57,6 +57,13 @@ test('项目卡片和札记都能点进详情页', async ({ page }) => {
 });
 
 for (const path of ['./', 'en/']) {
+  test(`${path} 头像下方的 RSS 入口指向当前语言的订阅源`, async ({ page }) => {
+    await page.goto(path);
+    const rss = page.locator('.contact').getByRole('link', { name: 'RSS' });
+    await expect(rss.locator('svg')).toBeVisible();
+    await expect(rss).toHaveAttribute('href', new URL('rss.xml', page.url()).pathname);
+  });
+
   test(`${path} 个人信息和项目的图标均从站内加载`, async ({ page }) => {
     await page.goto(path);
     await expect(page.locator('#about .brand img')).toHaveCount(5);

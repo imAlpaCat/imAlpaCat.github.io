@@ -177,6 +177,7 @@ export const site: SiteConfig = {
       socials: [
         { kind: 'github', label: 'GitHub' },
         { kind: 'email', label: '写信' },
+        { kind: 'rss', label: 'RSS' },
       ],
       ui: {
         homeTitleSuffix: '的个人站',
@@ -244,6 +245,7 @@ export const site: SiteConfig = {
       socials: [
         { kind: 'github', label: 'GitHub' },
         { kind: 'email', label: 'Email' },
+        { kind: 'rss', label: 'RSS' },
       ],
       ui: {
         homeTitleSuffix: '',

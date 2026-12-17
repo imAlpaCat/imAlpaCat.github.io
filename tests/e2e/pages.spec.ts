@@ -41,26 +41,31 @@ test('中英文子页面都能打开，没有脚本报错，动效照常运行',
 });
 
 test('文章页：标题、日期、导航选中、前后篇、hreflang、结构化数据与语言直切正确', async ({ page }) => {
-  test.skip(posts.length < 2, '至少要有两篇札记才有前后篇');
-  const [newest, second] = posts;
-  await page.goto(`writing/${second.id}/`);
-  await expect(page.locator('h1')).toHaveText(second.title);
-  await expect(page.locator('.doc-when')).toHaveAttribute('datetime', String(second.date));
+  test.skip(!posts.length, '暂无札记');
+  const post = posts[1] ?? posts[0];
+  await page.goto(`writing/${post.id}/`);
+  await expect(page.locator('h1')).toHaveText(post.title);
+  await expect(page.locator('.doc-when')).toHaveAttribute('datetime', String(post.date));
+  await expect(page.locator('.doc-body p').first()).toBeVisible();
   await expect(page.locator('.nav [aria-current]')).toHaveAttribute('data-id', 'writing');
-  await expect(page.locator('.doc-pager a[rel="next"]')).toContainText(newest.title);
+  if (posts.length === 1) await expect(page.locator('.doc-pager')).toHaveCount(0);
+  else await expect(page.locator('.doc-pager a[rel="next"]')).toContainText(posts[0].title);
   if (posts[2]) await expect(page.locator('.doc-pager a[rel="prev"]')).toContainText(posts[2].title);
-  await expect(page).toHaveTitle(new RegExp(`^${esc(second.title)} \\| `));
+  await expect(page).toHaveTitle(new RegExp(`^${esc(post.title)} \\| `));
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}');
   expect(ld['@type']).toBe('BlogPosting');
-  expect(ld.headline).toBe(second.title);
+  expect(ld.headline).toBe(post.title);
   // hreflang 双语互链与语言直切到对应英文译文
   await expect(page.locator('link[rel="alternate"][hreflang="en"]')).toHaveAttribute(
     'href',
-    abs(`en/writing/${second.id}/`),
+    abs(`en/writing/${post.id}/`),
   );
   await page.locator('[data-lang-switch]').click();
-  await expect(page).toHaveURL(new RegExp(`/en/writing/${second.id}/$`));
+  await expect(page).toHaveURL(new RegExp(`/en/writing/${post.id}/$`));
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await page.locator('.crumb').click();
+  await expect(page).toHaveURL(/\/en\/writing\/$/);
+  await expect(page.locator(`.posts a[href$="/writing/${post.id}/"]`)).toBeVisible();
 });
 
 test('子页面的顶栏：栏目指回对应语言首页位置，札记指向目录', async ({ page }) => {

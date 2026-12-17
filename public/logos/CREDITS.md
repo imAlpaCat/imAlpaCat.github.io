@@ -3,8 +3,8 @@
 These marks identify their respective organizations and products.
 
 - [BUPT](https://en.wikipedia.org/wiki/File:BUPT_LOGO.png) and [Zhejiang University](https://en.wikipedia.org/wiki/File:Zhejiang_University_Logo.svg) via Wikimedia
-- [Shanghai AI Laboratory](https://www.shlab.org.cn/static/asset/img/share-logo.png)
-- [Beijing Zhongguancun Academy](https://www.bza.edu.cn/adminapi/public/default/logo.png)
+- [Shanghai AI Laboratory symbol](https://www.shlab.org.cn/static/asset/img/share-logo.png) and [full logo via Guanting Dong’s homepage](https://dongguanting.github.io/images/shanghai_ai_lab.png)
+- [Beijing Zhongguancun Academy seal via HMI Lab](https://zgc-webcompetition.gitee.io/hmi-lab/members/)
 - [ASC Student Supercomputer Challenge](https://www.asc-events.net/StudentChallenge/img/logo.png)
 - Xiaomi, GitHub, Rust, Linux and NVIDIA from [Simple Icons](https://github.com/simple-icons/simple-icons)
 - Codex, Antigravity and Claude Code from [Lobe Icons](https://github.com/lobehub/lobe-icons/tree/master/packages/static-svg/icons)

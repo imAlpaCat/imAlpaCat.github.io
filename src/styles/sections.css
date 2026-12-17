@@ -60,9 +60,7 @@
 .brand-shlab img {
   width: 2.25em;
 }
-.brand-bza img {
-  width: 3.7em;
-}
+.brand-bza img,
 .brand-bupt img,
 .brand-bupt-team img,
 .brand-zju img {
@@ -85,14 +83,13 @@
   white-space: nowrap;
 }
 :root[data-theme="dark"] {
-  --logo-filter: brightness(0) invert(1);
+  --logo-filter: invert(1) hue-rotate(180deg) brightness(1.6);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --logo-filter: brightness(0) invert(1);
+    --logo-filter: invert(1) hue-rotate(180deg) brightness(1.6);
   }
 }
-.brand-bza img,
 .brand-shlab img,
 .logo.shlab,
 .tags img,

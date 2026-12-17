@@ -234,8 +234,20 @@
   margin-top: 14px;
 }
 :lang(zh) .role,
-:lang(zh) .prose p {
+:lang(zh) .prose p:not(:has(.brand-claude)) {
   text-wrap: balance;
+}
+.prose .brand-claude {
+  position: relative;
+  text-decoration: none;
+}
+.prose .brand-claude::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1.5px;
+  background: currentColor;
+  pointer-events: none;
 }
 .prose .keep {
   white-space: nowrap;

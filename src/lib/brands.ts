@@ -4,7 +4,7 @@ import { url } from './url';
 const brands = {
   bupt: ['bupt.png', 'https://future.bupt.edu.cn/'],
   'bupt-team': ['bupt.png', 'https://www.bupt.edu.cn/'],
-  shlab: ['shlab.png', 'https://www.shlab.org.cn/'],
+  shlab: ['shlab.png', 'https://www.shlab.org.cn/', 'shlab-full.png'],
   zju: ['zju.png', 'https://www.zju.edu.cn/'],
   bza: ['bza.png', 'https://www.bza.edu.cn/'],
   asc: ['asc.png', 'https://www.asc-events.net/StudentChallenge/ASC26/final-competition.php'],
@@ -16,8 +16,8 @@ const brands = {
 
 export function brand(key: string) {
   if (!Object.hasOwn(brands, key)) throw new Error(`Unknown brand: ${key}`);
-  const [file, href] = brands[key as keyof typeof brands];
-  return { src: url(`logos/${file}`), href };
+  const [file, href, full = file] = brands[key as keyof typeof brands];
+  return { src: url(`logos/${file}`), fullSrc: url(`logos/${full}`), href };
 }
 
 /** Expand links in the same trusted local HTML used by the bio and news fields. */

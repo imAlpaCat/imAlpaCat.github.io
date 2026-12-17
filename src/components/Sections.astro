@@ -49,7 +49,7 @@ const [news, jobs, projects, posts, awards] = await Promise.all([
     {
       jobs.map(({ id, data }) => (
         <li>
-          <img class:list={['logo', id]} src={brand(id).src} alt="" />
+          <img class:list={['logo', id]} src={brand(id).fullSrc} alt="" />
           <div>
             <h3><a href={brand(id).href}>{data.org}</a></h3>
             <p class="pos">{data.position}</p>

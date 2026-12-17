@@ -79,12 +79,27 @@
     padding-top: 104px;
   }
 }
-@media (max-width: 380px) {
+/* 六个栏目同时显示时，给札记和奖誉留出空间。 */
+@media (max-width: 440px) {
+  .top {
+    width: calc(100% - 16px);
+  }
   .nav {
     gap: 0;
   }
   .nav a {
-    padding-inline: 7px;
+    padding-inline: clamp(4px, 8vw - 22px, 10px);
+  }
+  :lang(en) .nav a {
+    padding-inline: clamp(3px, 8vw - 28px, 8px);
+  }
+}
+@media (max-width: 380px) {
+  :lang(en) .nav a {
+    font-size: 11px;
+  }
+  .nav a {
+    font-size: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

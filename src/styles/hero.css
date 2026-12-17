@@ -219,7 +219,6 @@
 }
 .role {
   margin: 24px 0 0;
-  text-wrap: balance;
 }
 .prose p {
   margin: 0;
@@ -237,8 +236,16 @@
   font-feature-settings: "palt";
   letter-spacing: 0.01em;
 }
-.prose p:not(:has(.brand-claude)) {
-  text-wrap: balance;
+/* 单栏时尽量用满行宽，双栏时再均衡短段落的行长。 */
+.role,
+.prose p {
+  text-wrap: wrap;
+}
+@media (min-width: 680px) {
+  .role,
+  .prose p:not(:has(.brand-claude)) {
+    text-wrap: balance;
+  }
 }
 .prose .brand-claude {
   position: relative;

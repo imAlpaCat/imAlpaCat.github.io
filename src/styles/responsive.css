@@ -57,6 +57,10 @@
   .role {
     margin-top: 20px;
   }
+  .role:lang(zh),
+  .prose:lang(zh) {
+    font-size: clamp(14px, 4.1vw, 17.5px);
+  }
   .page {
     padding-block: 92px calc(64px + env(safe-area-inset-bottom));
   }
@@ -180,6 +184,13 @@
     margin-top: 32px;
   }
 }
+@media (max-width: 440px) {
+  /* 只对齐中文引言和正文，避免工具链接之间的空格被拉宽。 */
+  .role:lang(zh),
+  .prose:lang(zh) p:first-child {
+    text-align: justify;
+  }
+}
 @media (max-width: 380px) {
   .nav-full {
     display: none;
@@ -194,6 +205,12 @@
 @media (max-width: 359px) {
   :root {
     --pad: 14px;
+  }
+  .prose:lang(zh) {
+    letter-spacing: normal;
+  }
+  .prose .brand {
+    margin-inline: 0;
   }
   .jobs > li {
     column-gap: 10px;

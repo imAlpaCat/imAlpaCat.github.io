@@ -253,6 +253,31 @@ test('开了“减少动态效果”：正常显示，画面静止不动', async
   expect(errors).toEqual([]);
 });
 
+test('中文手机自述的非末行不会提前留出大片空白', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [320, 360, 375, 390, 412, 430]) {
+    await page.setViewportSize({ width, height: 844 });
+    const gaps = await page.locator('.role, .prose p:first-child').evaluateAll((paragraphs) =>
+      paragraphs.flatMap((p) => {
+        const box = p.getBoundingClientRect();
+        const { lineHeight, fontSize } = getComputedStyle(p);
+        const range = document.createRange();
+        range.selectNodeContents(p);
+        // 同一行可能有多段文字、链接和图标，取最右边缘计算还能排下几个汉字。
+        const ends: number[] = [];
+        for (const rect of range.getClientRects()) {
+          const line = Math.floor((rect.top + rect.height / 2 - box.top) / parseFloat(lineHeight));
+          ends[line] = Math.max(ends[line] ?? 0, rect.right);
+        }
+        return ends.slice(0, -1).map((right) => (box.right - right) / parseFloat(fontSize));
+      }),
+    );
+    expect(Math.max(0, ...gaps), `${width}px`).toBeLessThan(3);
+  }
+});
+
 for (const path of ['./', 'en/']) {
   test(`${path} 不同屏宽下导航完整、短语不拆行、履迹标志与文字垂直居中`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });

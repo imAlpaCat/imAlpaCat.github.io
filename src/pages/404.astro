@@ -14,10 +14,7 @@ const { ui } = localeBundle(lang);
       <h1>{ui.notFoundTitle}</h1>
       <p class="lead">{ui.notFoundLead}</p>
       <p class="lead">
-        <a class="link" href={localePath(lang)}>{ui.notFoundBackHome}</a>{ui.notFoundOr}<a
-          class="link"
-          href={localePath(lang, 'writing/')}>{ui.notFoundAllPosts}</a
-        >{ui.notFoundEnd}
+        <a class="link" href={localePath(lang)}>{ui.notFoundBackHome}</a>{ui.notFoundEnd}
       </p>
     </header>
   </main>

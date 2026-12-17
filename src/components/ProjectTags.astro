@@ -1,0 +1,18 @@
+---
+import { url } from '../lib/url';
+
+interface Props {
+  tags: string[];
+}
+const { tags } = Astro.props;
+const icons: Record<string, string> = { Rust: 'rust', Linux: 'linux', 'NVIDIA GPU': 'nvidia' };
+---
+
+<div class="tags">
+  {tags.map((tag) => (
+    <span>
+      {icons[tag] && <img src={url(`logos/${icons[tag]}.svg`)} alt="" />}
+      {tag}
+    </span>
+  ))}
+</div>

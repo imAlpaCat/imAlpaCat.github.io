@@ -1,5 +1,6 @@
 ---
 // 首屏：左边插画/头像和联系方式，右边名字、一句话身份和简介。
+import { withLogos } from '../lib/brands';
 import { getProfile } from '../lib/content';
 import { type Locale, localeBundle, localePath } from '../lib/i18n';
 import { url } from '../lib/url';
@@ -119,12 +120,12 @@ const socials = bundle.socials
   <div>
     <h1 class="name">
       <span class="zh">{chars.map((ch, i) => <span style={`--i:${i}`}>{ch === ' ' ? '\u00A0' : ch}</span>)}</span>{
-        me.nameLatin && <small translate="no">{me.nameLatin}</small>
+        me.nameLatin && <small translate="no">· {me.nameLatin}</small>
       }
     </h1>
     <p class="role">{me.role}</p>
     <div class="prose">
-      {me.bio.map((p) => <p class={p.quiet ? 'quiet' : undefined} set:html={p.text} />)}
+      {me.bio.map((p) => <p class={p.quiet ? 'quiet' : undefined} set:html={withLogos(p.text)} />)}
     </div>
   </div>
 </section>

@@ -26,14 +26,17 @@ export interface PostMeta {
   date: string;
   summary: string;
   draft?: boolean;
+  example?: boolean;
 }
 
 /** 会发布的札记，从新到旧（和 src/lib/content.ts 的 getPosts 一致） */
 export const publishedPosts = () =>
   markdownDir<PostMeta>('posts')
-    .filter((p) => !p.draft)
+    .filter((p) => !p.example && !p.draft)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
 
 /** 项目，按 order */
 export const projectsInOrder = () =>
-  markdownDir<{ id: string; title: string; order: number }>('projects').sort((a, b) => a.order - b.order);
+  markdownDir<{ id: string; title: string; order: number; summary: string }>('projects').sort(
+    (a, b) => a.order - b.order,
+  );

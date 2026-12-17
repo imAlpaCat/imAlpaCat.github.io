@@ -1,5 +1,7 @@
 ---
 
+example: true
+
 title: Silent Errors in Simulation Evaluation
 date: 2026-10-15
 summary: Coordinate frames, units, and random seeds — three bugs that never raise an exception yet invalidate every number.

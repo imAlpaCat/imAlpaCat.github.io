@@ -31,6 +31,7 @@
   border-top: 1px solid var(--line);
 }
 .rows time,
+.award-year,
 .when {
   font-size: var(--t-xs);
   color: var(--faint);
@@ -42,7 +43,79 @@
   font-weight: 500;
 }
 
-/* 经历：机构字标 + 名称、职位、时间、说明 */
+/* 正文中的机构与工具图标 */
+.brand {
+  margin-inline: 0.1em;
+  font-weight: 500;
+}
+.brand img,
+.github-icon,
+.tags img {
+  width: 1.14em;
+  height: 1.14em;
+  margin-right: 0.24em;
+  object-fit: contain;
+  vertical-align: -0.18em;
+}
+.brand-shlab img {
+  width: 2.25em;
+}
+.brand-bza img {
+  width: 3.7em;
+}
+.brand-bupt img,
+.brand-bupt-team img,
+.brand-zju img {
+  background: white;
+  border-radius: 50%;
+}
+.brand-xiaomi img,
+.brand-codex img {
+  background: white;
+  border-radius: 28%;
+}
+.brand-codex,
+.brand-claude,
+.brand-antigravity,
+.brand-shlab,
+.brand-zju,
+.brand-bupt-team,
+.brand-bupt,
+:lang(zh) .brand-bza {
+  white-space: nowrap;
+}
+:root[data-theme="dark"] {
+  --logo-filter: brightness(0) invert(1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --logo-filter: brightness(0) invert(1);
+  }
+}
+.brand-bza img,
+.brand-shlab img,
+.logo.shlab,
+.tags img,
+.github-icon {
+  filter: var(--logo-filter, none);
+}
+.rows .brand:hover,
+.jobs h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 18px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--t-s);
+  color: var(--muted);
+}
+
+/* 经历：机构标志 + 名称、职位、时间、说明 */
 .jobs {
   margin: 0;
   padding: 0;
@@ -60,12 +133,13 @@
 .logo {
   width: 48px;
   height: 48px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  font: 500 var(--t-l) / 1 var(--sans);
-  background: var(--lb);
-  color: var(--lc);
+  object-fit: contain;
+  background: white;
+  border-radius: 50%;
+}
+.logo.shlab {
+  border-radius: 0;
+  background: transparent;
 }
 .jobs h3 {
   margin: 0;
@@ -97,6 +171,25 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.projects > :only-child {
+  grid-column: 1 / -1;
+}
+@media (min-width: 761px) {
+  .projects > :only-child .proj {
+    flex-direction: row;
+  }
+  .projects > :only-child .banner {
+    width: 42%;
+    aspect-ratio: auto;
+  }
+  .projects > :only-child .banner-img {
+    position: absolute;
+    inset: 0;
+  }
+  .projects > :only-child .body {
+    padding: 24px 28px;
+  }
 }
 .proj {
   display: flex;

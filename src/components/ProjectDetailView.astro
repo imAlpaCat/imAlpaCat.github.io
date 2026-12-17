@@ -6,6 +6,8 @@ import { resolveAlternateDetailPath } from '../lib/bilingual';
 import { hasProjectIn, type ProjectEntry } from '../lib/content';
 import { type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
 import Doc from './Doc.astro';
+import ProjectTags from './ProjectTags.astro';
+import { url } from '../lib/url';
 
 interface Props {
   lang: Locale;
@@ -29,10 +31,11 @@ const { projects } = bundle.sections;
   <Doc title={title} lead={summary} when={year}>
     <a slot="crumb" class="crumb" href={localePath(lang, '#projects')}>{projects.title}</a>
     <div slot="meta" class="doc-meta">
-      <div class="tags">{tags.map((t) => <span>{t}</span>)}</div>
+      <ProjectTags tags={tags} />
       {
         href && (
           <a class="link" href={href} rel="noopener noreferrer">
+            <img class="github-icon" src={url('logos/github.svg')} alt="" />
             {projects.codeLinkLabel}
           </a>
         )

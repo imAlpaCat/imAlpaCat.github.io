@@ -1,10 +1,12 @@
-# Recent updates (displayed in file order, newest first).
-- id: site-rewrite
+- id: shlab
   date: "2026.12"
-  text: Rebuilt this personal site with Astro and zero frontend framework runtime; curated ~400 illustrations from 10k+ candidates through model filtering and three manual rounds.
-- id: roma-repro
-  date: "2026.12"
-  text: Started reproducing RoMA‑27B results on LIBERO‑Pro using a single A800 GPU.
-- id: agent-infra
-  date: "2026.12"
-  text: Organized a shared server handbook and skill set across coding agents — cluster jobs, network proxies, and strict safety boundaries.
+  text: Excited to join [Shanghai AI Laboratory](shlab) as a research intern working on Robot-Use Agents!
+- id: phd
+  date: "2026.09"
+  text: Admitted by recommendation to a PhD program at [Zhejiang University](zju) with joint training at [Shanghai AI Laboratory](shlab).
+- id: shenlan
+  date: "2026.06"
+  text: Completed the Shenlan visiting program at [Beijing Zhongguancun Academy](bza).
+- id: asc26
+  date: "2026.05"
+  text: Our [BUPT supercomputing team](bupt-team) placed third worldwide and won the Application Innovation Award at [ASC26](asc)! I tackled the LeWorldModel challenge solo and took first place.

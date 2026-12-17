@@ -1,18 +1,8 @@
-# Experience (sample entries — replace with your own).
-- id: lab
-  org: Embodied AI Lab
-  position: Research Engineer
-  when: 2025.07 – Present
-  mark: E
-  tone: ["#e3ebf5", "#244b78"]
-  highlights:
-    - Built the simulation evaluation platform for VLA models — perturbation suites, cluster-parallel rollouts, and strict reproducibility
-    - Optimized single-GPU 27B model evaluation from out-of-memory to one full sweep per hour
-- id: grad
-  org: Robotics Group, University
-  position: M.S. Student in Robotics
-  when: 2022.09 – 2025.06
-  mark: R
-  tone: ["#e6efe4", "#2f5a3a"]
-  highlights:
-    - Studied generalization of imitation learning policies across novel objects and scenes
+- id: shlab
+  org: Shanghai AI Laboratory
+  position: Research Intern · Physical Intelligence
+  when: Dec 2026 – Present
+- id: bupt
+  org: School of Future, Beijing University of Posts and Telecommunications
+  position: Undergraduate · Electronic Science and Technology
+  when: Sep 2023 – Present

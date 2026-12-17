@@ -37,7 +37,9 @@ async function weigh(page: Page, path: string) {
 const pages = [
   ['首页（中）', './'],
   ['首页（英）', 'en/'],
-  ['文章页', `writing/${publishedPosts()[0].id}/`],
+  ...publishedPosts()
+    .slice(0, 1)
+    .map((post) => ['文章页', `writing/${post.id}/`] as const),
   ['项目页', `projects/${projectsInOrder()[0].id}/`],
 ] as const;
 

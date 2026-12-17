@@ -12,6 +12,6 @@ const { id, title, latin, headingId, navOwner } = Astro.props;
 ---
 
 <section class="sec" id={id} data-nav-owner={navOwner} aria-labelledby={headingId}>
-  <h2 id={headingId}>{title} <small translate="no">{latin}</small></h2>
+  <h2 id={headingId}>{title} <small translate="no">· {latin}</small></h2>
   <slot />
 </section>

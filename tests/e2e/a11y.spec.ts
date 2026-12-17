@@ -9,7 +9,9 @@ const pages = [
   ['首页（英）', 'en/'],
   ['札记目录（中）', 'writing/'],
   ['札记目录（英）', 'en/writing/'],
-  ['文章', `writing/${publishedPosts()[0].id}/`],
+  ...publishedPosts()
+    .slice(0, 1)
+    .map((post) => ['文章', `writing/${post.id}/`] as const),
   ['项目', `projects/${projectsInOrder()[0].id}/`],
   ['404', '404.html'],
 ] as const;

@@ -1,7 +1,13 @@
-# Honors & awards (sample entries).
-- id: national-scholarship
-  date: "2024"
-  title: National Graduate Scholarship
-- id: grasp-challenge
-  date: "2023"
-  title: Robotic Grasping Challenge, First Prize
+- id: xiaomi
+  date: "2026"
+  title: "[Xiaomi Grand Scholarship](xiaomi)"
+- id: asc26
+  date: "2026"
+  title: "[2026 ASC Student Supercomputer Challenge](asc)"
+  results:
+    - 🥉 Third worldwide and Application Innovation Award
+    - 🥇 First place in LeWorldModel
+    - 🥈 Second place in UnifoLM-WMA-0
+- id: national
+  date: "2024–2025"
+  title: National Scholarship × 2

@@ -1,5 +1,7 @@
 ---
 
+example: true
+
 title: Re-evaluating a VLA Model Under Perturbations
 date: 2026-11-22
 summary: How much success rate drops — and which execution stage breaks — when object positions, instruction phrasing, and camera angles shift.

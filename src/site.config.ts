@@ -161,22 +161,22 @@ export const site: SiteConfig = {
       ogImage: 'og.png',
       nav: [
         { id: 'about', label: '自述' },
+        { id: 'news', label: '近事' },
         { id: 'experience', label: '履迹' },
         { id: 'projects', label: '所作' },
         { id: 'writing', label: '札记', subpagePath: 'writing/' },
         { id: 'awards', label: '奖誉' },
       ],
       sections: {
-        news: { title: '近事', latin: 'News', navOwner: 'about' },
+        news: { title: '近事', latin: 'News', navOwner: 'news' },
         experience: { title: '履迹', latin: 'Experience' },
         projects: { title: '所作', latin: 'Projects', codeLinkLabel: '查看代码' },
         writing: { title: '札记', latin: 'Writing', latestCount: 4 },
-        awards: { title: '奖誉', latin: 'Honors' },
+        awards: { title: '奖誉', latin: 'Awards' },
       },
       socials: [
         { kind: 'github', label: 'GitHub' },
         { kind: 'email', label: '写信' },
-        { kind: 'rss', label: 'RSS' },
       ],
       ui: {
         homeTitleSuffix: '的个人站',
@@ -228,22 +228,22 @@ export const site: SiteConfig = {
       ogImage: 'og-en.png',
       nav: [
         { id: 'about', label: 'About' },
+        { id: 'news', label: 'News' },
         { id: 'experience', label: 'Work' },
         { id: 'projects', label: 'Projects' },
         { id: 'writing', label: 'Writing', subpagePath: 'writing/' },
-        { id: 'awards', label: 'Honors' },
+        { id: 'awards', label: 'Awards' },
       ],
       sections: {
-        news: { title: 'News', latin: '近事', navOwner: 'about' },
+        news: { title: 'News', latin: '近事', navOwner: 'news' },
         experience: { title: 'Experience', latin: '履迹' },
         projects: { title: 'Projects', latin: '所作', codeLinkLabel: 'Source' },
         writing: { title: 'Writing', latin: '札记', latestCount: 4 },
-        awards: { title: 'Honors', latin: '奖誉' },
+        awards: { title: 'Awards', latin: '奖誉' },
       },
       socials: [
         { kind: 'github', label: 'GitHub' },
         { kind: 'email', label: 'Email' },
-        { kind: 'rss', label: 'RSS' },
       ],
       ui: {
         homeTitleSuffix: '',

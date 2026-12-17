@@ -1,5 +1,6 @@
 ---
 // 首屏下面的五节：按当前语言取对应内容；未翻译的项目和文章也会列出并附带淡色语言徽标。
+import { brand, withLogos } from '../lib/brands';
 import {
   getAwards,
   getJobs,
@@ -12,6 +13,7 @@ import {
 import { type Locale, localeBundle, localePath } from '../lib/i18n';
 import { url } from '../lib/url';
 import { site } from '../site.config';
+import ProjectTags from './ProjectTags.astro';
 import Section from './Section.astro';
 
 interface Props {
@@ -28,9 +30,6 @@ const [news, jobs, projects, posts, awards] = await Promise.all([
   getAwards(lang),
 ]);
 
-/** 机构字标的配色：浅色用给定的底色和字色，深色把字色压暗当底、底色当字。 */
-const tone = ([bg, fg]: [string, string]) =>
-  `--lb:light-dark(${bg},color-mix(in oklab,${fg} 45%,#0f1012));--lc:light-dark(${fg},${bg})`;
 ---
 
 <Section
@@ -41,20 +40,20 @@ const tone = ([bg, fg]: [string, string]) =>
   navOwner={sections.news.navOwner}
 >
   <ul class="rows" id="news-list">
-    {news.map(({ data }) => <li><time>{data.date}</time><span set:html={data.text} /></li>)}
+    {news.map(({ data }) => <li><time>{data.date}</time><span set:html={withLogos(data.text)} /></li>)}
   </ul>
 </Section>
 
 <Section id="experience" title={sections.experience.title} latin={sections.experience.latin} headingId="exp-h">
   <ul class="jobs" id="jobs">
     {
-      jobs.map(({ data }) => (
+      jobs.map(({ id, data }) => (
         <li>
-          <span class="logo" style={tone(data.tone)} aria-hidden="true">{data.mark}</span>
+          <img class:list={['logo', id]} src={brand(id).src} alt="" />
           <div>
-            <h3>{data.org}</h3>
+            <h3><a href={brand(id).href}>{data.org}</a></h3>
             <p class="pos">{data.position}</p>
-            <ul class="what">{data.highlights.map((h) => <li>{h}</li>)}</ul>
+            {data.highlights.length > 0 && <ul class="what">{data.highlights.map((h) => <li>{h}</li>)}</ul>}
           </div>
           <span class="when">{data.when}</span>
         </li>
@@ -89,10 +88,11 @@ const tone = ([bg, fg]: [string, string]) =>
               <p>{data.summary}</p>
               {data.href && (
                 <a class="link more" href={data.href} rel="noopener noreferrer">
+                  <img class="github-icon" src={url('logos/github.svg')} alt="" />
                   {sections.projects.codeLinkLabel}
                 </a>
               )}
-              <div class="tags">{data.tags.map((t) => <span>{t}</span>)}</div>
+              <ProjectTags tags={data.tags} />
             </div>
           </article>
         </li>
@@ -101,28 +101,40 @@ const tone = ([bg, fg]: [string, string]) =>
   </ul>
 </Section>
 
-<Section id="writing" title={sections.writing.title} latin={sections.writing.latin} headingId="writing-h">
-  <ul class="rows posts" id="posts">
-    {
-      posts.slice(0, sections.writing.latestCount).map(({ entry: { data }, href, isFallback }) => (
-        <li>
-          <time datetime={isoDate(data.date)}>{yearMonth(data.date)}</time>
-          <a href={href}>
-            <b>
-              {data.title}
-              {isFallback && <em class="lang-tag">{ui.untranslatedBadge}</em>}
-            </b>
-            <span>{data.summary}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-  <p class="all"><a class="link" href={localePath(lang, 'writing/')}>{ui.allPostsText(posts.length)}</a></p>
-</Section>
+{posts.length > 0 && (
+  <Section id="writing" title={sections.writing.title} latin={sections.writing.latin} headingId="writing-h">
+    <ul class="rows posts" id="posts">
+      {
+        posts.slice(0, sections.writing.latestCount).map(({ entry: { data }, href, isFallback }) => (
+          <li>
+            <time datetime={isoDate(data.date)}>{yearMonth(data.date)}</time>
+            <a href={href}>
+              <b>
+                {data.title}
+                {isFallback && <em class="lang-tag">{ui.untranslatedBadge}</em>}
+              </b>
+              <span>{data.summary}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="all"><a class="link" href={localePath(lang, 'writing/')}>{ui.allPostsText(posts.length)}</a></p>
+  </Section>
+)}
 
 <Section id="awards" title={sections.awards.title} latin={sections.awards.latin} headingId="awards-h">
   <ul class="rows" id="award-list">
-    {awards.map(({ data }) => <li><time>{data.date}</time><span>{data.title}</span></li>)}
+    {awards.map(({ data }) => (
+      <li>
+        <span class="award-year">{data.date}</span>
+        <div>
+          <span set:html={withLogos(data.title)} />
+          {data.results.length > 0 && (
+            <ul class="results">{data.results.map((result) => <li>{result}</li>)}</ul>
+          )}
+        </div>
+      </li>
+    ))}
   </ul>
 </Section>

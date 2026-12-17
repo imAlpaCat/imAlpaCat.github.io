@@ -1,5 +1,7 @@
 ---
 
+example: true
+
 title: 读论文：Diffusion Policy 为什么好用
 date: 2026-06-12
 summary: 把动作当成要去噪的序列，换来了多峰分布和更平滑的轨迹。

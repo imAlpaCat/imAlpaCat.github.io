@@ -70,7 +70,9 @@ test('子页面的顶栏：栏目指回对应语言首页位置，札记指向�
     'href',
     new RegExp(`${esc(base)}#experience$`),
   );
-  await expect(page.locator('.nav a[data-id="writing"]')).toHaveAttribute('href', new RegExp(`${esc(base)}writing/$`));
+  const writing = page.locator('.nav a[data-id="writing"]');
+  if (posts.length) await expect(writing).toHaveAttribute('href', new RegExp(`${esc(base)}writing/$`));
+  else await expect(writing).toHaveCount(0);
   await page.locator('.nav a[data-id="experience"]').click();
   await expect(page).toHaveURL(new RegExp(`${esc(base)}#experience$`));
   await expect(page.locator('#experience')).toBeInViewport();
@@ -91,11 +93,11 @@ test('不存在的地址显示 404 页', async ({ page }) => {
 test('中英文 RSS、站点地图与 robots.txt 完整且地址绝对正确', async ({ request }) => {
   const rss = await (await request.get('rss.xml')).text();
   for (const p of posts) expect(rss).toContain(abs(`writing/${p.id}/`));
-  expect(rss.match(/<item>/g)).toHaveLength(posts.length);
+  expect(rss.match(/<item>/g) ?? []).toHaveLength(posts.length);
 
   const rssEn = await (await request.get('en/rss.xml')).text();
   for (const p of posts) expect(rssEn).toContain(abs(`en/writing/${p.id}/`));
-  expect(rssEn.match(/<item>/g)).toHaveLength(posts.length);
+  expect(rssEn.match(/<item>/g) ?? []).toHaveLength(posts.length);
 
   const sitemap = await (await request.get('sitemap-0.xml')).text();
   for (const p of posts) {
@@ -110,12 +112,12 @@ test('中英文 RSS、站点地图与 robots.txt 完整且地址绝对正确', a
 });
 
 test('中英文分享信息：每页有自己的标题、描述与对应语言的卡片图', async ({ page, request }) => {
-  const post = posts[0];
-  await page.goto(`writing/${post.id}/`);
+  const entry = posts[0] ?? projects[0];
+  await page.goto(`${posts.length ? 'writing' : 'projects'}/${entry.id}/`);
   const meta = (p: string) => page.locator(`meta[property="${p}"]`);
-  await expect(meta('og:title')).toHaveAttribute('content', post.title);
-  await expect(meta('og:description')).toHaveAttribute('content', post.summary);
-  await expect(meta('og:type')).toHaveAttribute('content', 'article');
+  await expect(meta('og:title')).toHaveAttribute('content', entry.title);
+  await expect(meta('og:description')).toHaveAttribute('content', entry.summary);
+  await expect(meta('og:type')).toHaveAttribute('content', posts.length ? 'article' : 'website');
   expect(await meta('og:image').getAttribute('content')).toBe(abs('og.png'));
   expect((await request.get('og.png')).status()).toBe(200);
 

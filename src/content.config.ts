@@ -32,8 +32,6 @@ const jobsSchema = z.object({
   org: z.string(),
   position: z.string(),
   when: z.string(),
-  mark: z.string().min(1).max(2, '字标写 1–2 个字'),
-  tone: z.tuple([z.string(), z.string()]).describe('[底色, 字色]'),
   highlights: z.array(z.string()).default([]),
 });
 
@@ -48,6 +46,7 @@ const projectsSchema = z.object({
 });
 
 const postsSchema = z.object({
+  example: z.boolean().default(false).describe('模板示例，不在站点上显示'),
   title: z.string(),
   date: z
     .string()
@@ -59,7 +58,12 @@ const postsSchema = z.object({
   draft: z.boolean().default(false).describe('草稿：本地 npm run dev 能看到，构建发布时不生成'),
 });
 
-const awardsSchema = z.object({ ...order, date: yearMonth, title: z.string() });
+const awardsSchema = z.object({
+  ...order,
+  date: yearMonth.or(z.string().regex(/^\d{4}–\d{4}$/)),
+  title: html,
+  results: z.array(z.string()).default([]),
+});
 
 const markdown = (dir: string) => glob({ pattern: '*.md', base: `src/content/${dir}` });
 const singleProfile = (path: string) => file(path, { parser: (text) => [{ id: 'me', ...parse(text) }] });

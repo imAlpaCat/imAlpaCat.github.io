@@ -1,4 +1,5 @@
 ---
+import { getListingPosts } from '../lib/content';
 import { isBilingual, type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
 import { type NavItem, site } from '../site.config';
 
@@ -12,7 +13,9 @@ const bundle = localeBundle(lang);
 const otherBundle = localeBundle(otherLocale(lang));
 const showLang = isBilingual();
 // 顶栏严格保持三块液态玻璃：左 >_< 胶囊、中导航胶囊、右控制胶囊（EN/中 + 日月开关）。
-const firstId = bundle.nav[0]?.id ?? 'about';
+const hasPosts = (await getListingPosts(lang)).length > 0;
+const nav = bundle.nav.filter((item) => item.id !== 'writing' || hasPosts);
+const firstId = nav[0]?.id ?? 'about';
 const href = (item: NavItem) =>
   home ? `#${item.id}` : item.subpagePath ? localePath(lang, item.subpagePath) : localePath(lang, `#${item.id}`);
 ---
@@ -33,7 +36,7 @@ const href = (item: NavItem) =>
   </a>
   <nav class="nav" aria-label={bundle.ui.mainNavLabel}>
     <i aria-hidden="true"></i>
-    {bundle.nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
+    {nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
   </nav>
   <div class:list={['controls', { solo: !showLang }]}>
     {

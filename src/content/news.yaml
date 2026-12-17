@@ -1,10 +1,12 @@
-# 近事：按列出的顺序显示（最新的写在最上面）。text 里可以写 <a href="…">链接</a>。
-- id: site-rewrite
+- id: shlab
   date: "2026.12"
-  text: 把这个个人站重写成单页：配图从一万多张插画里先用模型筛、再人工打标三轮，留下约四百张。
-- id: roma-repro
-  date: "2026.12"
-  text: 开始在单张 A800 上复现 RoMA‑27B 在 LIBERO‑Pro 上的结果。
-- id: agent-infra
-  date: "2026.12"
-  text: 整理出一套给几个 AI 编程助手共用的服务器规范：集群任务、联网下载、哪些文件不能碰。
+  text: 很高兴作为研究实习生加入[上海人工智能实验室](shlab)，开始研究 Robot-Use Agents！
+- id: phd
+  date: "2026.09"
+  text: 保研至[浙江大学](zju)攻读博士研究生，与[上海人工智能实验室](shlab)联合培养。
+- id: shenlan
+  date: "2026.06"
+  text: 结束了在[北京中关村学院](bza)的「深澜」访学。
+- id: asc26
+  date: "2026.05"
+  text: 我们[北邮超算队](bupt-team)拿到了 [ASC26](asc) 全球第三和应用创新奖！我独立负责的 LeWorldModel 赛题拿了第一！

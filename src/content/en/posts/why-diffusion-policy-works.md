@@ -1,5 +1,7 @@
 ---
 
+example: true
+
 title: "Reading Notes: Why Diffusion Policy Works So Well"
 date: 2026-06-12
 summary: Formulating robot actions as a denoised trajectory sequence brings multimodal expressiveness and smoother motion.

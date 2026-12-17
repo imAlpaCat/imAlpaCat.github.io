@@ -1,5 +1,7 @@
 ---
 
+example: true
+
 title: Fitting a 27B Model onto One GPU for Evaluation
 date: 2026-08-30
 summary: Getting a 27B VLA model from out-of-memory on an 80GB GPU down to a one-hour evaluation sweep.

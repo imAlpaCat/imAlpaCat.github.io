@@ -30,7 +30,7 @@ test('打开页面没有脚本报错，主地标、配图和内容都在', async
 
 test('内容按顺序显示：近事按文件顺序，项目按 order，札记按最新数量', async ({ page }) => {
   await page.goto('./');
-  const plain = (html: string) => html.replace(/<[^>]+>/g, '');
+  const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([\w-]+\)/g, '$1');
   await expect(page.locator('#news-list li > span')).toHaveText(news.map((n) => plain(n.text)));
   await expect(page.locator('#proj h3 a')).toHaveText(projects.map((p) => p.title));
   await expect(page.locator('#posts b')).toHaveText(
@@ -47,10 +47,34 @@ test('项目卡片和札记都能点进详情页', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${projects[0].id}/$`));
   await expect(page.locator('h1')).toHaveText(projects[0].title);
   await page.goBack();
+  if (!posts.length) {
+    await expect(page.locator('#writing, .nav [data-id="writing"]')).toHaveCount(0);
+    return;
+  }
   await page.locator('#posts a').first().click();
   await expect(page).toHaveURL(new RegExp(`/writing/${posts[0].id}/$`));
   await expect(page.locator('h1')).toHaveText(posts[0].title);
 });
+
+for (const path of ['./', 'en/']) {
+  test(`${path} 个人信息和项目的图标均从站内加载`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.locator('#about .brand img')).toHaveCount(5);
+    await expect(page.locator('#jobs img.logo')).toHaveCount(2);
+    await expect(page.locator('#award-list .brand-xiaomi img')).toBeVisible();
+    const icons = page.locator('img[src*="/logos/"]');
+    await expect
+      .poll(() =>
+        icons.evaluateAll((imgs) =>
+          imgs.every(
+            (img) =>
+              img instanceof HTMLImageElement && img.naturalWidth > 0 && new URL(img.src).origin === location.origin,
+          ),
+        ),
+      )
+      .toBe(true);
+  });
+}
 
 test('中英双语切换：顶栏按钮互跳并保留首页当前阅读区块', async ({ page }) => {
   test.skip(site.locales.length < 2, '单语言模式下跳过');

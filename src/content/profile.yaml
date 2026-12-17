@@ -1,16 +1,12 @@
-# 个人信息：首屏、页面标题、分享卡片都从这里取。
-# 名字、邮箱、经历目前是示例，换成你自己的。
-name: 林野
-nameLatin: Lin Ye
-role: 具身智能研究工程师，关注 VLA 模型的评测与复现
-description: 林野，具身智能研究工程师，关注视觉-语言-动作模型的评测与复现。
-shareDescription: 具身智能研究工程师：VLA 模型的评测与复现、实验工具链，以及一些喜欢的画。
-email: hi@example.com
+name: 陈墨涵
+nameLatin: Mohan Chen
+role: Hi there! 我是 AlpaCat，一个致力于实现通用物理智能的「能工智人」。
+description: 陈墨涵（Mohan Chen / AlpaCat），北京邮电大学未来学院大四学生，上海人工智能实验室物理智能研究实习生。关注 Embodied AI 和 AI Infra。
+shareDescription: 我是 AlpaCat，正在上海人工智能实验室做具身智能研究。关注 Embodied AI、AI Infra，以及一切酷东西。
+email: imalpacat@gmail.com
 github: https://github.com/imAlpaCat
-# 简介的每一段；可以写 <a href="…">链接</a>。quiet: true 的段落颜色淡一档。
 bio:
-  - text: 我和视觉‑语言‑动作（VLA）模型打交道：把论文里的模型在仿真里跑起来，做公平、可复现的评测，再弄清楚它们在什么条件下会失败。
-  - text: 最近在做大模型 VLA 的扰动评测：同一个模型，换掉物体位置、指令措辞和相机角度之后，成功率掉了多少、是在哪一步掉的。我也在意工程本身，好的实验脚手架能让下一个想法的成本低很多，相关的工具都放在 <a href="https://github.com/imAlpaCat">GitHub</a> 上。
-  - text: 工作之外喜欢看插画。左边这幅每次打开都会换，都是从一万多张里一张张挑出来的。
-    quiet: true
-footnote: 名字、邮箱、履迹和奖誉是示例，待替换成真实信息；配图版权归原画师，署名见图片左下角。
+  - text: 目前是[北京邮电大学未来学院](bupt)的大四学生，<span class="keep">正在[上海人工智能实验室](shlab)</span>做具身智能研究。关注 Embodied AI、AI Infra，以及一切酷东西。
+  - text: 信奉「有趣、有用、优雅」——做事如此，生活也是。
+  - text: '[Codex](codex) / [Antigravity](antigravity) / [Claude Code](claude) <span class="keep">重度依赖患者</span>，最喜欢的英文单词是 <em>Reset</em>。'
+footnote: 配图版权归原画师，署名见插画左下角。

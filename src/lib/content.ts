@@ -42,7 +42,7 @@ const byProjectOrderAsc = (a: ProjectEntry, b: ProjectEntry) => a.data.order - b
 export async function getOwnPosts(lang: Locale): Promise<PostEntry[]> {
   const all = await getCollection(
     lang === 'en' ? 'postsEn' : 'posts',
-    ({ data }) => import.meta.env.DEV || !data.draft,
+    ({ data }) => !data.example && (import.meta.env.DEV || !data.draft),
   );
   return all.sort(byPostDateDesc);
 }

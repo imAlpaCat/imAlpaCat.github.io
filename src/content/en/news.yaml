@@ -1,6 +1,6 @@
 - id: shlab
   date: "2026.12"
-  text: Excited to join [Shanghai AI Laboratory](shlab) as a research intern working on Robot-Use Agents!
+  text: Excited to join [Shanghai AI Laboratory](shlab) as a research intern working on <span class="keep">Robot-Use Agents!</span>
 - id: phd
   date: "2026.09"
   text: Admitted by recommendation to a PhD program at [Zhejiang University](zju) with joint training at [Shanghai AI Laboratory](shlab).

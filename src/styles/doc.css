@@ -260,13 +260,22 @@
   .doc-pager {
     grid-column: 1;
   }
+  /* 小屏把日期放在栏目链接右侧，给标题和正文留出整行。 */
+  .doc-head {
+    grid-row: 1;
+  }
+  .doc-head .crumb {
+    display: inline-block;
+    max-width: calc(100% - 7rem);
+  }
   .doc-when {
-    grid-row: 2;
-    margin-top: 16px;
+    grid-row: 1;
+    place-self: start end;
+    margin-top: 0;
     padding-top: 0;
   }
   .doc-body {
-    grid-row: 3;
+    grid-row: 2;
     margin-top: 24px;
   }
   .doc-head h1,

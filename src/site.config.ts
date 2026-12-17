@@ -8,6 +8,8 @@ export type NavItem = {
   id: string;
   /** 顶栏显示的文字 */
   label: string;
+  /** 小屏幕导航的短标题 */
+  shortLabel?: string;
   /** 子页面上点这一项跳到哪里；留空默认跳回首页 #<id>，writing 默认跳 writing/ */
   subpagePath?: string;
 };
@@ -228,11 +230,11 @@ export const site: SiteConfig = {
       rssLang: 'en-us',
       ogImage: 'og-en.png',
       nav: [
-        { id: 'about', label: 'About' },
+        { id: 'about', label: 'About', shortLabel: 'Bio' },
         { id: 'news', label: 'News' },
         { id: 'experience', label: 'Work' },
-        { id: 'projects', label: 'Projects' },
-        { id: 'writing', label: 'Writing', subpagePath: 'writing/' },
+        { id: 'projects', label: 'Projects', shortLabel: 'Code' },
+        { id: 'writing', label: 'Writing', shortLabel: 'Blog', subpagePath: 'writing/' },
         { id: 'awards', label: 'Awards' },
       ],
       sections: {

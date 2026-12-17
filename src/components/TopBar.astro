@@ -36,7 +36,13 @@ const href = (item: NavItem) =>
   </a>
   <nav class="nav" aria-label={bundle.ui.mainNavLabel}>
     <i aria-hidden="true"></i>
-    {nav.map((s) => <a href={href(s)} data-id={s.id}>{s.label}</a>)}
+    {nav.map((s) => (
+      <a href={href(s)} data-id={s.id}>
+        {s.shortLabel ? (
+          <><span class="nav-full">{s.label}</span><span class="nav-short">{s.shortLabel}</span></>
+        ) : s.label}
+      </a>
+    ))}
   </nav>
   <div class:list={['controls', { solo: !showLang }]}>
     {

@@ -299,6 +299,9 @@
   white-space: nowrap;
   transition: color 0.25s;
 }
+.nav-short {
+  display: none;
+}
 .nav a:hover,
 .nav a[aria-current] {
   color: var(--ink);

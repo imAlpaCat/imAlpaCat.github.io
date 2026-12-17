@@ -253,11 +253,34 @@ test('开了“减少动态效果”：正常显示，画面静止不动', async
   expect(errors).toEqual([]);
 });
 
-test('手机 360px 宽度下中英文首页均无横向滚动条', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  for (const path of ['./', 'en/']) {
+for (const path of ['./', 'en/']) {
+  test(`${path} 不同屏宽下导航完整、短语不拆行、履迹标志与文字垂直居中`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    expect(overflow, path).toBeLessThanOrEqual(0);
-  }
-});
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 375, 381, 390, 441, 560, 561, 679, 680, 768, 1280]) {
+      await page.setViewportSize({ width, height: 844 });
+      const layout = await page.evaluate(() => {
+        const nav = document.querySelector('.nav')!.getBoundingClientRect();
+        const links = Array.from(document.querySelectorAll('.nav a'), (a) => a.getBoundingClientRect());
+        const clipped = links.some((r) => r.left < nav.left || r.right > nav.right);
+        const broken = Array.from(document.querySelectorAll('.keep'))
+          .filter((el) => el.getBoundingClientRect().height > parseFloat(getComputedStyle(el).lineHeight) * 1.5)
+          .map((el) => el.textContent);
+        const offsets = Array.from(document.querySelectorAll('#jobs > li'), (li) => {
+          const logo = li.querySelector('.logo')!.getBoundingClientRect();
+          const info = li.querySelector('div')!.getBoundingClientRect();
+          const date = li.querySelector('.when')!.getBoundingClientRect();
+          const center = (Math.min(info.top, date.top) + Math.max(info.bottom, date.bottom)) / 2;
+          return Math.abs(logo.top + logo.height / 2 - center);
+        });
+        return { overflow: document.documentElement.scrollWidth - innerWidth, clipped, broken, offsets };
+      });
+      const label = `${path} ${width}px`;
+      expect(layout.overflow, label).toBeLessThanOrEqual(0);
+      expect(layout.clipped, label).toBe(false);
+      expect(layout.broken, label).toEqual([]);
+      expect(Math.max(...layout.offsets), label).toBeLessThanOrEqual(1);
+    }
+  });
+}

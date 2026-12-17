@@ -8,6 +8,8 @@ html {
   scroll-padding-top: 96px;
 }
 body {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
   margin: 0;
   background: var(--bg);
   color: var(--ink);
@@ -19,6 +21,12 @@ body {
 p,
 li {
   text-wrap: pretty;
+}
+.keep {
+  white-space: nowrap;
+}
+html:lang(zh) {
+  line-break: strict;
 }
 ::selection {
   background: light-dark(#dbe6f2, #2b3644);

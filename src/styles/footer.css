@@ -7,6 +7,9 @@ footer {
 footer p {
   margin: 6px 0 0;
 }
+footer p:lang(zh) > span {
+  display: inline-block;
+}
 /* 页尾：点阵格言 + 小恐龙，画布的地平线就是页脚的分隔线 */
 .totop {
   position: fixed;

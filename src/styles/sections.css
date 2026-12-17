@@ -42,6 +42,9 @@
 .rows b {
   font-weight: 500;
 }
+#news-list > li > span {
+  text-wrap: balance;
+}
 
 /* 正文中的机构与工具图标 */
 .brand {
@@ -58,7 +61,7 @@
   vertical-align: -0.18em;
 }
 .brand-shlab img {
-  width: 2.25em;
+  width: 2.1em;
 }
 .brand-bza img,
 .brand-bupt img,
@@ -75,10 +78,10 @@
 .brand-codex,
 .brand-claude,
 .brand-antigravity,
-.brand-shlab,
 .brand-zju,
-.brand-bupt-team,
-.brand-bupt,
+.brand-shlab,
+:lang(zh) .brand-bupt-team,
+:lang(zh) .brand-bupt,
 :lang(zh) .brand-bza {
   white-space: nowrap;
 }
@@ -128,6 +131,7 @@
   border-top: 1px solid var(--line);
 }
 .logo {
+  align-self: center;
   width: 48px;
   height: 48px;
   object-fit: contain;
@@ -143,11 +147,13 @@
   font-size: var(--t-m);
   font-weight: 500;
   line-height: 1.5;
+  text-wrap: balance;
 }
 .jobs .pos {
   margin: 2px 0 0;
   color: var(--muted);
   font-size: var(--t-s);
+  text-wrap: balance;
 }
 .jobs .what {
   margin: 10px 0 0;
@@ -172,12 +178,12 @@
 .projects > :only-child {
   grid-column: 1 / -1;
 }
-@media (min-width: 761px) {
+@media (min-width: 680px) {
   .projects > :only-child .proj {
     flex-direction: row;
   }
   .projects > :only-child .banner {
-    width: 42%;
+    width: clamp(34%, 55vw - 140px, 42%);
     aspect-ratio: auto;
   }
   .projects > :only-child .banner-img {
@@ -185,7 +191,7 @@
     inset: 0;
   }
   .projects > :only-child .body {
-    padding: 24px 28px;
+    padding: clamp(18px, 3vw, 24px) clamp(18px, 3vw, 28px);
   }
 }
 .proj {

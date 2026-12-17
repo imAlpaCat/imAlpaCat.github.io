@@ -1,6 +1,6 @@
 - id: shlab
   date: "2026.12"
-  text: 很高兴作为研究实习生加入[上海人工智能实验室](shlab)，开始研究 Robot-Use Agents！
+  text: 很高兴作为研究实习生<span class="keep">加入[上海人工智能实验室](shlab)，</span><span class="keep">开始研究 Robot-Use Agents！</span>
 - id: phd
   date: "2026.09"
   text: 保研至[浙江大学](zju)攻读博士研究生，与[上海人工智能实验室](shlab)联合培养。
@@ -9,4 +9,4 @@
   text: 结束了在[北京中关村学院](bza)的「深澜」访学。
 - id: asc26
   date: "2026.05"
-  text: 我们[北邮超算队](bupt-team)拿到了 [ASC26](asc) 全球第三和应用创新奖！我独立负责的 LeWorldModel 赛题拿了第一！
+  text: 我们[北邮超算队](bupt-team)拿到了 [ASC26](asc) <span class="keep">全球第三和应用创新奖！</span><span class="keep">我独立负责的</span> LeWorldModel 赛题拿了第一！

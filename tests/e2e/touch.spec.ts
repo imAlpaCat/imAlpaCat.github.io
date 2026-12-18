@@ -51,25 +51,48 @@ test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原�
   });
   await page.goto('./');
   const original = await page.locator('#portrait').elementHandle();
+  const theme = page.locator('#theme');
+  // CI 忙时，WebKit 的两次绘制可能跨过整段过渡。点按触发样式更新后，
+  // 在同一事件中读取真实 CSS 过渡的三个中间色，再还原时间让它正常播放。
+  const colors = await theme.evaluateHandle((button) => {
+    const read = () => getComputedStyle(document.body).backgroundColor;
+    const values = [read()];
+    button.addEventListener(
+      'click',
+      () => {
+        const fade = document.body
+          .getAnimations()
+          .find((a) => a instanceof CSSTransition && a.transitionProperty === 'background-color');
+        if (!fade?.effect) return;
+        const time = fade.currentTime;
+        const duration = Number(fade.effect.getTiming().duration);
+        for (const fraction of [0.25, 0.5, 0.75]) {
+          fade.currentTime = duration * fraction;
+          values.push(read());
+        }
+        fade.currentTime = time;
+      },
+      { once: true },
+    );
+    return values;
+  });
+  await theme.tap();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).not.toHaveClass(/theme-fade/);
+  const palette = await colors.evaluate((values) => [...values, getComputedStyle(document.body).backgroundColor]);
+  expect(new Set(palette).size, `主题过渡颜色：${palette.join(' → ')}`).toBe(5);
+
   const samples = await page.evaluateHandle(() => {
-    const colors = new Set<string>();
     const fades = new Set<string>();
     let frame = 0;
     function sample() {
-      colors.add(getComputedStyle(document.body).backgroundColor);
       const opacity = Number(getComputedStyle(document.querySelector('.hero > div')!).opacity);
       if (opacity > 0 && opacity < 1) fades.add(document.documentElement.lang);
       frame = requestAnimationFrame(sample);
     }
     sample();
-    return { colors, fades, stop: () => cancelAnimationFrame(frame) };
+    return { fades, stop: () => cancelAnimationFrame(frame) };
   });
-
-  await page.locator('#theme').tap();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('html')).not.toHaveClass(/theme-fade/);
-  expect(await samples.evaluate(({ colors }) => colors.size)).toBeGreaterThan(2);
-
   await page.locator('[data-lang-switch]').tap();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.hero > div')).toHaveCSS('opacity', '1');

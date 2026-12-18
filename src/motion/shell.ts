@@ -14,7 +14,11 @@ shell.innerHTML = `<header><b aria-hidden="true">&gt;_&lt;</b><strong id="shell-
 document.body.append(shell);
 const input = shell.querySelector('input')!;
 const log = shell.querySelector<HTMLElement>('[role=log]')!;
-const close = () => shell.close();
+const close = () => {
+  shell.close();
+  // WebKit 有时会让已关闭的输入框继续接收下一次快捷键。
+  if (document.activeElement === input) input.blur();
+};
 const commandsUsed: string[] = [];
 let cursor = 0;
 let midnight = false;

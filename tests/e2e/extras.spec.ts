@@ -71,6 +71,20 @@ test('终端指令、输入历史、主题、导航及切换语言后的首页',
   }
 });
 
+test('终端关闭时立即释放输入焦点，下一次快捷键可重新打开', async ({ page }) => {
+  await page.goto('./');
+  await open(page);
+  // 在同一任务中检查，避免自动重试掩盖 WebKit 延迟失焦的问题。
+  const stayedFocused = await page.locator('#command').evaluate((input: HTMLInputElement) => {
+    input.value = 'exit';
+    input.form!.requestSubmit();
+    return document.activeElement === input;
+  });
+  expect(stayedFocused).toBe(false);
+  await expect(page.locator('dialog.shell')).toBeHidden();
+  await open(page);
+});
+
 test('Reset 换画并保留状态，点阵彩蛋和终端游戏入口可用', async ({ page }) => {
   test.skip(site.portrait.mode !== 'pool' || !site.features.waves || !site.features.runner);
   await page.emulateMedia({ reducedMotion: 'no-preference' });

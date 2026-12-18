@@ -70,7 +70,7 @@ test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原�
           fade.currentTime = duration * fraction;
           values.push(read());
         }
-        fade.currentTime = time;
+        fade.currentTime = time ?? 0;
       },
       { once: true },
     );
@@ -79,6 +79,8 @@ test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原�
   await theme.tap();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('html')).not.toHaveClass(/theme-fade/);
+  // 清理定时器和浏览器的渲染时钟不同步，等实际底色到达暗色终点。
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 16, 18)');
   const palette = await colors.evaluate((values) => [...values, getComputedStyle(document.body).backgroundColor]);
   expect(new Set(palette).size, `主题过渡颜色：${palette.join(' → ')}`).toBe(5);
 

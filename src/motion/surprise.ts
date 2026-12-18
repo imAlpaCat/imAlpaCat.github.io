@@ -1,10 +1,6 @@
-import { bus, mqReduce, root } from './env';
+import { bus, isDark, mqReduce, root } from './env';
+import { pickReset, resetDurations, resetScene, secretText, smooth } from './reset';
 import './surprise.css';
-
-const smooth = (t: number) => {
-  const u = Math.max(0, Math.min(t, 1));
-  return u * u * (3 - 2 * u);
-};
 
 // 原创点阵轮廓，耳朵、卷毛、猫脸和蓬松的长颈。
 function alpaca() {
@@ -74,9 +70,9 @@ function alpaca() {
   return dots;
 }
 let busy = false;
-function message(text: string) {
+function message(text: string, spokenOnly = false) {
   const note = document.createElement('div');
-  note.className = 'reset-note';
+  note.className = spokenOnly ? 'sr-only' : 'reset-note';
   note.role = 'status';
   note.textContent = text;
   document.body.append(note);
@@ -85,64 +81,64 @@ function message(text: string) {
 
 export function surprise(target?: HTMLElement) {
   if (busy) return;
-  const reset = !!target;
-  const rect = target === document.body ? undefined : target?.getBoundingClientRect();
-  const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
-  const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
-  const change = () => {
-    document.querySelector<HTMLButtonElement>('#shuffle:not([hidden])')?.click();
+  const kind = target ? pickReset(Math.random()) : 'cat';
+  if (mqReduce.matches || !document.getElementById('waves')) {
+    if (kind === 'cat') return message(' /ᐠ > ω < ᐟ\\  ·  AlpaCat');
+    bus.shufflePortrait();
     if (document.body.dataset.page === 'missing') bus.resetRunner();
-    if (Math.random() < 0.025)
-      message(document.body.dataset.lang === 'en' ? 'Every reset is a new beginning.' : '又活了一次。');
-  };
-  const canvas = document.getElementById('waves');
-  if (mqReduce.matches || !canvas) {
-    if (reset) change();
-    else message(' /ᐠ > ω < ᐟ\\  ·  AlpaCat');
+    if (kind === 'secret') message(secretText);
     return;
   }
   busy = true;
   const start = performance.now();
-  const duration = reset ? 1800 : 3400;
-  const dots = reset ? [] : alpaca();
-  root.dataset.surprise = reset ? 'reset' : 'cat';
-  if (reset) {
-    bus.expression('reset', 650);
-    setTimeout(() => bus.expression('blink', 340), 470);
-    setTimeout(() => {
-      bus.expression('wake', 640);
-      change();
-    }, 815);
+  const duration = kind === 'cat' ? 3400 : resetDurations[kind];
+  root.dataset.surprise = kind === 'cat' ? 'cat' : 'reset';
+  let phase = 0;
+  if (kind === 'cat') {
+    const dots = alpaca();
+    bus.waveEffect = (now, index, px, py, w, h) => {
+      const ms = now - start;
+      const [a, b] = dots[index % dots.length];
+      const unit = Math.min(w / 50, h / 52, 11);
+      const amount = smooth((ms - (index % 240)) / 780) * (1 - smooth((ms - 2250 - (index % 220)) / 900));
+      const emphasis = index < dots.length ? 1 : 0.03;
+      return {
+        x: px + (w / 2 + a * unit - px) * amount,
+        y: py + (h / 2 + b * unit - py) * amount,
+        intensity: amount * emphasis,
+      };
+    };
+  } else {
+    root.dataset.resetEffect = kind;
+    if (kind === 'secret') message(secretText, true);
+    const rect = target === document.body ? undefined : target?.getBoundingClientRect();
+    const scene = resetScene(
+      kind,
+      start,
+      rect ? rect.left + rect.width / 2 : innerWidth / 2,
+      rect ? rect.top + rect.height / 2 : innerHeight / 2,
+      isDark(),
+    );
+    phase = scene.phase ?? 0;
+    bus.waveEffect = scene.points;
+    bus.waveLayer = scene.layer;
+    bus.shufflePortrait((im) =>
+      mqReduce.matches || performance.now() - start > duration ? undefined : scene.reveal(im),
+    );
+    if (document.body.dataset.page === 'missing') bus.resetRunner();
+    bus.expression(
+      kind === 'wind' ? 'blink' : kind === 'meteors' || kind === 'secret' ? 'record' : 'wake',
+      Math.round(duration * 0.62),
+    );
     if (target?.matches('[data-reset]'))
       target.animate({ transform: ['translateY(0)', 'translateY(2px)', 'translateY(0)'] }, { duration: 350 });
   }
-  bus.waveEffect = (now, index, px, py, w, h) => {
-    const ms = now - start;
-    if (reset) {
-      const d = Math.hypot(px - x, py - y) / Math.hypot(w, h);
-      const amount = smooth((ms - d * 145) / 490) * (1 - smooth((ms - 775 - d * 175) / 820));
-      const twist = amount * (1 - amount) * 1.8;
-      const u = (px - x) * (1 - amount),
-        v = (py - y) * (1 - amount);
-      return {
-        x: x + u * Math.cos(twist) - v * Math.sin(twist),
-        y: y + u * Math.sin(twist) + v * Math.cos(twist),
-        intensity: amount * 0.55,
-      };
-    }
-    const [a, b] = dots[index % dots.length];
-    const unit = Math.min(w / 50, h / 52, 11);
-    const amount = smooth((ms - (index % 240)) / 780) * (1 - smooth((ms - 2250 - (index % 220)) / 900));
-    const emphasis = index < dots.length ? 1 : 0.03;
-    return {
-      x: px + (w / 2 + a * unit - px) * amount,
-      y: py + (h / 2 + b * unit - py) * amount,
-      intensity: amount * emphasis,
-    };
-  };
   bus.wakeWaves();
   setTimeout(() => {
     delete root.dataset.surprise;
+    delete root.dataset.resetEffect;
+    bus.wavePhase += phase;
+    bus.waveLayer = undefined;
     bus.waveEffect = undefined;
     busy = false;
     bus.wakeWaves();

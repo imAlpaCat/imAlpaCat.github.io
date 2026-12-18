@@ -1,5 +1,5 @@
 import type { LocaleBundle } from '../site.config';
-import { $, bus, esc, safeUrl, shuffle } from './env';
+import { $, bus, esc, type PortraitReveal, safeUrl, shuffle } from './env';
 
 /** public/art/pool.json 里的一张图（精简版只含页面用到的字段） */
 interface PoolItem {
@@ -61,7 +61,8 @@ export function initPortrait(opts: PortraitOptions) {
   };
 
   function refresh() {
-    for (const im of box!.querySelectorAll('img')) im.alt = opts.ui().portraitAlt;
+    const image = box!.querySelector('img');
+    if (image) image.alt = opts.ui().portraitAlt;
     if (!current) return;
     const creditEl = $('#credit');
     const html = credit(current);
@@ -69,32 +70,45 @@ export function initPortrait(opts: PortraitOptions) {
     creditEl.hidden = !html;
   }
 
-  function showPortrait(tries = 3) {
+  let request = 0;
+  function showPortrait(tries = 3, reveal?: PortraitReveal) {
+    const id = ++request;
     const x = tall[ti++ % tall.length];
     if (!x) return;
-    const old = box!.querySelector('img');
     const im = new Image();
     im.decoding = 'async';
-    im.className = 'out';
     im.onload = () => {
+      if (request !== id) return;
+      const old = box!.querySelector('img');
       current = x;
       box!.dataset.art = x.id;
       box!.prepend(im);
       bus.tintFrom(im);
-      requestAnimationFrame(() => im.classList.remove('out'));
+      // 换画时两张图叠放，等新图就绪再揭开，慢网时也保留原图。
       if (old) {
-        old.classList.add('out');
-        setTimeout(() => old.remove(), 500);
+        old.style.position = 'absolute';
+        old.style.inset = '0';
+        old.style.zIndex = '0';
+        old.alt = '';
+      }
+      const animation = old && reveal?.(im);
+      if (animation) {
+        const remove = () => old.remove();
+        animation.finished.then(remove, remove);
+      } else {
+        if (old) setTimeout(() => old.remove(), 500);
+        im.classList.add('out');
+        requestAnimationFrame(() => im.classList.remove('out'));
       }
       refresh();
       box!.querySelector('.ph')?.remove();
     };
     im.onerror = () => {
-      if (tries > 1) showPortrait(tries - 1);
+      if (request === id && tries > 1) showPortrait(tries - 1, reveal);
     };
     const src = x.img ? opts.base + x.img : x.full || '';
     if (!src) {
-      if (tries > 1) showPortrait(tries - 1);
+      if (request === id && tries > 1) showPortrait(tries - 1, reveal);
       return;
     }
     im.src = src;
@@ -139,6 +153,7 @@ export function initPortrait(opts: PortraitOptions) {
       .catch((e) => console.warn(`随机图池 ${opts.poolUrl} 没加载到：`, e));
   }
 
+  bus.shufflePortrait = (reveal) => showPortrait(3, reveal);
   document.querySelector('#shuffle')?.addEventListener('click', () => showPortrait());
   return refresh;
 }

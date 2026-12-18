@@ -64,21 +64,27 @@ export function onReduceMotionChange(fn: () => void): () => void {
   return () => reduceListeners.delete(fn);
 }
 
+export type PortraitReveal = (image: HTMLImageElement) => Animation | undefined;
+export type WaveLayer = (ctx: CanvasRenderingContext2D, now: number, width: number, height: number) => void;
+
 /** 跑在页面上的模块之间互相通知用的几个钩子（由各模块初始化时填上） */
 export const bus = {
   expression: (_face: 'reset' | 'record' | 'wake' | 'blink', _duration: number) => {},
   startRunner: () => {},
   resetRunner: () => {},
+  shufflePortrait: (_reveal?: PortraitReveal) => {},
+  wavePhase: 0,
+  waveLayer: undefined as WaveLayer | undefined,
   waveEffect: undefined as
     | undefined
     | ((
-        elapsed: number,
+        now: number,
         index: number,
         x: number,
         y: number,
         width: number,
         height: number,
-      ) => { x: number; y: number; intensity: number }),
+      ) => { x: number; y: number; intensity: number; phase?: number; opacity?: number }),
   wakeWaves: () => {},
   ripple: (_x: number, _y: number) => {},
   tintFrom: (_img: HTMLImageElement) => {},

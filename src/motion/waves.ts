@@ -83,7 +83,7 @@ export function initWaves() {
   function frame(now: number, dt: number) {
     const still = mqReduce.matches;
     const e = (k: number) => follow(k, dt, 30);
-    const t = (now - t0) / 1000;
+    const t = (now - t0) / 1000 + bus.wavePhase;
     const base = isDark() ? 0.62 : 0.42;
     ptr.sx += (ptr.x - ptr.sx) * e(0.2);
     ptr.sy += (ptr.y - ptr.sy) * e(0.2);
@@ -111,7 +111,8 @@ export function initWaves() {
       let y = pts[i + 1];
       const m = pts[i + 2];
       const calm = calmAt(y);
-      const h = wave(x, y, t) * (1 - 0.82 * calm);
+      const change = effect ? effect(now, i / 3, x, y, W, H) : undefined;
+      const h = wave(x, y, t + (change?.phase ?? 0)) * (1 - 0.82 * calm);
       let v = (h + 1) / 2;
       v = v * v * (3 - 2 * v);
       let size = 0.45 + 1.55 * v * v;
@@ -146,12 +147,12 @@ export function initWaves() {
         const u = Math.max(0, (y - 24) / 96);
         a *= u * u * (3 - 2 * u);
       }
-      if (effect) {
-        const v = effect(now, i / 3, x, y, W, H);
-        x = v.x;
-        y = v.y;
-        size += (2.1 - size) * v.intensity;
-        a += (0.62 - a) * v.intensity;
+      if (change) {
+        x = change.x + (x - pts[i]) * (1 - change.intensity);
+        y = change.y + (y - pts[i + 1]) * (1 - change.intensity);
+        size += (2.1 - size) * change.intensity;
+        a += (0.62 - a) * change.intensity;
+        a *= change.opacity ?? 1;
       }
       if (a < 0.02) continue;
       buckets[Math.min(B - 1, Math.round(a * (B - 1)))].push(x, y, size);
@@ -171,6 +172,11 @@ export function initWaves() {
       ctx.fill();
     }
     ctx.globalAlpha = 1;
+    if (!still && bus.waveLayer) {
+      ctx.save();
+      bus.waveLayer(ctx, now, W, H);
+      ctx.restore();
+    }
     return !still;
   }
 

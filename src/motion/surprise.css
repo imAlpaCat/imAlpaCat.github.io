@@ -14,10 +14,13 @@
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-surprise="cat"] .page {
-    animation: hide-for-cat 3.4s ease both;
+  :root[data-reset-effect="secret"] .page {
+    animation: reveal-dots 3.9s ease both;
   }
-  @keyframes hide-for-cat {
+  :root[data-surprise="cat"] .page {
+    animation: reveal-dots 3.4s ease both;
+  }
+  @keyframes reveal-dots {
     0%,
     100% {
       opacity: 1;

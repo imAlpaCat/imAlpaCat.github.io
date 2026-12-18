@@ -43,6 +43,42 @@ test('触屏横竖屏：点按主题、导航和语言开关，切换文章后�
   expect(errors).toEqual([]);
 });
 
+test('触屏导航提前停止后仍能定位到目标区块', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const projects = page.locator('.nav [data-id="projects"]');
+  // 保留原生锚点导航，再模拟浏览器停在目标上方的情况。
+  const interrupted = page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        window.addEventListener(
+          'hashchange',
+          () => {
+            scrollBy({ top: -160, behavior: 'instant' });
+            resolve();
+          },
+          { once: true },
+        );
+      }),
+  );
+  await projects.tap();
+  await expect(page).toHaveURL(/#projects$/);
+  await interrupted;
+  await expect
+    .poll(() =>
+      page
+        .locator('#projects')
+        .evaluate((el) =>
+          Math.abs(
+            el.getBoundingClientRect().top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+          ),
+        ),
+    )
+    .toBeLessThan(2);
+  await expect(projects).toHaveAttribute('aria-current');
+});
+
 test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原文档并渐变', async ({ page, hasTouch }) => {
   test.skip(!hasTouch || site.locales.length < 2, '只测双语站的触屏设备');
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });

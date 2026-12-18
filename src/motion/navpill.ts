@@ -56,6 +56,36 @@ export function initNavPill(section: 'follow' | string | null) {
 
   const lift = () => root.classList.toggle('lifted', scrollY > 48);
 
+  // 触屏 WebKit 偶尔提前结束锚点滚动。仅在滚动停稳且用户没有接手时补齐位置。
+  if (follow && matchMedia('(pointer: coarse)').matches) {
+    nav.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[data-id]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = document.getElementById(link.hash.slice(1));
+      if (!target) return;
+      const watch = new AbortController();
+      const options = { signal: watch.signal, passive: true };
+      let timer: number;
+      const cancel = () => {
+        clearTimeout(timer);
+        watch.abort();
+      };
+      const settle = () => {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          cancel();
+          if (!target.isConnected || location.hash !== link.hash) return;
+          const top = parseFloat(getComputedStyle(root).scrollPaddingTop);
+          if (Math.abs(target.getBoundingClientRect().top - top) > 2) target.scrollIntoView({ behavior: 'instant' });
+          spy();
+        }, 220);
+      };
+      for (const type of ['pointerdown', 'touchmove', 'wheel', 'keydown']) addEventListener(type, cancel, options);
+      addEventListener('scroll', settle, options);
+      settle();
+    });
+  }
+
   // 首页切换语言时保留当前阅读区块（如在 #projects 点击 EN 直接跳到 /en/#projects）
   const langSwitch = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
   if (follow && langSwitch) {

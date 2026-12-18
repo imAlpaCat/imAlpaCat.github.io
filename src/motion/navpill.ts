@@ -56,10 +56,7 @@ export function initNavPill(section: 'follow' | string | null) {
   if (follow && langSwitch) {
     langSwitch.addEventListener('click', () => {
       spy();
-      const baseHref = langSwitch.getAttribute('href')?.split('#')[0] ?? '';
-      if (baseHref && activeId && activeId !== firstId) {
-        langSwitch.setAttribute('href', `${baseHref}#${activeId}`);
-      }
+      langSwitch.hash = activeId === firstId ? '' : activeId;
     });
   }
 

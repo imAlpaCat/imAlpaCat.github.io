@@ -1,4 +1,4 @@
-import { $, isDark, onThemeChange, root } from './env';
+import { $, isDark, mqReduce, onThemeChange, root } from './env';
 
 /** 深浅色开关：图标显示当前是哪种；手动选过就记住，没选过跟随系统。 */
 export function initTheme() {
@@ -14,7 +14,7 @@ export function initTheme() {
       }
     }
   };
-  themeBtn.addEventListener('click', () => {
+  const toggle = () => {
     const t = isDark() ? 'light' : 'dark';
     root.dataset.theme = t;
     try {
@@ -22,6 +22,28 @@ export function initTheme() {
     } catch {
       /* 存储不可用：只在本次打开有效 */
     }
+  };
+  let current: ViewTransition | undefined;
+  themeBtn.addEventListener('click', () => {
+    if (mqReduce.matches || !document.startViewTransition) return toggle();
+    const rect = themeBtn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.style.setProperty('--theme-origin', `${x}px ${y}px`);
+    root.style.setProperty('--theme-reach', `${radius}px`);
+    root.classList.add('theme-reveal');
+    const transition = document.startViewTransition(toggle);
+    // 连续切换时，浏览器可以中止尚未绘制的上一帧。
+    transition.ready.catch(() => {});
+    current = transition;
+    transition.finished.finally(() => {
+      if (transition !== current) return;
+      current = undefined;
+      root.classList.remove('theme-reveal');
+      root.style.removeProperty('--theme-origin');
+      root.style.removeProperty('--theme-reach');
+    });
   });
   onThemeChange(syncTheme);
   syncTheme();

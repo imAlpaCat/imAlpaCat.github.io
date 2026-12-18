@@ -3,6 +3,7 @@
 import { base, url } from '../lib/url';
 import { type Locale, site } from '../site.config';
 import { initGlass } from './glass';
+import { initLanguage } from './language';
 import { initMark } from './mark';
 import { initName } from './name';
 import { initNavPill } from './navpill';
@@ -19,10 +20,13 @@ export function start() {
   const lang = (document.body.dataset.lang === 'en' ? 'en' : 'zh') as Locale;
   const { ui } = site.i18n[lang];
   const { features, portrait } = site;
+  initNavPill(home ? 'follow' : (document.body.dataset.section ?? null));
+  const arrival = initLanguage();
   // 先初始化海浪，确保 static 头像命中缓存时 bus.tintFrom 已就绪
   if (features.waves) initWaves();
   if (home) {
     initPortrait({
+      arrival,
       mode: portrait.mode,
       poolUrl: portrait.mode === 'pool' ? url(portrait.poolUrl) : '',
       base,
@@ -33,7 +37,6 @@ export function start() {
       creditSourceLabel: ui.creditSourceLabel,
     });
   }
-  initNavPill(home ? 'follow' : (document.body.dataset.section ?? null));
   if (home && features.nameWeight) initName();
   if (features.mark) initMark();
   initTheme();

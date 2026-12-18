@@ -87,18 +87,47 @@ test('中英双语切换：顶栏按钮互跳并保留首页当前阅读区块',
   test.skip(site.locales.length < 2, '单语言模式下跳过');
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
-  // 滚到项目区再切英文，应直接定位到 /en/#projects
-  await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  const portrait = page.locator('#portrait img').first();
+  const banner = page.locator('#proj .banner img').first();
+  const portraitSrc = await portrait.getAttribute('src');
+  const bannerSrc = await banner.getAttribute('src');
+  // 保留段落内的偏移，不能仅对齐浏览器默认的锚点位置。
+  const projectsTop = () => page.locator('#projects').evaluate((el) => el.getBoundingClientRect().top);
+  await page.evaluate((top) => window.scrollBy({ top: top - 125, behavior: 'instant' }), await projectsTop());
   await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', 'projects');
   await page.locator('[data-lang-switch]').click();
   await expect(page).toHaveURL(/\/en\/#projects$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('#proj-h')).toContainText(site.i18n.en.sections.projects.title);
   await expect(page.locator('.nav a[aria-current]')).toHaveAttribute('data-id', 'projects');
+  await expect.poll(async () => Math.abs((await projectsTop()) - 125)).toBeLessThan(2);
+  await expect(portrait).toHaveAttribute('src', portraitSrc!);
+  await expect(banner).toHaveAttribute('src', bannerSrc!);
+  await expect(page.locator('#portrait')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('.name .zh span').first()).toHaveCSS('animation-name', 'none');
   // 再切回中文
   await page.locator('[data-lang-switch]').click();
   await expect(page).toHaveURL(/\/#projects$/);
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+});
+
+test('连续切换明暗时保留最后一次选择，减少动态效果时立即切换', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  const theme = page.locator('#theme');
+  const root = page.locator('html');
+  await theme.click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await theme.click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).not.toHaveClass(/theme-reveal/);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await theme.click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).not.toHaveClass(/theme-reveal/);
+  expect(errors).toEqual([]);
 });
 
 test('深浅色开关：切换后记住，刷新还在', async ({ page }) => {

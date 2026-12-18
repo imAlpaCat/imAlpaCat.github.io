@@ -17,6 +17,7 @@ interface Pool {
 }
 
 export interface PortraitOptions {
+  arrival?: { portrait?: string; banners: string[] };
   mode: 'pool' | 'static';
   poolUrl: string;
   base: string;
@@ -25,6 +26,16 @@ export interface PortraitOptions {
   creditJoiner: string;
   creditPrimaryLabel: string;
   creditSourceLabel: string;
+}
+
+// 只按 ID 在当前图池中找回原图，插画失效时仍走随机选择和重试。
+function draw(items: PoolItem[], preferred: string[] = []) {
+  const deck = shuffle(items.slice());
+  preferred.forEach((id, index) => {
+    const match = deck.findIndex((item) => item.id === id);
+    if (match >= 0 && index < deck.length) [deck[index], deck[match]] = [deck[match], deck[index]];
+  });
+  return deck;
 }
 
 /** 首屏插画与项目横幅：支持固定静态图（零额外请求）与图池随机抽图两种模式。 */
@@ -68,8 +79,9 @@ export function initPortrait(opts: PortraitOptions) {
     const im = new Image();
     im.decoding = 'async';
     im.alt = opts.alt;
-    im.className = 'out';
+    if (old || !opts.arrival) im.className = 'out';
     im.onload = () => {
+      box!.dataset.art = x.id;
       box!.prepend(im);
       bus.tintFrom(im);
       requestAnimationFrame(() => im.classList.remove('out'));
@@ -102,21 +114,22 @@ export function initPortrait(opts: PortraitOptions) {
       })
       .then((pool: Pool) => {
         if (pool.portrait?.length) {
-          tall = shuffle(pool.portrait.slice());
+          tall = draw(pool.portrait, opts.arrival?.portrait ? [opts.arrival.portrait] : []);
           showPortrait();
           const shuffleBtn = document.querySelector<HTMLButtonElement>('#shuffle');
           if (shuffleBtn) shuffleBtn.hidden = false;
         }
         if (pool.landscape?.length) {
-          const wide = shuffle(pool.landscape.slice());
+          const wide = draw(pool.landscape, opts.arrival?.banners);
           let i = 0;
           document.querySelectorAll<HTMLElement>('#proj .banner[data-random]').forEach((b) => {
             const x = wide[i++];
             if (!x) return;
+            b.dataset.art = x.id;
             const s = x.img ? opts.base + x.img : x.thumb || '';
             if (!s) return;
             const im = document.createElement('img');
-            im.className = 'banner-img out';
+            im.className = opts.arrival ? 'banner-img' : 'banner-img out';
             im.alt = '';
             im.loading = 'lazy';
             im.decoding = 'async';

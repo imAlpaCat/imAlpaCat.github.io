@@ -1,0 +1,58 @@
+/* 切换语言时直接就位，避免从页首滚过所有章节，或重新播放首屏入场。 */
+:root[data-lang-arrival] :is(.portrait, .name .zh span) {
+  animation: none;
+}
+:root[data-lang-arrival]:not(.lang-ready) {
+  scroll-behavior: auto;
+}
+:root[data-lang-arrival]:not(.lang-ready) .top * {
+  transition: none;
+}
+
+@property --theme-radius {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes reveal-theme {
+  to {
+    --theme-radius: calc(var(--theme-reach) + 12vmax);
+  }
+}
+@keyframes language-fade {
+  from {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition {
+    pointer-events: none;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 240ms;
+  }
+  /* 旧主题保持可读，新主题带着柔边从日月按钮向外展开。 */
+  .theme-reveal::view-transition-old(root),
+  .theme-reveal::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+  .theme-reveal::view-transition-new(root) {
+    mask-image: radial-gradient(
+      circle at var(--theme-origin),
+      black calc(var(--theme-radius) - 12vmax),
+      transparent var(--theme-radius)
+    );
+    animation: reveal-theme 460ms cubic-bezier(0.33, 0, 0.18, 1) both;
+  }
+  @supports not selector(::view-transition-new(root)) {
+    body {
+      transition:
+        background-color 0.28s,
+        color 0.28s;
+    }
+  }
+  :root[data-lang-arrival]:not(.lang-blend) :is(.hero > div, .sec, .doc, .listing) {
+    animation: language-fade 220ms ease-out;
+  }
+}

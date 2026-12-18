@@ -11,6 +11,11 @@ const projects = [
   },
   { name: 'mobile', use: { ...devices['Pixel 7'], deviceScaleFactor: 1 } },
   {
+    name: 'android-landscape',
+    testMatch: ['e2e/touch.spec.ts'],
+    use: { ...devices['Pixel 7 landscape'] },
+  },
+  {
     name: 'firefox',
     testMatch: ['e2e/home.spec.ts', 'e2e/a11y.spec.ts'],
     use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
@@ -19,6 +24,9 @@ const projects = [
 
 // CI 镜像内置全部三大引擎，始终加跑 WebKit 以覆盖 Tier 3 兜底液态玻璃；本机可通过 TEST_WEBKIT=1 开启
 if (process.env.CI || process.env.TEST_WEBKIT === '1') {
+  for (const name of ['iPhone 13', 'iPhone 13 landscape', 'iPad Pro 11', 'iPad Pro 11 landscape']) {
+    projects.push({ name, testMatch: ['e2e/touch.spec.ts'], use: { ...devices[name] } });
+  }
   projects.push({
     name: 'webkit',
     testMatch: ['e2e/home.spec.ts'],

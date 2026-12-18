@@ -85,26 +85,33 @@ test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原�
   expect(new Set(palette).size, `主题过渡颜色：${palette.join(' → ')}`).toBe(5);
 
   const samples = await page.evaluateHandle(() => {
-    const fades = new Set<string>();
-    let frame = 0;
-    function sample() {
-      const opacity = Number(getComputedStyle(document.querySelector('.hero > div')!).opacity);
-      if (opacity > 0 && opacity < 1) fades.add(document.documentElement.lang);
-      frame = requestAnimationFrame(sample);
-    }
-    sample();
-    return { fades, stop: () => cancelAnimationFrame(frame) };
+    // 译文替换会移除旧节点。在两次原生动画创建时分别读取透明度，避免漏掉短暂的淡出。
+    const fades: { lang: string; start: number; end: number }[] = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...args) {
+      const animation = animate.apply(this, args);
+      if (this.matches('.hero > div') && animation.effect) {
+        const time = animation.currentTime;
+        const duration = Number(animation.effect.getTiming().duration);
+        const read = (fraction: number) => {
+          animation.currentTime = duration * fraction;
+          return Number(getComputedStyle(this).opacity);
+        };
+        fades.push({ lang: document.documentElement.lang, start: read(0.25), end: read(0.75) });
+        animation.currentTime = time ?? 0;
+      }
+      return animation;
+    };
+    return fades;
   });
   await page.locator('[data-lang-switch]').tap();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   await expect(page.locator('.hero > div')).toHaveCSS('opacity', '1');
   expect(await original!.evaluate((el) => el === document.getElementById('portrait'))).toBe(true);
-  expect(
-    await samples.evaluate(({ fades, stop }) => {
-      stop();
-      return [...fades];
-    }),
-  ).toEqual(['zh-CN', 'en']);
+  const fades = await samples.jsonValue();
+  expect(fades.map((fade) => fade.lang)).toEqual(['zh-CN', 'en']);
+  expect(fades[0].start).toBeGreaterThan(fades[0].end);
+  expect(fades[1].start).toBeLessThan(fades[1].end);
   await expect(page.locator('.contact a[aria-label="RSS"]')).toHaveAttribute('href', /\/en\/rss.xml$/);
   await expect(page.locator('#theme')).toHaveAttribute('aria-label', site.i18n.en.ui.switchToLightLabel);
   await expect(page.locator('#portrait img').first()).toHaveAttribute('alt', site.i18n.en.ui.portraitAlt);

@@ -35,24 +35,26 @@ describe('液态玻璃鼠标弹性吸引 elasticPull', () => {
   it('鼠标超过 90px 时无弹性位移与拉伸', () => {
     const p = elasticPull(400, 400, box, false);
     expect(p.ex).toBe(0);
-    expect(p.ey).toBe(0);
     expect(p.sx).toBe(1);
-    expect(p.sy).toBe(1);
   });
 
-  it('鼠标贴近右侧时向右轻微拉动（≤ 3px）', () => {
+  it('鼠标贴近右侧时向右轻微拉动（≤ 2px）', () => {
     const p = elasticPull(210, 42, box, false);
     expect(p.ex).toBeGreaterThan(0);
-    expect(p.ex).toBeLessThanOrEqual(3);
+    expect(p.ex).toBeLessThanOrEqual(2);
     expect(p.sx).toBeGreaterThan(1);
+  });
+
+  it('长导航的横向拉伸也不超过 4px', () => {
+    const wide = { ...box, width: 450, right: 550 };
+    const p = elasticPull(550, 42, wide, false);
+    expect((p.sx - 1) * wide.width).toBeCloseTo(4);
   });
 
   it('减少动态效果时关闭弹性变形但仍计算亮边角度', () => {
     const p = elasticPull(210, 42, box, true);
     expect(p.ex).toBe(0);
-    expect(p.ey).toBe(0);
     expect(p.sx).toBe(1);
-    expect(p.sy).toBe(1);
     expect(Number.isFinite(p.angleDeg)).toBe(true);
   });
 });

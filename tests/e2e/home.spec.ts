@@ -119,6 +119,35 @@ test('导航胶囊跟着滚动走，顶栏滚过之后浮起', async ({ page }) 
   await expect(page.locator('html')).toHaveClass(/lifted/);
 });
 
+test('顶栏悬停和按下时，导航与两个开关保持同高、反馈一致', async ({ page }) => {
+  await page.goto('./');
+  await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/lifted/);
+  // 原地松开鼠标，避免把链接拖出顶栏。这里仅阻止链接跳转，跳转行为有独立测试。
+  await page.locator('.top').evaluate((bar) => bar.addEventListener('click', (event) => event.preventDefault()));
+  const controls = [page.locator('.nav a').nth(2), page.locator('.lang-btn'), page.locator('#theme')];
+  const fills = async (target: (typeof controls)[number]) =>
+    target.evaluate(async (el) => {
+      await Promise.all(el.getAnimations().map((animation) => animation.finished));
+      return getComputedStyle(el).backgroundColor;
+    });
+  const states = [];
+  for (const target of controls) {
+    const box = (await target.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const hover = await fills(target);
+    expect(await target.boundingBox()).toEqual(box);
+    await page.mouse.down();
+    const pressed = await fills(target);
+    expect(await target.boundingBox()).toEqual(box);
+    expect(pressed).not.toBe(hover);
+    states.push({ hover, pressed });
+    await page.mouse.up();
+  }
+  expect(states[1]).toEqual(states[0]);
+  expect(states[2]).toEqual(states[0]);
+});
+
 test('液态玻璃：Chromium 上给三块看得见的玻璃生成位移滤镜', async ({ page, browserName, isMobile }) => {
   test.skip(browserName !== 'chromium' || !site.features.glass, '只在 Chromium 开启液态玻璃时跑');
   await page.goto('./');
@@ -299,11 +328,30 @@ for (const path of ['./', 'en/']) {
           const center = (Math.min(info.top, date.top) + Math.max(info.bottom, date.bottom)) / 2;
           return Math.abs(logo.top + logo.height / 2 - center);
         });
-        return { overflow: document.documentElement.scrollWidth - innerWidth, clipped, broken, offsets };
+        const heights = (selector: string) =>
+          Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect().height).filter(Boolean);
+        const shells = heights('.top > *');
+        const buttons = heights('.top a, .top button, .nav i');
+        const widths = Array.from(
+          document.querySelectorAll('.lang-btn, #theme'),
+          (el) => el.getBoundingClientRect().width,
+        );
+        return {
+          overflow: document.documentElement.scrollWidth - innerWidth,
+          clipped,
+          broken,
+          offsets,
+          shells,
+          buttons,
+          widths,
+        };
       });
       const label = `${path} ${width}px`;
       expect(layout.overflow, label).toBeLessThanOrEqual(0);
       expect(layout.clipped, label).toBe(false);
+      expect(new Set(layout.shells), label).toEqual(new Set([44]));
+      expect(new Set(layout.buttons), label).toEqual(new Set([36]));
+      expect(layout.widths, label).toEqual([36, 36]);
       expect(layout.broken, label).toEqual([]);
       expect(Math.max(...layout.offsets), label).toBeLessThanOrEqual(1);
     }

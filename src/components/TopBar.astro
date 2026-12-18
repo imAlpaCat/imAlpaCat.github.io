@@ -21,19 +21,20 @@ const href = (item: NavItem) =>
 ---
 
 <header class="top">
-  <a
-    class="mono"
-    href={home ? `#${firstId}` : localePath(lang)}
-    aria-label={home ? bundle.ui.backToTop : bundle.ui.backToHome}
-  >
-    {
-      site.features.mark ? (
-        <canvas id="mark" aria-hidden="true" />
-      ) : (
-        <span class="mono-text" aria-hidden="true">&gt;_&lt;</span>
-      )
-    }
-  </a>
+  <div class="mono">
+    <a
+      href={home ? `#${firstId}` : localePath(lang)}
+      aria-label={home ? bundle.ui.backToTop : bundle.ui.backToHome}
+    >
+      {
+        site.features.mark ? (
+          <canvas id="mark" aria-hidden="true" />
+        ) : (
+          <span class="mono-text" aria-hidden="true">&gt;_&lt;</span>
+        )
+      }
+    </a>
+  </div>
   <nav class="nav" aria-label={bundle.ui.mainNavLabel}>
     <i aria-hidden="true"></i>
     {nav.map((s) => (
@@ -44,7 +45,7 @@ const href = (item: NavItem) =>
       </a>
     ))}
   </nav>
-  <div class:list={['controls', { solo: !showLang }]}>
+  <div class="controls">
     {
       showLang && (
         <a
@@ -60,7 +61,6 @@ const href = (item: NavItem) =>
       )
     }
     <button
-      class="round"
       type="button"
       id="theme"
       aria-label={bundle.ui.themeToggleLabel}

@@ -36,9 +36,7 @@ export function initGlass() {
     }
     for (const el of glassEls) {
       el.style.removeProperty('--ex');
-      el.style.removeProperty('--ey');
       el.style.removeProperty('--sx');
-      el.style.removeProperty('--sy');
     }
   };
   let onLiftedChange = (_lifted: boolean) => {};
@@ -218,9 +216,7 @@ export function initGlass() {
           const p = elasticPull(lx, ly, b, reduce);
           el.style.setProperty('--la', `${p.angleDeg}deg`);
           el.style.setProperty('--ex', `${p.ex.toFixed(2)}px`);
-          el.style.setProperty('--ey', `${p.ey.toFixed(2)}px`);
           el.style.setProperty('--sx', p.sx.toFixed(3));
-          el.style.setProperty('--sy', p.sy.toFixed(3));
         });
       });
     },

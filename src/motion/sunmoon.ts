@@ -7,10 +7,10 @@ export function initSunMoon() {
   const themeBtn = $('#theme');
   const cv = $<HTMLCanvasElement>('#sunmoon');
   const g = cv.getContext('2d')!;
-  const S = 40;
+  const S = cv.clientWidth;
   const TAU = Math.PI * 2;
-  const P = 3.1;
-  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const P = S / 12;
+  const dpr = 2;
   cv.width = cv.height = S * dpr;
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
 
@@ -44,9 +44,9 @@ export function initSunMoon() {
   let since = 0;
   let hov = 0;
   let hovT = 0;
-  let col = getComputedStyle(themeBtn).color;
+  let col = getComputedStyle(cv).color;
   const readCol = () => {
-    col = getComputedStyle(themeBtn).color;
+    col = getComputedStyle(cv).color;
   };
 
   function frame(now: number, dt: number) {
@@ -66,8 +66,8 @@ export function initSunMoon() {
       let [x, y] = T[i];
       const ray = T[i][2];
       if (ray) {
-        x *= 1 + 0.18 * hov;
-        y *= 1 + 0.18 * hov;
+        x *= 1 + 0.06 * hov;
+        y *= 1 + 0.06 * hov;
       }
       const cs = Math.cos(spin);
       const sn = Math.sin(spin);
@@ -96,7 +96,7 @@ export function initSunMoon() {
       if (ray && !dark && !still) a = 0.45 + 0.55 * Math.max(0, Math.cos(t * 1.4 - (ri / 8) * TAU)) ** 3;
       g.globalAlpha = a;
       g.beginPath();
-      g.arc(S / 2 + cur[i][0] * P, S / 2 + cur[i][1] * P, P * 0.38, 0, TAU);
+      g.arc(S / 2 + cur[i][0] * P, S / 2 + cur[i][1] * P, P * 0.42, 0, TAU);
       g.fill();
     }
     if (dark && hov > 0.02) {

@@ -17,7 +17,7 @@ export function initPointer() {
     document.body.appendChild(el);
 
     const TARGET = 'a,button,[role=button],summary,label,select';
-    const SELF = '.ic,.shuffle,.totop';
+    const SELF = '.ic,.shuffle,.totop,.top a,.top button';
     const TEXT = 'p,li,h1,h2,h3,h4,h5,h6,figcaption,dd,dt,time,small,b,strong,em,code,pre,td,th,blockquote';
 
     let x = 0;

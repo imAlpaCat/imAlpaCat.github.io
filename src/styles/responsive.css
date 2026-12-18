@@ -140,10 +140,6 @@
   :lang(en) .nav a {
     font-size: 12px;
   }
-  .lang-btn {
-    min-width: 32px;
-    padding: 0 6px;
-  }
   .rows > li {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -37,7 +37,7 @@ export interface Box {
 
 /**
  * 鼠标位于 (lx, ly) 时，玻璃块的亮边角度和弹性吸附偏移/拉伸。
- * 90px 以内开始被吸向鼠标（最多 3px），并沿对应方向拉长最多 5%；减少动态效果时关闭弹性变形。
+ * 仅沿水平方向吸附，保持三块玻璃上下边缘对齐。拉伸量最多 4px，避免长导航两端摆动过大。
  */
 export function elasticPull(lx: number, ly: number, b: Box, reduceMotion: boolean) {
   const dx = b.left + b.width / 2 - lx;
@@ -49,12 +49,9 @@ export function elasticPull(lx: number, ly: number, b: Box, reduceMotion: boolea
   const pull = reduceMotion ? 0 : Math.max(0, 1 - d / 90) ** 2;
   const l = Math.hypot(dx, dy) || 1;
   const ux = -dx / l;
-  const uy = -dy / l;
   return {
     angleDeg,
-    ex: pull ? ux * pull * 3 : 0,
-    ey: pull ? uy * pull * 3 : 0,
-    sx: 1 + Math.abs(ux) * pull * 0.05,
-    sy: 1 + Math.abs(uy) * pull * 0.05,
+    ex: pull ? ux * pull * 2 : 0,
+    sx: 1 + Math.abs(ux) * pull * Math.min(0.05, 4 / b.width),
   };
 }

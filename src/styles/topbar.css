@@ -1,5 +1,8 @@
 /* ---------- 顶栏：三块液态玻璃，左字标胶囊、中导航胶囊、右控制胶囊（EN/中 + 日月开关） ---------- */
 .top {
+  --bar-height: 44px;
+  --bar-pad: 4px;
+  --bar-item: calc(var(--bar-height) - 2 * var(--bar-pad));
   position: fixed;
   top: 16px;
   left: 50%;
@@ -15,30 +18,48 @@
 .top > * {
   pointer-events: auto;
 }
-/* 标志和控制胶囊直接站在背景上，滚动后各自浮起成液态玻璃 */
+/* 玻璃外框、交互区域和选中底色共用同一组尺寸。 */
 .mono,
-.round {
+.nav,
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: var(--bar-height);
+  padding: var(--bar-pad);
+  border-radius: 999px;
+}
+.mono,
+.controls {
+  flex: none;
+}
+.top :is(a, button) {
   display: grid;
   place-items: center;
+  height: var(--bar-item);
   padding: 0;
   border: 0;
-  background: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: var(--t-xs);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
   transition:
-    background-color 0.25s,
-    color 0.25s,
-    scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+    background-color 0.16s,
+    color 0.16s;
 }
-.mono {
-  width: 60px;
-  height: 44px;
-  border-radius: 22px;
+.mono a {
+  width: 52px;
   color: var(--mark);
 }
 .mono canvas {
   display: block;
-  width: 56px;
-  height: 44px;
+  height: var(--bar-item);
+  width: auto;
 }
 .mono-text {
   font:
@@ -46,73 +67,44 @@
     monospace;
   letter-spacing: -0.02em;
 }
-.controls {
-  display: inline-flex;
-  align-items: center;
-  height: 44px;
-  border-radius: 22px;
-  padding: 0 2px;
-  transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-.controls.solo {
-  padding: 0;
-  border-radius: 50%;
+.controls > :is(a, button) {
+  width: var(--bar-item);
+  flex: none;
 }
 .lang-btn {
-  display: grid;
-  place-items: center;
-  min-width: 36px;
-  height: 36px;
-  padding: 0 8px;
-  border-radius: 18px;
-  font-size: var(--t-xs);
-  font-weight: 500;
   letter-spacing: 0.02em;
-  color: var(--muted);
-  transition:
-    color 0.25s,
-    background-color 0.25s;
-}
-.lang-btn:hover {
-  color: var(--ink);
-}
-:not(.lifted) .lang-btn:hover,
-:not(.lifted) .round:hover {
-  background: var(--hover);
-}
-.round {
-  color: var(--muted);
-}
-.round:hover {
-  color: var(--ink);
 }
 #sunmoon {
   display: block;
-  width: 40px;
-  height: 40px;
-}
-#theme {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 26px;
+  height: 26px;
   color: var(--mark);
-}
-.controls.solo #theme {
-  width: 44px;
-  height: 44px;
 }
 .theme-glyph {
   font-size: 18px;
-  line-height: 1;
 }
-.nav {
+.nav a {
   position: relative;
-  display: flex;
-  gap: 2px;
-  padding: 4px;
-  border-radius: 999px;
-  border: 1px solid transparent;
+  z-index: 1;
+  padding-inline: 16px;
 }
+.nav-short {
+  display: none;
+}
+.nav a[aria-current] {
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .top :is(a, button):hover {
+    color: var(--ink);
+    background-color: color-mix(in srgb, var(--ink) 8%, transparent);
+  }
+}
+.top :is(a, button):active {
+  background-color: color-mix(in srgb, var(--ink) 14%, transparent);
+  transition-duration: 0s;
+}
+
 /* 液态玻璃（三级渐进）：
    - Tier 1（Chromium，.lg）：原生 backdrop-filter: url(#lg-*) 凸透镜折射 + RGB 微色散；
    - Tier 2（Firefox，.lg-ff）：-moz-element(#page) 实时镜像 + SVG 滤镜，页顶自动休眠；
@@ -122,6 +114,13 @@
 .controls {
   position: relative;
   isolation: isolate;
+  transition: box-shadow 0.45s ease;
+}
+/* 外阴影画在容器上，避免窄屏导航的横向滚动区裁掉阴影。 */
+.lifted :is(.nav, .mono, .controls) {
+  box-shadow:
+    0 1px 2px var(--lift),
+    0 12px 36px var(--lift);
 }
 :is(.nav, .mono, .controls)::before,
 :is(.nav, .mono, .controls)::after {
@@ -144,9 +143,7 @@
     linear-gradient(var(--sheen), transparent 60%), var(--glass);
   box-shadow:
     inset 0 0 10px var(--inner-glow),
-    inset 0 -6px 12px -8px var(--rim-low),
-    0 1px 2px var(--lift),
-    0 12px 36px var(--lift);
+    inset 0 -6px 12px -8px var(--rim-low);
   -webkit-backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
   backdrop-filter: blur(16px) saturate(1.7) brightness(1.03);
 }
@@ -160,30 +157,9 @@
     inset 0 -1px 0 var(--edge-dark),
     inset 0 0 10px var(--inner-glow),
     inset 1px 0 2px light-dark(rgba(120, 175, 240, 0.22), rgba(130, 185, 255, 0.16)),
-    inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.18), rgba(255, 180, 140, 0.12)),
-    0 1px 2px var(--lift),
-    0 12px 36px var(--lift);
+    inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.18), rgba(255, 180, 140, 0.12));
   -webkit-backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
   backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
-}
-:root:not(.lg, .lg-ff) :is(.mono, .controls)::before {
-  background:
-    radial-gradient(60px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
-    linear-gradient(var(--sheen), transparent 50%), var(--glass-clear-s);
-  box-shadow:
-    inset 0 1px 0 var(--rim),
-    inset 0 -8px 10px -9px var(--edge-dark),
-    inset 0 0 8px var(--inner-glow),
-    inset 0 0 0 0.5px var(--edge-dark),
-    inset 1px 0 2px light-dark(rgba(120, 175, 240, 0.24), rgba(130, 185, 255, 0.18)),
-    inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.2), rgba(255, 180, 140, 0.14)),
-    0 1px 2px var(--lift),
-    0 10px 28px var(--lift);
-  -webkit-backdrop-filter: blur(5px) saturate(1.95) brightness(1.06) contrast(1.03);
-  backdrop-filter: blur(5px) saturate(1.95) brightness(1.06) contrast(1.03);
-}
-:root:not(.lg, .lg-ff) :is(.mono, .controls)::after {
-  padding: 1.5px;
 }
 /* Tier 1（Chromium）与 Tier 2（Firefox）共用清透表面光影 */
 :is(.lg, .lg-ff) :is(.nav, .mono, .controls)::before {
@@ -209,7 +185,7 @@
   pointer-events: none;
   opacity: 0;
   scale: 0.96;
-  transform: translate(var(--ex, 0px), var(--ey, 0px)) scale(var(--sx, 1), var(--sy, 1));
+  transform: translateX(var(--ex, 0px)) scaleX(var(--sx, 1));
   transition:
     opacity 0.45s ease,
     scale 0.6s cubic-bezier(0.2, 0.9, 0.25, 1.12),
@@ -249,32 +225,10 @@
   opacity: 1;
   scale: 1;
 }
-.lifted .nav {
-  background: none;
-  border-color: transparent;
-  box-shadow: none;
-}
-:is(.lg, .lg-ff) :is(.mono, .controls)::before {
-  background:
-    radial-gradient(60px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
-    linear-gradient(var(--sheen), transparent 50%), var(--tint-s);
-  box-shadow:
-    inset 0 0 8px var(--inner-glow),
-    inset 0 -8px 10px -9px var(--edge-dark),
-    inset 0 0 0 0.5px var(--edge-dark),
-    0 1px 2px var(--lift),
-    0 10px 28px var(--lift);
-}
-:is(.lg, .lg-ff) :is(.mono, .controls)::after {
-  padding: 1.5px;
-}
 /* 弹性：鼠标靠近时，玻璃会被轻微“吸”过去并拉伸 */
 :is(.nav, .mono, .controls)::before,
 :is(.nav, .mono, .controls)::after {
-  transform: translate(var(--ex, 0px), var(--ey, 0px)) scale(var(--sx, 1), var(--sy, 1));
-}
-.lifted :is(.mono, .controls):active {
-  scale: 0.94;
+  transform: translateX(var(--ex, 0px)) scaleX(var(--sx, 1));
 }
 @media (prefers-reduced-motion: reduce) {
   :is(.nav, .mono, .controls)::before,
@@ -283,34 +237,12 @@
     transition: opacity 0.2s;
     scale: 1;
   }
-  .lifted :is(.mono, .controls):active {
-    scale: 1;
-  }
 }
 
-.nav a {
-  position: relative;
-  z-index: 1;
-  padding: 6px 16px;
-  border-radius: 999px;
-  font-size: var(--t-xs);
-  font-weight: 500;
-  color: var(--muted);
-  white-space: nowrap;
-  transition: color 0.25s;
-}
-.nav-short {
-  display: none;
-}
-.nav a:hover,
-.nav a[aria-current] {
-  color: var(--ink);
-}
 /* 选中态是一块滑动的白色胶囊，跟着滚动位置移动 */
 .nav i {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
+  inset-block: var(--bar-pad);
   left: 0;
   width: 0;
   border-radius: 999px;

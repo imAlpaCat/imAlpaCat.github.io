@@ -1,3 +1,4 @@
+import type { LocaleBundle } from '../site.config';
 import { $, bus, esc, safeUrl, shuffle } from './env';
 
 /** public/art/pool.json 里的一张图（精简版只含页面用到的字段） */
@@ -17,25 +18,10 @@ interface Pool {
 }
 
 export interface PortraitOptions {
-  arrival?: { portrait?: string; banners: string[] };
   mode: 'pool' | 'static';
   poolUrl: string;
   base: string;
-  alt: string;
-  creditPrefix: string;
-  creditJoiner: string;
-  creditPrimaryLabel: string;
-  creditSourceLabel: string;
-}
-
-// 只按 ID 在当前图池中找回原图，插画失效时仍走随机选择和重试。
-function draw(items: PoolItem[], preferred: string[] = []) {
-  const deck = shuffle(items.slice());
-  preferred.forEach((id, index) => {
-    const match = deck.findIndex((item) => item.id === id);
-    if (match >= 0 && index < deck.length) [deck[index], deck[match]] = [deck[match], deck[index]];
-  });
-  return deck;
+  ui: () => LocaleBundle['ui'];
 }
 
 /** 首屏插画与项目横幅：支持固定静态图（零额外请求）与图池随机抽图两种模式。 */
@@ -49,28 +35,39 @@ export function initPortrait(opts: PortraitOptions) {
     if (!im) return;
     if (im.complete && im.naturalWidth > 0) bus.tintFrom(im);
     else im.addEventListener('load', () => bus.tintFrom(im), { once: true });
-    return;
+    return () => {
+      im.alt = opts.ui().portraitAlt;
+    };
   }
 
+  let current: PoolItem | undefined;
   let tall: PoolItem[] = [];
   let ti = 0;
 
   const credit = (x: PoolItem) => {
+    const ui = opts.ui();
     const parts: string[] = [];
     const pageUrl = x.page ? safeUrl(x.page) : '';
     const srcUrl = x.source ? safeUrl(x.source) : '';
     if (pageUrl) {
       parts.push(
-        `<a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(opts.creditPrimaryLabel)}</a>`,
+        `<a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(ui.creditPrimaryLabel)}</a>`,
       );
     }
     if (srcUrl) {
-      parts.push(
-        `<a href="${esc(srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(opts.creditSourceLabel)}</a>`,
-      );
+      parts.push(`<a href="${esc(srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(ui.creditSourceLabel)}</a>`);
     }
-    return parts.length ? `${esc(opts.creditPrefix)}${parts.join(esc(opts.creditJoiner))}` : '';
+    return parts.length ? `${esc(ui.creditPrefix)}${parts.join(esc(ui.creditJoiner))}` : '';
   };
+
+  function refresh() {
+    for (const im of box!.querySelectorAll('img')) im.alt = opts.ui().portraitAlt;
+    if (!current) return;
+    const creditEl = $('#credit');
+    const html = credit(current);
+    creditEl.innerHTML = html;
+    creditEl.hidden = !html;
+  }
 
   function showPortrait(tries = 3) {
     const x = tall[ti++ % tall.length];
@@ -78,9 +75,9 @@ export function initPortrait(opts: PortraitOptions) {
     const old = box!.querySelector('img');
     const im = new Image();
     im.decoding = 'async';
-    im.alt = opts.alt;
-    if (old || !opts.arrival) im.className = 'out';
+    im.className = 'out';
     im.onload = () => {
+      current = x;
       box!.dataset.art = x.id;
       box!.prepend(im);
       bus.tintFrom(im);
@@ -89,10 +86,7 @@ export function initPortrait(opts: PortraitOptions) {
         old.classList.add('out');
         setTimeout(() => old.remove(), 500);
       }
-      const creditEl = $('#credit');
-      const html = credit(x);
-      creditEl.innerHTML = html;
-      creditEl.hidden = !html;
+      refresh();
       box!.querySelector('.ph')?.remove();
     };
     im.onerror = () => {
@@ -114,13 +108,13 @@ export function initPortrait(opts: PortraitOptions) {
       })
       .then((pool: Pool) => {
         if (pool.portrait?.length) {
-          tall = draw(pool.portrait, opts.arrival?.portrait ? [opts.arrival.portrait] : []);
+          tall = shuffle(pool.portrait);
           showPortrait();
           const shuffleBtn = document.querySelector<HTMLButtonElement>('#shuffle');
           if (shuffleBtn) shuffleBtn.hidden = false;
         }
         if (pool.landscape?.length) {
-          const wide = draw(pool.landscape, opts.arrival?.banners);
+          const wide = shuffle(pool.landscape);
           let i = 0;
           document.querySelectorAll<HTMLElement>('#proj .banner[data-random]').forEach((b) => {
             const x = wide[i++];
@@ -129,7 +123,7 @@ export function initPortrait(opts: PortraitOptions) {
             const s = x.img ? opts.base + x.img : x.thumb || '';
             if (!s) return;
             const im = document.createElement('img');
-            im.className = opts.arrival ? 'banner-img' : 'banner-img out';
+            im.className = 'banner-img out';
             im.alt = '';
             im.loading = 'lazy';
             im.decoding = 'async';
@@ -146,4 +140,5 @@ export function initPortrait(opts: PortraitOptions) {
   }
 
   document.querySelector('#shuffle')?.addEventListener('click', () => showPortrait());
+  return refresh;
 }

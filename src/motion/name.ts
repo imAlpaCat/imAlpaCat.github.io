@@ -3,8 +3,13 @@ import { follow, loop } from './loop';
 
 export function initName() {
   /* ---------- 名字：指针越近，笔画越粗 ---------- */
-  const chars = [...document.querySelectorAll<HTMLElement>('.name .zh span')],
+  let chars: HTMLElement[];
+  let cw: { w: number; t: number }[];
+  function refresh() {
+    chars = [...document.querySelectorAll<HTMLElement>('.name .zh span')];
     cw = chars.map(() => ({ w: 400, t: 400 }));
+  }
+  refresh();
   const wake = loop((_, dt) => {
     let live = false;
     chars.forEach((el, i) => {
@@ -35,4 +40,5 @@ export function initName() {
       wake();
     });
   }
+  return refresh;
 }

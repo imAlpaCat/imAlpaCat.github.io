@@ -1,58 +1,132 @@
-import { root } from './env';
+import { $, mqReduce, root } from './env';
 
-interface LanguageSwitch {
-  url: string;
-  time: number;
-  offset?: number;
-  portrait?: string;
-  banners: string[];
+// 只更新本站同一页面的译文。画布、顶栏按钮和已加载的插画一直留在当前文档中。
+const metadata =
+  'meta[name="description"],meta[property],link[rel="alternate"],link[rel="canonical"],script[type="application/ld+json"]';
+const textBlocks = '.hero > div, .sec, .doc, .listing, footer p';
+
+function fade(from: number, to: number, duration: number) {
+  if (mqReduce.matches) return;
+  const animations = Array.from(document.querySelectorAll(textBlocks))
+    .filter((el) => {
+      const rect = el.getBoundingClientRect();
+      return rect.bottom > 0 && rect.top < innerHeight;
+    })
+    .map((el) => el.animate({ opacity: [from, to] }, { duration, easing: 'ease-in-out' }).finished);
+  return Promise.allSettled(animations);
 }
 
-/** 只在同一标签页切换语言时交接配图和段落位置，普通刷新仍重新抽图。 */
-export function initLanguage() {
-  const link = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
-  const arrival: LanguageSwitch | undefined = root.dataset.langArrival
-    ? JSON.parse(root.dataset.langArrival)
-    : undefined;
-  if (arrival) {
-    root.dataset.langArrival = '';
-    const restore = () => {
-      const anchor = document.getElementById(location.hash.slice(1) || 'about');
-      if (arrival.offset !== undefined && anchor) {
-        scrollBy({ top: anchor.getBoundingClientRect().top - arrival.offset, behavior: 'instant' });
-      }
-      root.classList.add('lang-ready');
-    };
-    // WebKit 会在 pageshow 后的第一帧再次定位 URL 锚点。
-    addEventListener('pageshow', () => requestAnimationFrame(() => requestAnimationFrame(restore)), { once: true });
-  }
+function translate(next: Document) {
+  root.dataset.langArrival = '';
+  root.lang = next.documentElement.lang;
+  document.body.dataset.lang = next.body.dataset.lang;
+  document.title = next.title;
+  for (const node of document.head.querySelectorAll(metadata)) node.remove();
+  document.head.append(...next.head.querySelectorAll(metadata));
 
-  // 不给普通链接、刷新或后退添加跨页动效。
-  addEventListener('pageswap', (event) => {
-    const transition = event.viewTransition;
-    if (!transition) return;
-    // 跳过跨页动画会让 ready 以 AbortError 结束，导航本身仍会继续。
-    transition.ready.catch(() => {});
-    if (!link || event.activation?.entry?.url !== link.href) transition.skipTransition();
+  // 只复制本地化属性，保留交互状态、焦点、画布尺寸和事件监听器。
+  for (const selector of ['.mono a', '.nav', '[data-lang-switch]', '#theme', '#totop', '#runner', '#shuffle']) {
+    const el = document.querySelector(selector);
+    const other = next.querySelector(selector);
+    if (!el || !other) continue;
+    for (const attr of other.attributes) {
+      if (/^(aria-|href|data-.*-label)/.test(attr.name)) el.setAttribute(attr.name, attr.value);
+    }
+    if (selector === '[data-lang-switch]') el.textContent = other.textContent;
+  }
+  const nav = $('.nav');
+  const links = [...nav.querySelectorAll('a')];
+  const translated = [...next.querySelectorAll<HTMLAnchorElement>('.nav a')];
+  // 保留已有的触摸目标，仅在两种语言的栏目不一致时重建导航。
+  if (links.length === translated.length && links.every((a, i) => a.dataset.id === translated[i].dataset.id)) {
+    links.forEach((a, i) => {
+      a.setAttribute('href', translated[i].getAttribute('href')!);
+      a.replaceChildren(...translated[i].childNodes);
+    });
+  } else {
+    for (const link of links) link.remove();
+    nav.append(...translated);
+  }
+  $('.skip').replaceWith(next.querySelector('.skip')!);
+  $('footer p:last-child').replaceWith(next.querySelector('footer p:last-child')!);
+
+  const banners = document.querySelectorAll('#proj .banner[data-random]');
+  next.querySelectorAll('#proj .banner[data-random]').forEach((banner, i) => {
+    if (banners[i]) banner.replaceWith(banners[i]);
   });
-  link?.addEventListener('click', (event) => {
-    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const anchor = document.getElementById(link.hash.slice(1) || 'about');
-    const next: LanguageSwitch = {
-      url: link.href,
-      time: Date.now(),
-      offset: anchor?.getBoundingClientRect().top,
-      portrait: document.querySelector<HTMLElement>('#portrait')?.dataset.art,
-      banners: Array.from(
-        document.querySelectorAll<HTMLElement>('#proj .banner[data-random]'),
-        (el) => el.dataset.art || '',
-      ),
-    };
+  if (document.body.dataset.page === 'home') {
+    // 插画节点始终挂载，避免 iOS 重新解码图片时短暂露出占位符。
+    $('.hero').setAttribute('aria-label', next.querySelector('.hero')!.getAttribute('aria-label')!);
+    for (const selector of ['.contact', '.mail', '.hero > div']) {
+      $(selector).replaceWith(next.querySelector(selector)!);
+    }
+    for (const section of document.querySelectorAll('main > .sec')) section.remove();
+    $('main').append(...next.querySelectorAll('main > .sec'));
+  } else {
+    $('main').replaceWith(next.querySelector('main')!);
+  }
+}
+
+export function initLanguage(refresh: () => void) {
+  const link = document.querySelector<HTMLAnchorElement>('[data-lang-switch]');
+  if (!link) return;
+  let path = location.pathname;
+  let pending: AbortController | undefined;
+  addEventListener('popstate', () => {
+    pending?.abort();
+    // 浏览器后退、前进跨语言时按对应静态页面恢复，普通锚点仍由浏览器处理。
+    if (location.pathname !== path) location.reload();
+  });
+
+  link.addEventListener('click', async (event) => {
+    if (
+      event.defaultPrevented ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      event.button !== 0 ||
+      link.origin !== location.origin
+    )
+      return;
+    event.preventDefault();
+    if (pending) return;
+    const target = new URL(link.href);
+    const request = new AbortController();
+    pending = request;
     try {
-      sessionStorage.setItem('site:language', JSON.stringify(next));
+      // 等译文就绪再淡出，慢网时原页面保持完整可读。
+      const response = await fetch(target, { signal: request.signal, redirect: 'error' });
+      if (!response.ok) throw new Error('Translation unavailable');
+      const next = new DOMParser().parseFromString(await response.text(), 'text/html');
+      if (request.signal.aborted) return;
+      if (
+        next.documentElement.lang !== link.hreflang ||
+        !next.querySelector('[data-lang-switch]') ||
+        next.body.dataset.page !== document.body.dataset.page ||
+        next.body.dataset.section !== document.body.dataset.section ||
+        next.querySelector('main')?.className !== $('main').className
+      ) {
+        location.assign(target);
+        return;
+      }
+      await fade(1, 0.24, 150);
+      if (request.signal.aborted) return;
+      const id = target.hash.slice(1) || 'about';
+      const offset = document.getElementById(id)?.getBoundingClientRect().top;
+      history.pushState(null, '', target);
+      path = location.pathname;
+      translate(next);
+      const anchor = document.getElementById(id);
+      if (anchor && offset !== undefined) {
+        scrollBy({ top: anchor.getBoundingClientRect().top - offset, behavior: 'instant' });
+      }
+      refresh();
+      void fade(0.24, 1, 220);
     } catch {
-      // 禁用存储时保留原生导航。
+      if (!request.signal.aborted) location.assign(target);
+    } finally {
+      pending = undefined;
     }
   });
-  return arrival;
 }

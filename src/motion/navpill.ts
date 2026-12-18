@@ -9,21 +9,26 @@ export function initNavPill(section: 'follow' | string | null) {
   const follow = section === 'follow';
   const nav = $('.nav');
   const pill = nav.querySelector('i')!;
-  const links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
-  const validIds = new Set(links.map((l) => l.dataset.id!).filter(Boolean));
-
-  // 动态扫描首页上所有带 id 或 data-nav-owner 的 section，自动建立区块 → 导航项映射
+  let links: HTMLAnchorElement[];
   const tracked: { el: HTMLElement; navId: string }[] = [];
-  if (follow) {
-    for (const el of document.querySelectorAll<HTMLElement>('section[id]')) {
-      const navId = el.dataset.navOwner || el.id;
-      if (validIds.has(navId)) tracked.push({ el, navId });
-    }
-  }
-  const firstId = links[0]?.dataset.id ?? '';
-  const lastId = links.at(-1)?.dataset.id ?? firstId;
+  let firstId = '';
+  let lastId = '';
+  let activeId = '';
 
-  let activeId = firstId;
+  function refresh() {
+    links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
+    firstId = links[0]?.dataset.id ?? '';
+    lastId = links.at(-1)?.dataset.id ?? firstId;
+    tracked.length = 0;
+    if (follow) {
+      const validIds = new Set(links.map((link) => link.dataset.id));
+      for (const el of document.querySelectorAll<HTMLElement>('section[id]')) {
+        const navId = el.dataset.navOwner || el.id;
+        if (validIds.has(navId)) tracked.push({ el, navId });
+      }
+    }
+    spy();
+  }
 
   function select(id: string) {
     const a = links.find((l) => l.dataset.id === id);
@@ -86,5 +91,6 @@ export function initNavPill(section: 'follow' | string | null) {
   lift();
   addEventListener('resize', spy);
   document.fonts.ready.then(spy);
-  spy();
+  refresh();
+  return refresh;
 }

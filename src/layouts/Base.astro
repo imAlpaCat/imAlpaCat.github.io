@@ -107,14 +107,6 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
 <html lang={bundle.htmlLang} data-fonts={site.fonts}>
   <head>
     <meta charset="utf-8" />
-    <!-- 触屏 WebKit 的短页面快照可能崩溃，Firefox 跨页滚动后可能无法点击，二者使用正文淡入。 -->
-    <style is:inline>
-      @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-        @supports not (background-image: -moz-element(#page)) {
-          @view-transition { navigation: auto; }
-        }
-      }
-    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -163,23 +155,6 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
       } catch (e) {
         /* 存储不可用：跟随系统 */
-      }
-      // 在浏览器定位锚点和播放首屏动画前识别一次性的语言切换。
-      try {
-        const key = 'site:language';
-        const raw = sessionStorage.getItem(key);
-        if (raw) {
-          sessionStorage.removeItem(key);
-          const next = JSON.parse(raw);
-          if (next.url === location.href && Date.now() - next.time < 30000) {
-            document.documentElement.dataset.langArrival = raw;
-            addEventListener('pagereveal', (event) => {
-              if (event.viewTransition) document.documentElement.classList.add('lang-blend');
-            }, { once: true });
-          }
-        }
-      } catch (e) {
-        /* 存储不可用时仍可直接访问对应语言页面 */
       }
     </script>
   </head>

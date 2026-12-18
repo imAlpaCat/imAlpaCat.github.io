@@ -42,3 +42,45 @@ test('触屏横竖屏：点按主题、导航和语言开关，切换文章后�
   await expect(root).toHaveAttribute('data-theme', 'light');
   expect(errors).toEqual([]);
 });
+
+test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原文档并渐变', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch || site.locales.length < 2, '只测双语站的触屏设备');
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    Object.defineProperty(document, 'startViewTransition', { value: undefined });
+  });
+  await page.goto('./');
+  const original = await page.locator('#portrait').elementHandle();
+  const samples = await page.evaluateHandle(() => {
+    const colors = new Set<string>();
+    const fades = new Set<string>();
+    let frame = 0;
+    function sample() {
+      colors.add(getComputedStyle(document.body).backgroundColor);
+      const opacity = Number(getComputedStyle(document.querySelector('.hero > div')!).opacity);
+      if (opacity > 0 && opacity < 1) fades.add(document.documentElement.lang);
+      frame = requestAnimationFrame(sample);
+    }
+    sample();
+    return { colors, fades, stop: () => cancelAnimationFrame(frame) };
+  });
+
+  await page.locator('#theme').tap();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.locator('html')).not.toHaveClass(/theme-fade/);
+  expect(await samples.evaluate(({ colors }) => colors.size)).toBeGreaterThan(2);
+
+  await page.locator('[data-lang-switch]').tap();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  await expect(page.locator('.hero > div')).toHaveCSS('opacity', '1');
+  expect(await original!.evaluate((el) => el === document.getElementById('portrait'))).toBe(true);
+  expect(
+    await samples.evaluate(({ fades, stop }) => {
+      stop();
+      return [...fades];
+    }),
+  ).toEqual(['zh-CN', 'en']);
+  await expect(page.locator('.contact a[aria-label="RSS"]')).toHaveAttribute('href', /\/en\/rss.xml$/);
+  await expect(page.locator('#theme')).toHaveAttribute('aria-label', site.i18n.en.ui.switchToLightLabel);
+  await expect(page.locator('#portrait img').first()).toHaveAttribute('alt', site.i18n.en.ui.portraitAlt);
+});

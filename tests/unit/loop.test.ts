@@ -86,6 +86,32 @@ describe('loop：按需运行的绘制循环', () => {
     expect(draws).toBe(2);
   });
 
+  it('交互开始在下一帧解除节流，结束后恢复原来的帧率', () => {
+    const env = setup();
+    let active = false;
+    const draw = vi.fn(() => true);
+    loop(draw, { fps: 30, fullRate: () => active })();
+    env.frame(8);
+    env.frame(8);
+    expect(draw).toHaveBeenCalledTimes(1);
+    active = true;
+    for (let i = 0; i < 12; i++) env.frame(8);
+    expect(draw).toHaveBeenCalledTimes(13);
+    active = false;
+    env.frame(16);
+    expect(draw).toHaveBeenCalledTimes(13);
+    env.frame(18);
+    expect(draw).toHaveBeenCalledTimes(14);
+  });
+
+  it('在 144 Hz 屏幕上静置时不会因取整逐渐偏离 30 fps', () => {
+    const env = setup();
+    const draw = vi.fn(() => true);
+    loop(draw, { fps: 30 })();
+    for (let i = 0; i < 1440; i++) env.frame(1000 / 144);
+    expect(draw).toHaveBeenCalledTimes(300);
+  });
+
   it('页面在后台时不排下一帧，回到前台自动唤醒', () => {
     const env = setup();
     let n = 0;

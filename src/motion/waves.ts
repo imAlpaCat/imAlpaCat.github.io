@@ -7,7 +7,7 @@ export function initWaves() {
    每个点的大小和浓淡由几道不同方向、不同速度的正弦波叠加决定，看起来像缓慢起伏的水面；
    正文那一栏底下压淡（mask），两侧留白处最浓；指针附近的点被推开，点击会荡开一圈涟漪。
    越往页面下方海越平静，读到页尾接上小恐龙的地平线；点的颜色会带一点当前插画的主色。
-   30 fps 节流：高刷屏（120/144 Hz）上不白白耗电，手感依然丝滑；减少动态效果时只画静止一帧。 */
+   静置时以 30 fps 绘制，交互期间跟随屏幕刷新；减少动态效果时只画静止一帧。 */
   const cv = $<HTMLCanvasElement>('#waves');
   const ctx = cv.getContext('2d')!;
   let W = 0;
@@ -20,6 +20,11 @@ export function initWaves() {
   const t0 = performance.now();
   const ptr = { x: -1e4, y: -1e4, sx: -1e4, sy: -1e4, on: 0, onT: 0 };
   const ripples: { x: number; y: number; age: number }[] = [];
+  let activeUntil = 0;
+  const interactive = (now: number) => !!(bus.waveEffect || bus.waveLayer || ripples.length || now < activeUntil);
+  let lowFps = false;
+  let slowFrames = 0;
+  let fastFrames = 0;
 
   const readCol = () => {
     const m = cssVar('wave').match(/[\d.]+/g);
@@ -53,7 +58,7 @@ export function initWaves() {
   };
 
   function layout() {
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, lowFps ? 1.5 : 2);
     W = innerWidth;
     H = innerHeight;
     GAP = W < 600 ? 18 : 16;
@@ -77,11 +82,27 @@ export function initWaves() {
     }
   }
 
-  const B = 10;
+  const B = 20;
   const buckets = Array.from({ length: B }, (): number[] => []);
+
+  // 只在不限帧的交互阶段评估负载。恢复阈值留出余量，避免反复切换清晰度。
+  function adapt(now: number, dt: number) {
+    if (devicePixelRatio <= 1.5 || !interactive(now)) {
+      slowFrames = fastFrames = 0;
+      return;
+    }
+    slowFrames = dt > 0.037 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    fastFrames = dt < 0.021 ? fastFrames + 1 : 0;
+    if (lowFps ? fastFrames < 60 : slowFrames < 10) return;
+    lowFps = !lowFps;
+    root.toggleAttribute('data-low-fps', lowFps);
+    slowFrames = fastFrames = 0;
+    layout();
+  }
 
   function frame(now: number, dt: number) {
     const still = mqReduce.matches;
+    if (!still) adapt(now, dt);
     const e = (k: number) => follow(k, dt, 30);
     const t = (now - t0) / 1000 + bus.wavePhase;
     const base = isDark() ? 0.62 : 0.42;
@@ -134,9 +155,9 @@ export function initWaves() {
         const dx = x - r.x;
         const dy = y - r.y;
         const d = Math.sqrt(dx * dx + dy * dy) || 1;
-        const band = d - r.age * 320;
-        if (band > -40 && band < 40) {
-          const k = Math.cos(((band / 40) * Math.PI) / 2) * (1 - r.age / 2) ** 1.5;
+        const band = d - r.age * (420 - 65 * r.age);
+        if (band > -84 && band < 42) {
+          const k = Math.cos(band * 0.055) * Math.exp(-((band / 35) ** 2)) * (1 - r.age / 2) ** 2;
           x += (dx / d) * k * 8;
           y += (dy / d) * k * 8;
           size += k * 0.8;
@@ -180,7 +201,7 @@ export function initWaves() {
     return !still;
   }
 
-  const wake = loop(frame, { maxDt: 0.1, fps: 30 });
+  const wake = loop(frame, { maxDt: 0.1, fps: 30, fullRate: interactive });
 
   addEventListener(
     'pointermove',
@@ -192,6 +213,7 @@ export function initWaves() {
         ptr.sy = ptr.y;
       }
       ptr.onT = e.pointerType === 'mouse' ? 1 : 0;
+      if (ptr.onT) activeUntil = performance.now() + 600;
     },
     { passive: true },
   );
@@ -207,6 +229,7 @@ export function initWaves() {
   );
   root.addEventListener('mouseleave', () => {
     ptr.onT = 0;
+    activeUntil = performance.now() + 600;
   });
 
   const onTheme = () => {
@@ -217,6 +240,9 @@ export function initWaves() {
   addEventListener('resize', () => {
     clearTimeout(rt);
     rt = setTimeout(() => {
+      lowFps = false;
+      root.removeAttribute('data-low-fps');
+      slowFrames = fastFrames = 0;
       layout();
       wake();
     }, 120);

@@ -61,9 +61,12 @@ function wind(start: number, x: number, y: number, dark: boolean): Scene {
         const u = (t - 0.2 * s.offset) * s.speed;
         if (u <= 0 || u >= 1) continue;
         const px = w * (1.18 - u * 1.46);
-        const py = h * s.height + 65 * Math.sin(4 * u + s.offset * 6) - 45 * u;
+        const angle = 4 * u + s.offset * 6;
+        const py = h * s.height + 65 * Math.sin(angle) - 45 * u;
         const length = 38 + 52 * s.offset;
-        const streak = ctx.createLinearGradient(px, py, px + length, py);
+        const du = length / (w * 1.46);
+        const tail = py + 65 * (Math.sin(angle - 4 * du) - Math.sin(angle)) + 45 * du;
+        const streak = ctx.createLinearGradient(px, py, px + length, tail);
         streak.addColorStop(0, faint(dark));
         streak.addColorStop(0.38, ink(dark));
         streak.addColorStop(1, faint(dark));
@@ -72,7 +75,7 @@ function wind(start: number, x: number, y: number, dark: boolean): Scene {
         ctx.lineWidth = 0.8 + s.offset * 0.65;
         ctx.beginPath();
         ctx.moveTo(px, py);
-        ctx.quadraticCurveTo(px + 29, py + 5, px + length, py + 16 * Math.cos(u * 5));
+        ctx.quadraticCurveTo(px + length / 2, py + ((45 - 260 * Math.cos(angle)) * du) / 2, px + length, tail);
         ctx.stroke();
       }
     },
@@ -107,44 +110,65 @@ function wind(start: number, x: number, y: number, dark: boolean): Scene {
   };
 }
 
-function water(start: number, x: number, y: number, dark: boolean): Scene {
-  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 75;
-  const speed = reach / 1460;
-  const front = (now: number) => (now - start - 105) * speed;
+// 点阵与插画共用传播曲线。慢网下给迟到的插画保留一段淡入，不让遮罩直接跳到终点。
+function revealWithMask(
+  im: HTMLImageElement,
+  start: number,
+  duration: number,
+  maskImage: string,
+  position: (t: number) => Keyframe,
+) {
+  const elapsed = performance.now() - start;
+  if (elapsed > duration * 0.55 || !CSS.supports('mask-image', maskImage)) {
+    return im.animate({ opacity: [0, 1] }, { duration: 520, easing: 'ease-in-out' });
+  }
+  const frames = Array.from({ length: 25 }, (_, i) => ({
+    maskImage,
+    maskRepeat: 'no-repeat',
+    ...position(i / 24),
+  }));
+  const animation = im.animate(frames, { duration, delay: -elapsed, fill: 'backwards' });
+  // 即使波前已到达插画，第一帧也从原图开始。
+  im.animate({ opacity: [0, 1] }, { duration: 240, easing: 'ease-out' });
+  return animation;
+}
+
+function water(start: number, x: number, y: number): Scene {
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const duration = 1690;
+  const radius = (t: number) => (reach + 110) * t * (1.38 - 0.38 * t);
   return {
     points(now, _i, px, py) {
       const dx = px - x,
         dy = py - y;
-      const r = Math.hypot(dx, dy) || 1;
-      const gap = front(now) - r;
-      const crest = Math.exp(-Math.abs(gap) / 94) * smooth((gap + 52) / 50) * smooth((1950 - (now - start)) / 320);
-      const bend = (crest * Math.cos(gap * 0.064) * 21) / r;
-      return { x: px + dx * bend, y: py + dy * bend, intensity: crest * 0.95 };
-    },
-    layer(ctx, now) {
-      ctx.strokeStyle = ink(dark);
-      const r = front(now);
-      for (let i = 0; i < 3; i++) {
-        const radius = r - i * 70;
-        if (radius <= 0) continue;
-        ctx.globalAlpha = 0.45 * (1 - i * 0.26) * smooth(radius / 54) * smooth((reach - r) / 300);
-        ctx.lineWidth = 1.45 - i * 0.3;
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.stroke();
-      }
+      const r = Math.sqrt(dx * dx + dy * dy);
+      const t = clamp((now - start) / duration);
+      // 波峰推动水面，后方较弱的回流把点拉回。远处波长变长，振幅变小。
+      const gap = (radius(t) - r) / (33 + t * 23);
+      if (gap < -2 || gap > 5) return { x: px, y: py, intensity: 0 };
+      const envelope = (smooth(t * 14) * (1 - smooth((now - start - 1280) / 640))) / (1 + t * 0.82);
+      const crest = Math.exp(-gap * gap);
+      const echo = Math.exp(-((gap - 1.95) ** 2) * 0.68);
+      const slope = (crest - 0.57 * echo) * envelope;
+      const shift = (slope * 23) / Math.max(r, 32);
+      return {
+        x: px + dx * shift,
+        y: py + dy * shift,
+        intensity: (0.72 * crest + 0.2 * echo) * envelope,
+        opacity: 1 - 0.35 * echo * envelope,
+      };
     },
     reveal(im) {
       const rect = im.getBoundingClientRect();
       const cx = x - rect.left,
         cy = y - rect.top;
-      const distance = Math.hypot(Math.max(cx, rect.width - cx), Math.max(cy, rect.height - cy));
-      const nearest = Math.hypot(Math.max(0, -cx, cx - rect.width), Math.max(0, -cy, cy - rect.height));
-      const circle = (radius: number) => `circle(${radius}px at ${cx}px ${cy}px)`;
-      return im.animate([{ clipPath: circle(nearest) }, { clipPath: circle(distance + 2) }], {
-        delay: Math.max(0, start + 105 + nearest / speed - performance.now()),
-        duration: (distance + 2 - nearest) / speed,
-        fill: 'backwards',
+      const farthest = Math.hypot(Math.max(cx, rect.width - cx), Math.max(cy, rect.height - cy));
+      const cover = (farthest + 2) / 0.76;
+      return revealWithMask(im, start, duration, 'radial-gradient(closest-side, black 76%, transparent 100%)', (t) => {
+        // 波峰落在柔边中央。窄屏上插画可能部分在视口外，末段补足覆盖范围。
+        const front = Math.min(cover, radius(t) / 0.88);
+        const r = Math.max(1, front + (cover - front) * smooth((t - 0.76) / 0.24));
+        return { maskSize: `${2 * r}px ${2 * r}px`, maskPosition: `${cx - r}px ${cy - r}px` };
       });
     },
   };
@@ -152,46 +176,62 @@ function water(start: number, x: number, y: number, dark: boolean): Scene {
 
 function scan(start: number, dark: boolean): Scene {
   const phase = 5 + Math.random() * 9;
-  const progress = (now: number) => (now - start - 75) / 1480;
+  const tilt = 0.24;
+  const duration = 1640;
+  const edge = (t: number, w: number, h: number) => {
+    const pad = 125 + (tilt * h) / 2;
+    return w + pad - (w + 2 * pad) * (t * 0.44 + smooth(t) * 0.56);
+  };
   return {
     phase,
-    points(now, _i, px, py, w) {
-      const gap = px - (w + 90 - progress(now) * (w + 180));
-      const k = Math.max(0, 1 - Math.abs(gap) / 74);
-      return { x: px, y: py + k * 8 * Math.sin(py / 39), intensity: k * k, phase: phase * smooth((gap + 37) / 74) };
+    points(now, _i, px, py, w, h) {
+      const gap = px - tilt * (py - h / 2) - edge(clamp((now - start) / duration), w, h);
+      // 光带两侧向相反方向折射，经过后只留下新的海浪相位。
+      const u = gap / 55;
+      const light = Math.exp(-u * u);
+      const bend = u * light * 39;
+      return { x: px + bend, y: py - bend * tilt, intensity: light * 0.61, phase: phase * smooth((gap + 74) / 148) };
     },
     layer(ctx, now, w, h) {
-      const px = w + 90 - progress(now) * (w + 180);
-      const light = ctx.createLinearGradient(px - 70, 0, px + 88, 0);
+      const t = clamp((now - start) / duration);
+      const px = edge(t, w, h);
+      ctx.translate(px, h / 2);
+      ctx.transform(1, 0, tilt, 1, 0, 0);
+      const light = ctx.createLinearGradient(-110, 0, 130, 0);
       light.addColorStop(0, faint(dark));
-      light.addColorStop(0.44, ink(dark));
+      light.addColorStop(0.34, dark ? '#75cfff38' : '#78bcf533');
+      light.addColorStop(0.465, dark ? '#d2f6ff70' : '#b9e4ff61');
+      light.addColorStop(0.54, dark ? '#a8a0ff41' : '#b5a7ea47');
+      light.addColorStop(0.7, dark ? '#ffc6a51a' : '#f2bf811f');
       light.addColorStop(1, faint(dark));
       ctx.fillStyle = light;
-      ctx.globalAlpha = 0.14;
-      ctx.fillRect(px - 70, 0, 158, h);
-      ctx.fillStyle = ink(dark);
-      ctx.globalAlpha = 0.38;
-      ctx.fillRect(px, 0, 1.2, h);
+      ctx.globalAlpha = 0.63 * smooth(t * 6) * smooth((1 - t) * 6);
+      ctx.fillRect(-110, -h / 2, 240, h);
     },
     reveal(im) {
-      const { right, width } = im.getBoundingClientRect();
-      const speed = (innerWidth + 180) / 1480;
-      const delay = Math.max(0, start + 75 + (innerWidth + 90 - right) / speed - performance.now());
-      return im.animate([{ clipPath: 'inset(0 0 0 100%)' }, { clipPath: 'inset(0 0 0 0%)' }], {
-        duration: width / speed,
-        delay,
-        fill: 'backwards',
+      const rect = im.getBoundingClientRect();
+      const w = innerWidth,
+        h = innerHeight;
+      const width = rect.width + tilt * rect.height + 240;
+      const angle = 90 - (Math.atan(tilt) * 180) / Math.PI;
+      return revealWithMask(im, start, duration, `linear-gradient(${angle}deg, transparent 39%, black 61%)`, (t) => {
+        const mid = edge(t, w, h) + tilt * (rect.top + rect.height / 2 - h / 2) - rect.left;
+        return {
+          maskSize: `${2 * width}px 100%`,
+          maskPosition: `${Math.max(rect.width - 2 * width, mid - width)}px 0px`,
+        };
       });
     },
   };
 }
 
 function meteors(start: number, dark: boolean): Scene {
-  const stars = Array.from({ length: Math.min(90, Math.ceil(innerWidth / 15) + 16) }, (_, i) => ({
+  const stars = Array.from({ length: Math.min(64, Math.ceil(innerWidth / 24) + 12) }, (_, i) => ({
     delay: noise(i) * 1020,
     x: noise(i + 150),
     y: noise(i + 312),
     size: noise(i + 701),
+    slope: 0.64 + noise(i + 410) * 0.14,
     gold: i % 8 === 0,
   }));
   return {
@@ -206,35 +246,41 @@ function meteors(start: number, dark: boolean): Scene {
         const t = (now - start - star.delay) / (790 + star.size * 380);
         if (t <= 0 || t >= 1) continue;
         const travel = (0.35 + t * 0.68) * t * Math.min(h, 710);
-        const px = star.x * (w + 240) - travel * 0.72;
+        const px = star.x * (w + 240) - travel * star.slope;
         const py = star.y * (h + 260) - 330 + travel;
         const length = (42 + star.size * 108) * Math.sin(Math.PI * t);
-        const tx = px + length * 0.72,
+        const tx = px + length * star.slope,
           ty = py - length;
         const color = star.gold ? (dark ? '#ffdc99' : '#b47a43') : ink(dark);
         const trail = ctx.createLinearGradient(px, py, tx, ty);
         trail.addColorStop(0, color);
+        trail.addColorStop(0.23, `${color}78`);
         trail.addColorStop(1, `${color}00`);
         ctx.strokeStyle = trail;
-        ctx.globalAlpha = Math.sin(t * Math.PI) * 0.76;
-        ctx.lineWidth = 0.7 + star.size * 1.35;
+        ctx.globalAlpha = Math.sin(t * Math.PI) * (0.46 + star.size * 0.48);
+        ctx.lineWidth = 0.6 + star.size * 1.15;
         ctx.beginPath();
         ctx.moveTo(px, py);
         ctx.lineTo(tx, ty);
         ctx.stroke();
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(px, py, 1.35 + star.size * 1.7, 0, Math.PI * 2);
+        ctx.arc(px, py, 0.8 + star.size * 1.4, 0, Math.PI * 2);
         ctx.fill();
       }
     },
     reveal: (im) =>
       im.animate(
         [
-          { opacity: 0, transform: 'scale(1.08)' },
+          { opacity: 0, transform: 'scale(1.035) translate(1%, -1.2%)' },
           { opacity: 1, transform: 'scale(1)' },
         ],
-        { duration: 900, delay: Math.max(0, start + 640 - performance.now()), fill: 'backwards', easing: 'ease-out' },
+        {
+          duration: 1080,
+          delay: Math.max(0, start + 540 - performance.now()),
+          fill: 'backwards',
+          easing: 'cubic-bezier(.22,.61,.36,1)',
+        },
       ),
   };
 }
@@ -278,11 +324,13 @@ function secret(start: number, dark: boolean): Scene {
       ctx.fillStyle = dark ? '#c6e4ff' : '#285980';
       ctx.beginPath();
       for (const p of dots) {
-        const enter = smooth((ms - 140 - p.seed * 410) / 725);
-        const leave = smooth((ms - 2580 - p.seed * 380) / 840);
+        const delay = p.seed * 190 + (p.x + 42) * 3;
+        const enter = smooth((ms - 100 - delay) / 725);
+        const leave = smooth((ms - 2540 - delay) / 840);
         const visible = enter - leave;
         if (visible <= 0.001) continue;
-        const x = w / 2 + p.x * unit + (p.seed - 0.5) * (1 - visible) * w * 0.7;
+        const drift = Math.sin(visible * Math.PI) * (p.seed - 0.5) * unit * 7;
+        const x = w / 2 + p.x * unit + drift + (p.seed - 0.5) * (1 - visible) * w * 0.7;
         const y = h / 2 + p.y * unit + (1 - enter - leave) * h * (0.22 + 0.4 * p.seed);
         const r = unit * 0.39 * visible;
         ctx.moveTo(x + r, y);
@@ -304,7 +352,7 @@ export function resetScene(kind: ResetKind, start: number, x: number, y: number,
     case 'wind':
       return wind(start, x, y, dark);
     case 'water':
-      return water(start, x, y, dark);
+      return water(start, x, y);
     case 'scan':
       return scan(start, dark);
     case 'meteors':

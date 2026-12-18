@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pickReset, resetDurations, resetScene } from '../../src/motion/reset';
 
 describe('Reset 动画', () => {
@@ -8,11 +8,27 @@ describe('Reset 动画', () => {
     expect(tally).toEqual({ wind: 400, water: 300, scan: 200, meteors: 90, secret: 10 });
     expect([0, 0.4, 0.7, 0.9, 0.99].map(pickReset)).toEqual(Object.keys(tally));
   });
-  it('扫描前沿从右向左移动，经过的部分保留新相位', () => {
+  it('涟漪先推开点阵再回流，最终回到原位', () => {
+    vi.stubGlobal('innerWidth', 800);
+    vi.stubGlobal('innerHeight', 600);
+    try {
+      const { points } = resetScene('water', 0, 400, 300, false);
+      const sample = (ms: number) => points!(ms, 0, 600, 300, 800, 600);
+      expect(sample(0).x).toBe(600);
+      expect(sample(440).x).toBeGreaterThan(600);
+      expect(sample(670).x).toBeLessThan(600);
+      expect(sample(resetDurations.water)).toMatchObject({ x: 600, y: 300, intensity: 0 });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it('斜向流光经过后保留新相位', () => {
     const { points, phase } = resetScene('scan', 0, 0, 0, false);
     expect(phase).toBeGreaterThan(0);
     expect(points!(815, 1, 100, 200, 1000, 800).phase).toBe(0);
     expect(points!(815, 1, 900, 200, 1000, 800).phase).toBe(phase);
+    expect(points!(820, 1, 500, 300, 1000, 800).x).toBeGreaterThan(500);
+    expect(points!(820, 1, 500, 500, 1000, 800).x).toBeLessThan(500);
     expect(points!(resetDurations.scan, 1, 0, 0, 1000, 800).phase).toBe(phase);
   });
   it('吹散的点从另一侧淡入，最终回到原位', () => {

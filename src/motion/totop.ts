@@ -96,8 +96,16 @@ export function initTotop() {
     return more;
   };
 
-  const kick = loop(frame, { fps: 30 });
-  addEventListener('scroll', kick, { passive: true });
+  let scrollingUntil = 0;
+  const kick = loop(frame, { fps: 30, fullRate: (now) => now < scrollingUntil || fly > 0 || hovT > 0 || hov > 0.01 });
+  addEventListener(
+    'scroll',
+    () => {
+      scrollingUntil = performance.now() + 120;
+      kick();
+    },
+    { passive: true },
+  );
   addEventListener('resize', kick);
   btn.addEventListener('pointerenter', () => {
     hovT = 1;

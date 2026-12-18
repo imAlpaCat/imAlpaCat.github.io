@@ -50,13 +50,13 @@ export function initTheme() {
     root.style.setProperty('--theme-reach', `${radius * 1.25}px`);
     root.style.setProperty('--previous-bg', getComputedStyle(document.body).backgroundColor);
 
-    // 内嵌浏览器可能没有快照 API，移动浏览器也可能因资源限制跳过快照。
+    // 高密度触屏直接过渡页面颜色，避免截取和合成两张全屏快照。
     const fade = () => {
       root.classList.remove('theme-reveal');
       root.classList.add('theme-fade');
       timer = window.setTimeout(clear, 560);
     };
-    if (!document.startViewTransition || !CSS.supports('mask-size', '1px')) {
+    if (matchMedia('(pointer: coarse)').matches || !document.startViewTransition || !CSS.supports('mask-size', '1px')) {
       fade();
       return apply(theme);
     }

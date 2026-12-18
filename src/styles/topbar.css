@@ -225,6 +225,21 @@
   opacity: 1;
   scale: 1;
 }
+/* 高负载触屏保留磨砂底，省去多层阴影、边缘遮罩和色散。 */
+@media (pointer: coarse) {
+  :root[data-low-fps].lifted .top > :is(.nav, .mono, .controls) {
+    box-shadow: 0 1px 5px var(--lift);
+  }
+  :root[data-low-fps] .top > :is(.nav, .mono, .controls)::before {
+    background: color-mix(in srgb, var(--bg) 78%, transparent);
+    box-shadow: none;
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  :root[data-low-fps] .top > :is(.nav, .mono, .controls)::after {
+    display: none;
+  }
+}
 /* 弹性：鼠标靠近时，玻璃会被轻微“吸”过去并拉伸 */
 :is(.nav, .mono, .controls)::before,
 :is(.nav, .mono, .controls)::after {

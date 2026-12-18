@@ -101,11 +101,13 @@ export function surprise(target?: HTMLElement) {
       const [a, b] = dots[index % dots.length];
       const unit = Math.min(w / 50, h / 52, 11);
       const amount = smooth((ms - (index % 240)) / 780) * (1 - smooth((ms - 2250 - (index % 220)) / 900));
-      const emphasis = index < dots.length ? 1 : 0.03;
+      // 轮廓只需一组点。其余点留在背景轻轻退去，避免同一位置反复叠印。
+      if (index >= dots.length) return { x: px, y: py, intensity: 0, opacity: 1 - amount * 0.88 };
+      const arc = Math.sin(amount * Math.PI) * ((index % 13) - 6) * unit;
       return {
-        x: px + (w / 2 + a * unit - px) * amount,
+        x: px + (w / 2 + a * unit - px) * amount + arc,
         y: py + (h / 2 + b * unit - py) * amount,
-        intensity: amount * emphasis,
+        intensity: amount,
       };
     };
   } else {
@@ -131,7 +133,13 @@ export function surprise(target?: HTMLElement) {
       Math.round(duration * 0.62),
     );
     if (target?.matches('[data-reset]'))
-      target.animate({ transform: ['translateY(0)', 'translateY(2px)', 'translateY(0)'] }, { duration: 350 });
+      target.animate(
+        { transform: ['translateY(0)', 'translateY(1.5px)', 'translateY(0)'] },
+        {
+          duration: 280,
+          easing: 'ease-out',
+        },
+      );
   }
   bus.wakeWaves();
   setTimeout(() => {

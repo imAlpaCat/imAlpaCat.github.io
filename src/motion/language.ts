@@ -6,14 +6,22 @@ const metadata =
 const textBlocks = '.hero > div, .sec, .doc, .listing, footer p';
 
 function fade(from: number, to: number, duration: number) {
-  if (mqReduce.matches) return;
-  const animations = Array.from(document.querySelectorAll(textBlocks))
-    .filter((el) => {
-      const rect = el.getBoundingClientRect();
-      return rect.bottom > 0 && rect.top < innerHeight;
-    })
-    .map((el) => el.animate({ opacity: [from, to] }, { duration, easing: 'ease-in-out' }).finished);
-  return Promise.allSettled(animations);
+  if (mqReduce.matches) return [];
+  const elements = Array.from(document.querySelectorAll(textBlocks)).filter((el) => {
+    const rect = el.getBoundingClientRect();
+    return rect.bottom > 0 && rect.top < innerHeight;
+  });
+  // 旧文案保持在淡出终点，等译文接上后再释放，避免中间闪回全亮。
+  return elements.map((el) =>
+    el.animate(
+      { opacity: [from, to] },
+      {
+        duration,
+        easing: from > to ? 'ease-in' : 'ease-out',
+        fill: from > to ? 'forwards' : 'none',
+      },
+    ),
+  );
 }
 
 function translate(next: Document) {
@@ -95,6 +103,7 @@ export function initLanguage(refresh: () => void) {
     const target = new URL(link.href);
     const request = new AbortController();
     pending = request;
+    let outgoing: Animation[] = [];
     try {
       // 等译文就绪再淡出，慢网时原页面保持完整可读。
       const response = await fetch(target, { signal: request.signal, redirect: 'error' });
@@ -111,7 +120,8 @@ export function initLanguage(refresh: () => void) {
         location.assign(target);
         return;
       }
-      await fade(1, 0.24, 150);
+      outgoing = fade(1, 0.34, 145);
+      await Promise.allSettled(outgoing.map((a) => a.finished));
       if (request.signal.aborted) return;
       const id = target.hash.slice(1) || 'about';
       const offset = document.getElementById(id)?.getBoundingClientRect().top;
@@ -123,10 +133,11 @@ export function initLanguage(refresh: () => void) {
         scrollBy({ top: anchor.getBoundingClientRect().top - offset, behavior: 'instant' });
       }
       refresh();
-      void fade(0.24, 1, 220);
+      fade(0.34, 1, 245);
     } catch {
       if (!request.signal.aborted) location.assign(target);
     } finally {
+      for (const a of outgoing) a.cancel();
       pending = undefined;
     }
   });

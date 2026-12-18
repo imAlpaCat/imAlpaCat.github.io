@@ -11,19 +11,26 @@
  *
  * 返回 wake：重复调用没关系，已经在跑就什么都不做。
  */
-export function loop(frame: (now: number, dt: number) => boolean, { maxDt = 0.05, fps = 0 } = {}) {
+export function loop(
+  frame: (now: number, dt: number) => boolean,
+  { maxDt = 0.05, fps = 0, fullRate }: { maxDt?: number; fps?: number; fullRate?: (now: number) => boolean } = {},
+) {
   let raf = 0;
   let last = 0;
   let fresh = true;
   const minInterval = fps > 0 ? 1000 / fps : 0;
+  let next = 0;
 
   const tick = (now: number) => {
     raf = 0;
     const elapsedMs = Math.max(0, now - last);
-    if (!fresh && minInterval > 0 && elapsedMs < minInterval - 0.5) {
+    const limited = minInterval > 0 && !fullRate?.(now);
+    if (!fresh && limited && now < next - 0.5) {
       if (!document.hidden) raf = requestAnimationFrame(tick);
       return;
     }
+    // 保留未用完的时间，避免 144 Hz 等屏幕累积舍入误差。卡顿后不补画。
+    next = (fresh || !limited || now - next >= minInterval ? now : next) + minInterval;
     fresh = false;
     const dt = Math.min(maxDt, elapsedMs / 1000);
     last = now;

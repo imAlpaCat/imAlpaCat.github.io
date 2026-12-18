@@ -20,6 +20,9 @@ export function initMark() {
   const GAP = 1 / 8;
   let K = 0;
   const BITMAPS: Record<string, string[]> = {
+    '?': ['.###.', '#...#', '...#.', '..#..', '.....', '..#..'],
+    '×': ['#...#', '.#.#.', '..#..', '.#.#.', '#...#'],
+    '★': ['..#..', '#####', '.###.', '.#.#.', '#...#'],
     '>': ['##...', '..##.', '....#', '..##.', '##...'],
     '<': ['...##', '.##..', '#....', '.##..', '...##'],
     '^': ['..#..', '.#.#.', '#...#'],
@@ -56,6 +59,9 @@ export function initMark() {
   }
   const spread = (g: Pt[]) => Array.from({ length: K }, (_, i) => g[Math.floor((i * g.length) / K)]);
   const FACES: Record<FaceName, (string | null)[]> = {
+    reset: ['×', '_', '×'],
+    record: ['★', '_', '★'],
+    lost: ['?', '_', '?'],
     prompt: ['>', '_', null],
     idle: ['>', '_', '<'],
     blink: ['-', '_', '-'],
@@ -105,7 +111,12 @@ export function initMark() {
     mouthCol = getComputedStyle(mc).color;
   };
 
+  const lost = document.body.dataset.page === 'missing';
+  let special: FaceName | undefined;
+  let until = 0;
   function wantFace(now: number): FaceName {
+    if (special && now < until) return special;
+    if (lost) return 'lost';
     const calm = mqReduce.matches;
     if (now > blinkAt + 150) {
       blinkAt = now + 3000 + Math.random() * 3000;
@@ -139,6 +150,7 @@ export function initMark() {
     const f = wantFace(now);
     if (f !== face) {
       face = f;
+      icon(f);
       since = now;
     }
     const T = targets(face);
@@ -236,6 +248,69 @@ export function initMark() {
     if (ready && visible) wakeDraw();
   };
 
+  // 仅在表情变化时画标签页图标，静态 SVG 始终留作回退。
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  link.type = 'image/png';
+  link.sizes = '32x32';
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 32;
+  const pen = tile.getContext('2d')!;
+  function icon(f: FaceName) {
+    if (typeof pen.roundRect !== 'function') return;
+    if (document.hidden) f = 'sleep';
+    if (mqReduce.matches) f = lost ? 'lost' : 'idle';
+    const eyes = (
+      { sleep: 'z', blink: '-', wake: '^', happy: 'o', lost: '?', reset: '×', record: '★' } as Record<string, string>
+    )[f];
+    pen.clearRect(0, 0, 32, 32);
+    pen.fillStyle = isDark() ? '#202630' : '#f2f5fa';
+    pen.beginPath();
+    pen.roundRect(0, 0, 32, 32, 8);
+    pen.fill();
+    pen.fillStyle = isDark() ? '#f2f5fa' : '#1d2634';
+    for (const side of [-1, 1]) {
+      for (const [x, y] of glyph(eyes ?? (side < 0 ? '>' : '<'))) {
+        pen.fillRect(14.75 + side * 8 + (x / GAP) * 2.45, 12.75 + (y / GAP) * 2.45, 2.6, 2.6);
+      }
+    }
+    pen.fillStyle = isDark() ? '#92c5ff' : '#1d5c96';
+    pen.fillRect(12, 21, 8, 3);
+    link.href = tile.toDataURL();
+    link.dataset.face = f;
+  }
+  let resume: number;
+  bus.expression = (f, duration) => {
+    if (mqReduce.matches) return;
+    special = f;
+    until = performance.now() + duration;
+    icon(f);
+    go();
+    clearTimeout(resume);
+    resume = window.setTimeout(() => icon(wantFace(performance.now())), duration + 5);
+  };
+  if (typeof pen.roundRect === 'function') {
+    icon(lost ? 'lost' : 'idle');
+    document.head.append(link);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) icon('sleep');
+      else if (mqReduce.matches) icon('idle');
+      else bus.expression('wake', 950);
+    });
+    onThemeChange(() => icon(wantFace(performance.now())));
+    onReduceMotionChange(() => icon(wantFace(performance.now())));
+    // 小屏不渲染字标画布，眨眼只刷新图标，不启动逐帧绘制。
+    const blink = () => {
+      if (!visible && !mqReduce.matches && !document.hidden && !lost && performance.now() > until) {
+        icon('blink');
+        setTimeout(() => {
+          if (!visible && performance.now() > until) icon('idle');
+        }, 175);
+      }
+      setTimeout(blink, 5000 + Math.random() * 4000);
+    };
+    setTimeout(blink, 5000);
+  }
   // 监测窄屏隐藏（display: none）与恢复，隐藏时停帧
   const syncVisibility = () => {
     visible = mono.getBoundingClientRect().width > 0;

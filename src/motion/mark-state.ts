@@ -1,6 +1,9 @@
 // 左上角 >_< 标志的表情状态机纯计算：不碰 DOM / Canvas，可直接单元测试。
 
 export type FaceName =
+  | 'reset'
+  | 'record'
+  | 'lost'
   | 'prompt'
   | 'idle'
   | 'blink'

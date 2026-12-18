@@ -1,5 +1,5 @@
 import { bitmap, pile, type Sprite, spritesTouch } from './dots';
-import { $, cssVar, mqReduce, onReduceMotionChange, onThemeChange, root } from './env';
+import { $, bus, cssVar, mqReduce, onReduceMotionChange, onThemeChange, root } from './env';
 import { loop } from './loop';
 
 /** 格言上的一个点：hx/hy 是在字上的原位，sx/sy 是吹散或飘回的起点 */
@@ -63,6 +63,7 @@ export function initRunner(messages?: RunnerMessages) {
    撞上：画面轻轻一震，小恐龙变成叉眼，中间浮出一个点阵的重来箭头；6 秒没人理，散开的点从左边飘回来重新拼成格言。
    碰撞按“点”判断（两只点真的碰上才算），不会出现看着没碰却死了的情况。全程不出现提示文字。 */
   {
+    const lost = document.body.dataset.page === 'missing';
     const cv = $<HTMLCanvasElement>('#runner'),
       g = cv.getContext('2d')!,
       motto = cv.dataset.motto || 'Per aspera ad astra',
@@ -78,6 +79,7 @@ export function initRunner(messages?: RunnerMessages) {
       G = 2700,
       AIR = (2 * JV) / G;
     const bm = bitmap;
+    const question = bm(['.###.', '#...#', '...#.', '..#..', '.....', '..#..']);
     const HEAD = [
       '..........#####.',
       '.........##.####',
@@ -321,7 +323,8 @@ export function initRunner(messages?: RunnerMessages) {
       cv.height = H * k;
       g.setTransform(k, 0, 0, k, 0, 0);
       GY = H - 14;
-      words = sampleWords();
+      MY = H * 0.38;
+      words = lost ? [] : sampleWords();
       if (state !== 'text') for (const p of words) p.a = 0;
     }
     let C = { wave: '', mark: '', faint: '', muted: '', accent: '', bg: '' };
@@ -502,6 +505,7 @@ export function initRunner(messages?: RunnerMessages) {
           since = lastIn = now;
           if (score > best) {
             best = score;
+            bus.expression('record', 2400);
             try {
               localStorage.setItem('dino-best', String(best));
             } catch {
@@ -768,7 +772,24 @@ export function initRunner(messages?: RunnerMessages) {
                 : 0;
       g.fillStyle = C.mark;
       g.beginPath();
-      spr(s, X0, base - hgt, sq);
+      if (lost && state === 'text') {
+        const phase = still() ? 1 : t % 10;
+        const left = phase >= 5;
+        const u = Math.min(1, (phase % 5) / 3.5);
+        const walk = u < 1 && !still();
+        const center = W / 2 + (left ? 1 - 2 * u : 2 * u - 1) * Math.min(W * 0.26, 126);
+        g.save();
+        g.translate(still() ? W / 2 : center, base);
+        g.scale(left ? -1 : 1, 1);
+        spr(walk ? (Math.floor(t * 7) % 2 ? SPR.runA : SPR.runB) : SPR.stand, -24, 0);
+        g.restore();
+        if (!walk) {
+          g.fill();
+          g.beginPath();
+          g.fillStyle = C.accent;
+          spr(question, (still() ? W / 2 : center) + (left ? -22 : 8), base - 66);
+        }
+      } else spr(s, X0, base - hgt, sq);
       g.fill();
       // 分数：右上角点阵数字，左边淡的是最高分；每满 100 分闪三下
       if (state === 'run' || state === 'dead') {
@@ -832,6 +853,19 @@ export function initRunner(messages?: RunnerMessages) {
       visible = es[0].isIntersecting;
       kick();
     }).observe(cv);
+    bus.startRunner = () => {
+      cv.scrollIntoView({ block: 'center', behavior: 'instant' });
+      cv.focus({ preventScroll: true });
+      press();
+      release();
+    };
+    bus.resetRunner = () => {
+      state = 'text';
+      hgt = vh = dist = 0;
+      held = duck = false;
+      size();
+      kick();
+    };
     cv.addEventListener('pointerdown', (e) => {
       if (e.button) return;
       press();

@@ -1,0 +1,159 @@
+html:has(.shell[open]) {
+  overflow: hidden;
+}
+html.ptr-on:has(.shell[open]) .ptr {
+  opacity: 0;
+}
+
+.shell {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border: 1px solid var(--glass-edge);
+  padding: 0;
+  width: min(560px, calc(100vw - 28px));
+  height: min(386px, 76dvh);
+  border-radius: 22px;
+  box-shadow:
+    0 18px 80px var(--lift),
+    0 0 0 1px var(--edge);
+  backdrop-filter: blur(30px) saturate(1.3);
+  -webkit-backdrop-filter: blur(30px) saturate(1.3);
+  font:
+    14px / 1.65 "SFMono-Regular",
+    Consolas,
+    "Liberation Mono",
+    monospace;
+  overflow: hidden;
+}
+.shell::backdrop {
+  background: rgba(25, 33, 43, 0.19);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.shell[open] {
+  display: flex;
+  flex-direction: column;
+}
+.shell header,
+.shell form {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 20px;
+  flex: none;
+}
+.shell header {
+  height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+.shell strong {
+  font: 550 14px var(--sans);
+}
+.shell b {
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--accent);
+}
+.shell button {
+  margin: 0 -10px 0 auto;
+  width: 34px;
+  height: 34px;
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+}
+.shell button:hover {
+  background: var(--hover);
+}
+.shell [role="log"] {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  mask-image: linear-gradient(to bottom, transparent, black 12px, black calc(100% - 10px), transparent);
+  overscroll-behavior: contain;
+  padding: 18px 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+}
+.shell [role="log"]:focus-visible {
+  outline-offset: -3px;
+}
+.shell :is(.command, .commit, .welcome) {
+  color: var(--accent);
+}
+.shell :is(.command, .commit) {
+  margin-top: 12px;
+}
+.shell .hint {
+  color: var(--muted);
+}
+.shell form {
+  border-top: 1px solid var(--line);
+  height: 54px;
+  background: var(--hover);
+  color: var(--accent);
+}
+.shell input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  font: inherit;
+  background: none;
+  color: var(--ink);
+  padding: 0;
+  border: none;
+  outline: none;
+  caret-color: var(--accent);
+}
+.shell form:focus-within {
+  box-shadow: inset 0 -2px var(--accent);
+}
+@media (max-width: 560px) {
+  .shell {
+    font-size: 13px;
+    margin-top: max(12px, 9svh);
+    height: min(340px, 46svh);
+  }
+  .shell input {
+    font-size: 16px;
+  }
+  .shell label span {
+    display: none;
+  }
+  .shell [role="log"] {
+    padding: 14px;
+  }
+}
+@media (max-height: 480px) {
+  .shell {
+    margin-top: 10px;
+    height: min(300px, 80dvh);
+  }
+  .shell header,
+  .shell form {
+    height: 40px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell[open] {
+    animation: shell-in 0.22s ease-out;
+  }
+  @keyframes shell-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px) scale(0.985);
+    }
+  }
+}
+
+html.ptr-on .shell,
+html.ptr-on .shell * {
+  cursor: auto !important;
+}
+html.ptr-on .shell button {
+  cursor: pointer !important;
+}

@@ -10,6 +10,7 @@ import { initNavPill } from './navpill';
 import { initPointer } from './pointer';
 import { initPortrait } from './portrait';
 import { initRunner } from './runner';
+import { initShortcuts } from './shortcuts';
 import { initSunMoon } from './sunmoon';
 import { initTheme } from './theme';
 import { initTotop } from './totop';
@@ -47,6 +48,7 @@ export function start() {
   }
   if (features.totop) initTotop();
   if (features.pointer) initPointer();
+  initShortcuts();
   initLanguage(() => {
     refreshNav();
     refreshTheme();

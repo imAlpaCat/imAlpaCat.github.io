@@ -92,6 +92,7 @@ export function initWaves() {
     while (ripples.length && ripples[0].age > 2) ripples.shift();
     for (const b of buckets) b.length = 0;
 
+    const effect = !still && bus.waveEffect;
     const docH = document.documentElement.scrollHeight || 1;
     const sy0 = scrollY;
     const calmAt = (y: number) => {
@@ -144,6 +145,13 @@ export function initWaves() {
       if (y < 120) {
         const u = Math.max(0, (y - 24) / 96);
         a *= u * u * (3 - 2 * u);
+      }
+      if (effect) {
+        const v = effect(now, i / 3, x, y, W, H);
+        x = v.x;
+        y = v.y;
+        size += (2.1 - size) * v.intensity;
+        a += (0.62 - a) * v.intensity;
       }
       if (a < 0.02) continue;
       buckets[Math.min(B - 1, Math.round(a * (B - 1)))].push(x, y, size);

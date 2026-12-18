@@ -51,7 +51,7 @@ test('文章页：标题、日期、导航选中、前后篇、hreflang、结构
   if (posts.length === 1) await expect(page.locator('.doc-pager')).toHaveCount(0);
   else await expect(page.locator('.doc-pager a[rel="next"]')).toContainText(posts[0].title);
   if (posts[2]) await expect(page.locator('.doc-pager a[rel="prev"]')).toContainText(posts[2].title);
-  await expect(page).toHaveTitle(new RegExp(`^${esc(post.title)} \\| `));
+  await expect(page).toHaveTitle(`${post.title} · ~/AlpaCat`);
   const ld = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent()) ?? '{}');
   expect(ld['@type']).toBe('BlogPosting');
   expect(ld.headline).toBe(post.title);
@@ -92,6 +92,8 @@ test('不存在的地址显示 404 页', async ({ page }) => {
   const res = await page.goto('no-such-page/');
   expect(res?.status()).toBe(404);
   await expect(page.locator('h1')).toHaveText(site.i18n.zh.ui.notFoundTitle);
+  await expect(page).toHaveTitle('~/AlpaCat/404');
+  await expect(page.locator('#missing-path')).toHaveText(/no-such-page/);
   await expect(page.locator('.nav [aria-current]')).toHaveCount(0);
 });
 

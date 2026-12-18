@@ -17,7 +17,7 @@ const projects = [
   },
   {
     name: 'firefox',
-    testMatch: ['e2e/home.spec.ts', 'e2e/a11y.spec.ts'],
+    testMatch: ['e2e/home.spec.ts', 'e2e/a11y.spec.ts', 'e2e/extras.spec.ts'],
     use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   },
 ];
@@ -29,7 +29,7 @@ if (process.env.CI || process.env.TEST_WEBKIT === '1') {
   }
   projects.push({
     name: 'webkit',
-    testMatch: ['e2e/home.spec.ts'],
+    testMatch: ['e2e/home.spec.ts', 'e2e/extras.spec.ts'],
     use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   });
 }

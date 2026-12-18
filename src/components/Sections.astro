@@ -40,7 +40,7 @@ const [news, jobs, projects, posts, awards] = await Promise.all([
   navOwner={sections.news.navOwner}
 >
   <ul class="rows" id="news-list">
-    {news.map(({ data }) => <li><time>{data.date}</time><span set:html={withLogos(data.text)} /></li>)}
+    {news.map(({ data, id }) => <li data-entry={id}><time>{data.date}</time><span set:html={withLogos(data.text)} /></li>)}
   </ul>
 </Section>
 

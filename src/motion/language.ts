@@ -20,6 +20,7 @@ function translate(next: Document) {
   root.dataset.langArrival = '';
   root.lang = next.documentElement.lang;
   document.body.dataset.lang = next.body.dataset.lang;
+  document.body.dataset.home = next.body.dataset.home;
   document.title = next.title;
   for (const node of document.head.querySelectorAll(metadata)) node.remove();
   document.head.append(...next.head.querySelectorAll(metadata));

@@ -8,5 +8,5 @@ github: https://github.com/imAlpaCat
 bio:
   - text: 目前是[北京邮电大学未来学院](bupt)的<span class="keep">大四学生</span>，<span class="keep">正在</span>[上海人工智能实验室](shlab)做具身智能研究。<span class="keep">关注</span> Embodied&nbsp;AI、AI&nbsp;Infra，以及一切酷东西。
   - text: 信奉「有趣、有用、优雅」——做事如此，<span class="keep">生活也是。</span>
-  - text: '[Codex](codex)&nbsp;/ [Antigravity](antigravity)&nbsp;/ [Claude Code](claude) <span class="keep">重度</span>依赖患者，最喜欢的<span class="keep">英文单词是 <em>Reset</em>。</span>'
+  - text: '[Codex](codex)&nbsp;/ [Antigravity](antigravity)&nbsp;/ [Claude Code](claude) <span class="keep">重度</span>依赖患者，最喜欢的<span class="keep">英文单词是 <button type="button" data-reset><em>Reset</em></button>。</span>'
 footnote: 配图版权归原画师，署名见插画左下角。

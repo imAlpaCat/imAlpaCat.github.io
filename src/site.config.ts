@@ -46,7 +46,6 @@ export interface LocaleBundle {
   socials: SocialLink[];
   /** 界面固定文案 */
   ui: {
-    homeTitleSuffix: string;
     rssTitleSuffix: string;
     skipToContent: string;
     backToTop: string;
@@ -182,7 +181,6 @@ export const site: SiteConfig = {
         { kind: 'rss', label: 'RSS' },
       ],
       ui: {
-        homeTitleSuffix: '的个人站',
         rssTitleSuffix: '的札记',
         skipToContent: '跳到正文',
         backToTop: '回到顶部',
@@ -215,9 +213,9 @@ export const site: SiteConfig = {
         runnerMilestone: (score) => `已达 ${score} 分`,
         runnerGameOver: (score, best) => `游戏结束，得分 ${score}，最高 ${best}。按空格键重新开始。`,
         copyrightSeparator: '。',
-        notFoundTitle: '找不到这个页面',
+        notFoundTitle: '404',
         notFoundDescription: '这个地址没有对应的页面。',
-        notFoundLead: '地址可能打错了，或者页面已经挪走了。',
+        notFoundLead: '你似乎走到了一个不存在的地方。',
         notFoundBackHome: '回到首页',
         notFoundOr: '，或者看看',
         notFoundAllPosts: '全部札记',
@@ -250,7 +248,6 @@ export const site: SiteConfig = {
         { kind: 'rss', label: 'RSS' },
       ],
       ui: {
-        homeTitleSuffix: '',
         rssTitleSuffix: ' — Writing',
         skipToContent: 'Skip to content',
         backToTop: 'Back to top',
@@ -284,9 +281,9 @@ export const site: SiteConfig = {
         runnerMilestone: (score) => `Reached ${score} points`,
         runnerGameOver: (score, best) => `Game over. Score ${score}, best ${best}. Press Space to restart.`,
         copyrightSeparator: '. ',
-        notFoundTitle: 'Page not found',
+        notFoundTitle: '404',
         notFoundDescription: 'There is no page at this address.',
-        notFoundLead: 'The link may be mistyped, or the page may have moved.',
+        notFoundLead: 'Looks like you wandered off the map.',
         notFoundBackHome: 'Back home',
         notFoundOr: ', or browse ',
         notFoundAllPosts: 'all writing',

@@ -1,0 +1,45 @@
+.reset-note {
+  position: fixed;
+  z-index: 100;
+  bottom: 10svh;
+  left: 50%;
+  translate: -50% 0;
+  border-radius: 999px;
+  box-shadow: var(--glass-shadow);
+  background: var(--bg);
+  color: var(--ink);
+  padding: 10px 22px;
+  text-align: center;
+  font-size: var(--t-s);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-surprise="cat"] .page {
+    animation: hide-for-cat 3.4s ease both;
+  }
+  @keyframes hide-for-cat {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    23%,
+    70% {
+      opacity: 0.012;
+    }
+  }
+  .reset-note {
+    animation: reset-message 2.3s ease both;
+  }
+  @keyframes reset-message {
+    0%,
+    100% {
+      opacity: 0;
+      translate: -50% 6px;
+    }
+    15%,
+    80% {
+      opacity: 1;
+      translate: -50% 0;
+    }
+  }
+}

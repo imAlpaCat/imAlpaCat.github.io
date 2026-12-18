@@ -262,3 +262,21 @@
 .prose .quiet {
   color: var(--muted);
 }
+
+/* 自述里的 Reset 保持原来的斜体和行高。 */
+.hero [data-reset] {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hero [data-reset]:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+.mono a,
+.nav a:first-of-type {
+  -webkit-touch-callout: none;
+  user-select: none;
+}

@@ -2,6 +2,7 @@
 // 所有页面共用的外壳：<head>（含 hreflang 双语互链与 JSON-LD）、背景画布、三岛玻璃顶栏、回到顶部按钮与动效入口。
 import Footer from '../components/Footer.astro';
 import TopBar from '../components/TopBar.astro';
+import { buildVersion } from '../lib/build';
 import { getProfile } from '../lib/content';
 import { isBilingual, type Locale, localeBundle, localePath, otherLocale } from '../lib/i18n';
 import { url } from '../lib/url';
@@ -44,7 +45,7 @@ const other = otherLocale(lang);
 const bundle = localeBundle(lang);
 const otherBundle = localeBundle(other);
 const me = await getProfile(lang);
-const defaultTitle = bundle.ui.homeTitleSuffix ? `${me.name}${bundle.ui.homeTitleSuffix}` : me.name;
+const defaultTitle = me.nameLatin ? `${me.name} · ${me.nameLatin}` : me.name;
 
 const {
   title = defaultTitle,
@@ -57,7 +58,12 @@ const {
   alternateHref = localePath(other),
 } = Astro.props;
 
-const fullTitle = home ? title : `${title} | ${me.name}`;
+const directory = '~/AlpaCat';
+const path = Astro.url.pathname.slice(localePath(lang).length).replace(/\/$/, '');
+const fullTitle = home ? directory
+  : noindex ? `${directory}/404`
+  : article ? `${title} · ${directory}`
+  : `${directory}/${path}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const alternateUrl = new URL(alternateHref, Astro.site);
 const homeUrl = new URL(localePath(lang), Astro.site);
@@ -93,7 +99,7 @@ const jsonLd = noindex
             },
             {
               '@type': 'WebSite',
-              name: fullTitle,
+              name: title,
               url: homeUrl.href,
               inLanguage: bundle.htmlLang,
             },
@@ -158,7 +164,8 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : nu
       }
     </script>
   </head>
-  <body data-lang={lang} data-page={home ? 'home' : undefined} data-section={section}>
+  <body data-lang={lang} data-page={home ? 'home' : noindex ? 'missing' : undefined}
+    data-section={section} data-home={localePath(lang)} data-build={buildVersion}>
     <a class="skip" href={`#${main}`}>{bundle.ui.skipToContent}</a>
     {site.features.waves && <canvas id="waves" aria-hidden="true"></canvas>}
     <TopBar lang={lang} home={home} alternateHref={alternateHref} />

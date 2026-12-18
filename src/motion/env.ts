@@ -66,6 +66,19 @@ export function onReduceMotionChange(fn: () => void): () => void {
 
 /** 跑在页面上的模块之间互相通知用的几个钩子（由各模块初始化时填上） */
 export const bus = {
+  expression: (_face: 'reset' | 'record' | 'wake' | 'blink', _duration: number) => {},
+  startRunner: () => {},
+  resetRunner: () => {},
+  waveEffect: undefined as
+    | undefined
+    | ((
+        elapsed: number,
+        index: number,
+        x: number,
+        y: number,
+        width: number,
+        height: number,
+      ) => { x: number; y: number; intensity: number }),
   wakeWaves: () => {},
   ripple: (_x: number, _y: number) => {},
   tintFrom: (_img: HTMLImageElement) => {},

@@ -8,5 +8,5 @@ github: https://github.com/imAlpaCat
 bio:
   - text: I’m a senior at [BUPT’s School of Future](bupt) and study embodied&nbsp;AI at [Shanghai AI Laboratory](shlab). I’m into Embodied&nbsp;AI, AI&nbsp;Infra, and all things cool.
   - text: I like things to be fun, useful, and elegant, both at work and in life.
-  - text: I rely heavily on [Codex](codex)&nbsp;/ [Antigravity](antigravity)&nbsp;/ [Claude Code](claude). My favorite English word is <em>Reset</em>.
+  - text: I rely heavily on [Codex](codex)&nbsp;/ [Antigravity](antigravity)&nbsp;/ [Claude Code](claude). My favorite English word is <button type="button" data-reset><em>Reset</em></button>.
 footnote: Artwork belongs to the original artists. Credits appear on the portrait.

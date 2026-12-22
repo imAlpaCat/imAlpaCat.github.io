@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 import { site } from '../../src/site.config';
 import { projectsInOrder, publishedPosts, yamlList } from '../support/content';
 
@@ -264,6 +265,39 @@ test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠�
     .toBeGreaterThan(35);
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await expect(page.locator('.nav > .lg-clip')).toBeHidden({ timeout: 3000 });
+});
+
+test('液态玻璃：底下的画面透得过来，没有被底色盖住或糊成一片', async ({ page, browserName, isMobile }) => {
+  test.skip(browserName === 'webkit' || isMobile || !site.features.glass, '只看有实时折射的桌面浏览器');
+  await page.goto('./');
+  // 正文换成黑白竖条，量导航玻璃中线上还剩多少明暗差；光有滤镜节点不代表看得见。
+  await page.addStyleTag({
+    content: `#page { background: repeating-linear-gradient(90deg, #000 0 12px, #fff 12px 24px) !important; }
+      #page > * { visibility: hidden !important; }
+      .nav > a { color: transparent !important; } .nav > i { visibility: hidden !important; }`,
+  });
+  await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/\blifted\b/);
+  const contrast = async () => {
+    const { x, y, width, height } = (await page.locator('.nav').boundingBox())!;
+    const clip = { x: x + 40, y: y + height / 2, width: width - 80, height: 1 };
+    const { channels } = await sharp(await page.screenshot({ clip }))
+      .greyscale()
+      .stats();
+    return channels[0].max - channels[0].min;
+  };
+  // 玻璃浮现完、折射长满之后再量，刚滚下来时底色还是透明的
+  await expect.poll(() => page.locator('.nav').evaluate((el) => getComputedStyle(el, '::before').opacity)).toBe('1');
+  await expect
+    .poll(() =>
+      page
+        .locator('filter#lg-nav feDisplacementMap')
+        .first()
+        .evaluate((el) => Number(el.getAttribute('scale'))),
+    )
+    .toBeGreaterThan(41);
+  const seen = await contrast();
+  expect(seen).toBeGreaterThan(100);
 });
 
 test('液态玻璃：WebKit/Safari 干净回落到 Tier 3 纯 CSS 玻璃且无报错', async ({ page, browserName }) => {

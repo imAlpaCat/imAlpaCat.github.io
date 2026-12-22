@@ -472,6 +472,44 @@ test('玻璃滑块：按住会鼓起来，拖动松手后跳到最近的栏目',
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('玻璃滑块：Firefox 的长按链接预览不打断拖动', async ({ page, browserName, baseURL }) => {
+  test.skip(browserName !== 'firefox' || !site.features.glass, '只有 Firefox 有这个功能');
+  // 预览只在 https 网址上触发，本地 http 测不出来：借一个 https 网址，内容仍取自被测站点
+  const origin = 'https://site.test/';
+  await page.route(`${origin}**`, async (route) =>
+    route.fulfill({ response: await page.request.get(route.request().url().replace(origin, baseURL!)) }),
+  );
+  await page.goto(origin);
+  await page.evaluate(() => document.fonts.ready);
+  const from = (await page.locator('.nav a[data-id="about"]').boundingBox())!;
+  const to = (await page.locator('.nav a[data-id="projects"]').boundingBox())!;
+  const y = from.y + from.height / 2;
+  await page.mouse.move(from.x + from.width / 2, y);
+  await page.mouse.down();
+  await page.waitForTimeout(1500);
+  await page.mouse.move(to.x + to.width / 2, y, { steps: 8 });
+  await page.mouse.up();
+  await expect(page).toHaveURL(/#projects$/);
+});
+
+test('玻璃滑块：页顶不垫底色，滚动后才出现，单击仍能回到当前栏目', async ({ page, hasTouch }) => {
+  test.skip(!site.features.glass, '没开液态玻璃');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  const bead = page.locator('.bead');
+  await expect.poll(() => bead.evaluate((el) => getComputedStyle(el, '::after').opacity)).toBe('0');
+  // Firefox 的底色画在珠子里，其他浏览器画在导航条里
+  const fill = () =>
+    page.evaluate(
+      () => getComputedStyle(document.querySelector('.bead-fill') ?? document.querySelector('.nav i')!).backgroundColor,
+    );
+  await expect.poll(fill).toBe('rgba(0, 0, 0, 0)');
+  await page.evaluate(() => scrollTo({ top: 60, behavior: 'instant' }));
+  await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)');
+  await (hasTouch ? bead.tap() : bead.click());
+  await expect(page).toHaveURL(/#about$/);
+});
+
 test('液态玻璃：WebKit/Safari 干净回落到 Tier 3 纯 CSS 玻璃且无报错', async ({ page, browserName }) => {
   test.skip(browserName !== 'webkit' || !site.features.glass, '只在 WebKit 上跑');
   const errors: string[] = [];

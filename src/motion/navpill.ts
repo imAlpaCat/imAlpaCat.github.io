@@ -94,20 +94,17 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
       pour();
     };
     let swallow = false;
-    nav.addEventListener('dragstart', (e) => e.preventDefault());
-    nav.addEventListener(
-      'click',
-      (e) => {
-        if (!swallow) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-      },
-      true,
-    );
-    nav.addEventListener('pointerdown', (e) => {
-      const a = (e.target as Element).closest('a');
+    // 按住的是珠子而不是底下的链接：Firefox 长按链接会弹预览、手机长按会弹菜单，都会打断拖动。
+    // 单纯点一下时，把点击（连同 Ctrl 等组合键）转交给链接。
+    const { el } = bead;
+    el.addEventListener('click', (e) => {
+      if (swallow) return;
+      const { ctrlKey, metaKey, shiftKey, altKey } = e;
+      const init = { bubbles: true, cancelable: true, view: window, ctrlKey, metaKey, shiftKey, altKey };
+      links.find((l) => l.dataset.id === activeId)?.dispatchEvent(new MouseEvent('click', init));
+    });
+    el.addEventListener('pointerdown', (e) => {
       if (drag || !e.isPrimary || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (!a?.hasAttribute('aria-current')) return;
       const x = inNav(e);
       drag = { id: e.pointerId, from: x, grab: x - (edges[0].x + edges[1].x) / 2, moved: false };
       spots = links.map((l) => ({ a: l, from: l.offsetLeft, width: l.offsetWidth }));
@@ -120,8 +117,8 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
         // 与“长按首个栏目打开终端”的取消距离一致（shortcuts.ts），拖动时不会误开
         if (Math.abs(x - drag.from) <= 10) return;
         drag.moved = true;
-        nav.setPointerCapture(drag.id);
-        nav.classList.add('dragging');
+        el.setPointerCapture(drag.id);
+        el.classList.add('dragging');
       }
       const first = links[0];
       const end = links[links.length - 1];
@@ -138,7 +135,7 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
       drag = null;
       squeeze(0);
       if (!moved) return;
-      nav.classList.remove('dragging');
+      el.classList.remove('dragging');
       const target = e.type === 'pointerup' ? near(inNav(e) - grab) : links.find((l) => l.dataset.id === activeId);
       if (!target) return;
       flowTo(target.offsetLeft, target.offsetLeft + target.offsetWidth, true);

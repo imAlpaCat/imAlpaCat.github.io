@@ -16,8 +16,8 @@ export function initPointer() {
     el.setAttribute('aria-hidden', 'true');
     document.body.appendChild(el);
 
-    const TARGET = 'a,button,[role=button],summary,label,select';
-    const SELF = '.ic,.shuffle,.totop,.top a,.top button';
+    const TARGET = 'a,button,[role=button],summary,label,select,.bead';
+    const SELF = '.ic,.shuffle,.totop,.top a,.top button,.bead';
     const TEXT = 'p,li,h1,h2,h3,h4,h5,h6,figcaption,dd,dt,time,small,b,strong,em,code,pre,td,th,blockquote';
 
     let x = 0;

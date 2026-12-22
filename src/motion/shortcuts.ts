@@ -52,7 +52,11 @@ export function initShortcuts() {
     start = undefined;
   };
   const mono = document.querySelector<HTMLElement>('.mono')!;
-  const trigger = (e: Event) => (e.target as Element).closest(mono.offsetWidth ? '.mono a' : '.nav a:first-of-type');
+  const trigger = (e: Event) =>
+    (e.target as Element).closest(
+      // 首项被选中时，盖在上面的是玻璃滑块
+      mono.offsetWidth ? '.mono a' : '.nav a:first-of-type, .nav:has(> a:first-of-type[aria-current]) + .bead',
+    );
   const bar = document.querySelector<HTMLElement>('.top')!;
   bar.addEventListener('pointerdown', (e) => {
     cancel();

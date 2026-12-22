@@ -161,13 +161,17 @@ test('触屏上小按钮的可点高度有 44px，外观尺寸不变', async ({ 
   await expect(page.locator('#shuffle')).toBeVisible();
   const small = await page.evaluate(() => {
     const out: string[] = [];
+    // 玻璃滑块盖在当前栏目上，点它等于点这个栏目
+    const hit = (x: number, y: number) => {
+      const top = document.elementFromPoint(x, y);
+      return top?.closest('.bead') ? document.querySelector('.nav a[aria-current]') : top?.closest('a, button');
+    };
     for (const el of document.querySelectorAll('.nav a, .controls > :is(a, button), #shuffle, .ic, .mail')) {
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;
       let hits = 0;
-      for (let y = Math.floor(r.top) - 24; y < r.bottom + 24; y++)
-        if (document.elementFromPoint(x, y + 0.5)?.closest('a, button') === el) hits++;
+      for (let y = Math.floor(r.top) - 24; y < r.bottom + 24; y++) if (hit(x, y + 0.5) === el) hits++;
       // 位置可能落在半个像素上，允许差 1px
       if (hits < 43) out.push(`${el.getAttribute('aria-label') ?? el.textContent}: ${hits}px`);
     }

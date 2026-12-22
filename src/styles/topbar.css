@@ -371,27 +371,43 @@
 }
 
 /* ---------- 选中滑块上的玻璃珠（bead.ts）----------
-   --m 0..1：静止时是一颗安静的小玻璃片；流动或按住时鼓起来，折射加满。 */
+   --m 0..1：流动或按住的程度。--rest：不动时露出几分玻璃，页顶为 0（连底色也没有，和旁边的字一样平），
+   顶栏浮起后淡入一层底色和一点玻璃。--g 是两者合成的玻璃感，描边、高光、影子都按它显现。 */
+@property --rest {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
 .top > .bead {
   position: absolute;
   z-index: 2;
   left: 0;
   top: var(--top, 4px);
   --m: 0;
+  --rest: 0;
+  --g: calc(var(--rest) + (1 - var(--rest)) * var(--m));
   border-radius: 999px;
   overflow: hidden;
-  pointer-events: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: --rest 0.45s ease;
+  box-shadow:
+    0 0 0 0.5px light-dark(rgb(24 44 78 / calc(0.08 * var(--g))), rgb(0 0 0 / calc(0.35 * var(--g)))),
+    0 calc(1px + 3px * var(--m)) calc(3px + 9px * var(--m)) -1px
+    light-dark(rgb(24 44 78 / calc(0.1 * var(--g))), rgb(0 0 0 / calc(0.4 * var(--g))));
+}
+.lifted .top > .bead {
+  --rest: 0.3;
+}
+.lifted .top > .bead.over {
+  --rest: 0.7;
 }
 .lg .bead {
   -webkit-backdrop-filter: url(#lg-bead);
   backdrop-filter: url(#lg-bead);
-}
-/* 影子只交代“浮起一点”，按住时略微散开，不加深，免得整块发灰 */
-.top > .bead {
-  box-shadow:
-    0 0 0 0.5px light-dark(rgb(24 44 78 / 0.09), rgb(0 0 0 / 0.35)),
-    0 1px 2px light-dark(rgb(24 44 78 / 0.1), rgb(0 0 0 / 0.35)),
-    0 calc(2px + 3px * var(--m)) calc(6px + 8px * var(--m)) -2px light-dark(rgb(24 44 78 / 0.12), rgb(0 0 0 / 0.4));
 }
 /* 玻璃的厚度：上沿一道亮光，下沿一道聚过来的光，两者之间压一圈淡影 */
 .bead::after {
@@ -399,6 +415,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
+  opacity: var(--g);
   background:
     radial-gradient(60% 46% at 50% 104%, light-dark(rgb(255 255 255 / 0.75), rgb(255 255 255 / 0.16)), transparent),
     linear-gradient(light-dark(rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.14)), transparent 36%);
@@ -406,7 +423,7 @@
     inset 0 0 0 0.75px light-dark(rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.28)),
     inset 0 2px 2px -1px light-dark(#fff, rgb(255 255 255 / 0.7)),
     inset 0 -2px 2px -1px light-dark(rgb(255 255 255 / 0.95), rgb(255 255 255 / 0.4)),
-    inset 0 0 calc(6px + 3px * var(--m)) light-dark(rgb(24 44 78 / calc(0.18 - 0.06 * var(--m))), rgb(0 0 0 / 0.3));
+    inset 0 0 8px light-dark(rgb(24 44 78 / 0.12), rgb(0 0 0 / 0.3));
 }
 .bead-lens,
 .bead-fill {
@@ -429,18 +446,22 @@
 }
 .has-bead .nav i,
 .bead-fill {
-  background: light-dark(rgb(255 255 255 / 0.8), rgb(255 255 255 / 0.1));
+  background: light-dark(rgb(24 44 78 / 0.05), rgb(255 255 255 / 0.09));
   box-shadow: none;
 }
 .has-bead .nav i,
 .bead-fill {
   opacity: calc(1 - var(--m, 0)) !important;
-  transition: none;
+  transition: background-color 0.45s ease;
 }
 .has-bead .nav:has(> a[aria-current][data-ink]) i,
 .bead.over .bead-fill {
   background: rgb(255 255 255 / 0.05);
   box-shadow: none;
+}
+/* 页顶导航还没浮起来，当前栏目只靠字色深浅区分，不垫底色 */
+:root:not(.lifted) .top :is(.nav i, .bead-fill) {
+  background: transparent;
 }
 /* 压在画面上时高光收在边缘，不冲淡中间的字 */
 .bead.over::after {
@@ -458,21 +479,10 @@
   --page-ink: light-dark(#18191b, #ececea);
   color: var(--page-ink);
 }
-.has-bead .nav a[aria-current] {
-  cursor: grab;
-  touch-action: none;
-  -webkit-user-select: none;
-  user-select: none;
-  background: none;
-}
-.has-bead .nav.dragging,
-.has-bead .nav.dragging a {
+.top > .bead.dragging {
   cursor: grabbing;
 }
-.has-bead .nav.dragging a {
-  background: none;
-}
 /* 拖动时手里拿的就是珠子，自定义指针先让开 */
-html:has(.nav.dragging) .ptr {
+html:has(.bead.dragging) .ptr {
   opacity: 0;
 }

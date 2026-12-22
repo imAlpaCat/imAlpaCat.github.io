@@ -8,6 +8,8 @@ const BEND = 30;
 const BEZEL = 14;
 
 export interface Bead {
+  /** 珠子本身，也是按住拖动的把手 */
+  el: HTMLElement;
   /** 画一帧：x / width 相对导航条；held 按住程度，flow 流动程度，off 偏离栏目中心的程度（都是 0..1，held 可略微过冲） */
   paint(x: number, width: number, held: number, flow: number, off: number): void;
   /** 导航项或尺寸变了，重新量一遍 */
@@ -184,5 +186,5 @@ ${chan(0, 1)}${chan(1, 1.05)}${chan(2, 1.1)}
   }
 
   if (moz) addEventListener('scroll', placeFeed, { passive: true });
-  return { paint, sync, magnifiesItself: moz };
+  return { el: bead, paint, sync, magnifiesItself: moz };
 }

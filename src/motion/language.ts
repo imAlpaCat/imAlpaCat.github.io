@@ -41,7 +41,7 @@ function translate(next: Document) {
     for (const attr of other.attributes) {
       if (/^(aria-|href|data-.*-label)/.test(attr.name)) el.setAttribute(attr.name, attr.value);
     }
-    if (selector === '[data-lang-switch]') el.textContent = other.textContent;
+    if (selector === '[data-lang-switch]') el.replaceChildren(...other.childNodes);
   }
   const nav = $('.nav');
   const links = [...nav.querySelectorAll('a')];

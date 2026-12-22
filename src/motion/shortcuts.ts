@@ -42,7 +42,8 @@ export function initShortcuts() {
     if (button) void play(button);
   });
 
-  // 窄屏隐藏了字标，长按首个导航项也能打开终端。移动手指或松手则取消。
+  // 长按字标打开终端；窄屏隐藏了字标，改为长按首个导航项。移动手指或松手则取消。
+  // 导航项上的滑块本来就能按住拖，所以宽屏不占用它，窄屏也要按得更久才算。
   let timer: number | undefined;
   let start: PointerEvent | undefined;
   let held: Element | null = null;
@@ -50,7 +51,8 @@ export function initShortcuts() {
     clearTimeout(timer);
     start = undefined;
   };
-  const trigger = (e: Event) => (e.target as Element).closest('.mono a, .nav a:first-of-type');
+  const mono = document.querySelector<HTMLElement>('.mono')!;
+  const trigger = (e: Event) => (e.target as Element).closest(mono.offsetWidth ? '.mono a' : '.nav a:first-of-type');
   const bar = document.querySelector<HTMLElement>('.top')!;
   bar.addEventListener('pointerdown', (e) => {
     cancel();
@@ -58,10 +60,13 @@ export function initShortcuts() {
     const link = trigger(e);
     if (e.button !== 0 || !link || !e.isPrimary) return;
     start = e;
-    timer = window.setTimeout(() => {
-      held = link;
-      void terminal();
-    }, 580);
+    timer = window.setTimeout(
+      () => {
+        held = link;
+        void terminal();
+      },
+      mono.offsetWidth ? 580 : 1200,
+    );
   });
   addEventListener(
     'pointermove',

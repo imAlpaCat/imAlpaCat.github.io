@@ -21,7 +21,7 @@ const ui = () => site.i18n[document.body.dataset.lang === 'en' ? 'en' : 'zh'].ui
 export function start() {
   const home = document.body.dataset.page === 'home';
   const { features, portrait } = site;
-  const refreshNav = initNavPill(home ? 'follow' : (document.body.dataset.section ?? null));
+  const refreshNav = initNavPill(home ? 'follow' : (document.body.dataset.section ?? null), features.glass);
   // 先初始化海浪，确保 static 头像命中缓存时 bus.tintFrom 已就绪
   if (features.waves) initWaves();
   const refreshPortrait =

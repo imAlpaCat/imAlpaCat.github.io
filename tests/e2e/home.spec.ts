@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import sharp from 'sharp';
 import { site } from '../../src/site.config';
 import { projectsInOrder, publishedPosts, yamlList } from '../support/content';
@@ -9,6 +9,23 @@ const projects = projectsInOrder();
 const posts = publishedPosts();
 
 // 首页的交互行为、中英双语切换与跨引擎验证。
+
+/** 收起页面内容，在左侧铺一张指定宽度的画（SVG 内容），用来量玻璃和字的反应。 */
+async function layArt(page: Page, width: string, art: string) {
+  await page.addStyleTag({
+    content: `#page > :not(#probe-art) { visibility: hidden !important; }
+      #probe-art { position: absolute; z-index: 9; left: 0; top: 0; width: ${width}; max-width: none; height: 3000px; object-fit: cover; object-position: 0 0; }`,
+  });
+  await page.evaluate((body) => {
+    const img = new Image();
+    img.id = 'probe-art';
+    img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="3000">${body}</svg>`)}`;
+    const host = document.querySelector<HTMLElement>('#page')!;
+    host.style.cssText = 'position: relative; width: 100vw; max-width: none; margin: 0; padding-inline: 0';
+    host.prepend(img);
+    return img.decode();
+  }, art);
+}
 
 test('打开页面没有脚本报错，主地标、配图和内容都在', async ({ page }) => {
   const errors: string[] = [];
@@ -195,6 +212,8 @@ test('导航胶囊跟着滚动走，顶栏滚过之后浮起', async ({ page }) 
 
 test('顶栏悬停和按下时，导航与两个开关保持同高、反馈一致', async ({ page }) => {
   await page.goto('./');
+  // 字色会随底下的画面变，收起图片，让三个按钮在同样的底色上比较
+  await page.addStyleTag({ content: '#page img { display: none !important; }' });
   await page.evaluate(() => window.scrollTo({ top: 180, behavior: 'instant' }));
   await expect(page.locator('html')).toHaveClass(/lifted/);
   // 原地松开鼠标，避免把链接拖出顶栏。这里仅阻止链接跳转，跳转行为有独立测试。
@@ -227,7 +246,7 @@ test('液态玻璃：Chromium 上给三块看得见的玻璃生成位移滤镜',
   await page.goto('./');
   await expect(page.locator('html')).toHaveClass(/\blg\b/);
   const ids = isMobile ? ['nav', 'controls'] : ['nav', 'mono', 'controls'];
-  for (const id of ids) await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
+  for (const id of [...ids, 'bead']) await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
   await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
   await expect(page.locator('.controls')).toHaveCSS('--lgf', 'url(#lg-controls)');
 });
@@ -238,8 +257,10 @@ test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠�
   await expect(page.locator('html')).toHaveClass(/\blg-ff\b/);
   for (const id of ['nav', 'mono', 'controls']) {
     await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
-    await expect(page.locator(`filter#lg-${id} feGaussianBlur[edgeMode="duplicate"]`)).toHaveCount(2);
+    await expect(page.locator(`filter#lg-${id} feGaussianBlur[edgeMode="duplicate"]`)).toHaveCount(1);
   }
+  // 选中的玻璃珠里照原位摆了一份导航文字
+  await expect(page.locator('.bead .bead-label')).toHaveText(await page.locator('.nav > a').allTextContents());
   await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
   await expect(page.locator('.nav > .lg-clip')).toBeHidden();
   await page.locator('#projects').evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
@@ -270,12 +291,15 @@ test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠�
 test('液态玻璃：底下的画面透得过来，没有被底色盖住或糊成一片', async ({ page, browserName, isMobile }) => {
   test.skip(browserName === 'webkit' || isMobile || !site.features.glass, '只看有实时折射的桌面浏览器');
   await page.goto('./');
-  // 正文换成黑白竖条，量导航玻璃中线上还剩多少明暗差；光有滤镜节点不代表看得见。
+  // 底下铺一张黑白竖条的画，量导航玻璃中线上还剩多少明暗差；光有滤镜节点不代表看得见。
   await page.addStyleTag({
-    content: `#page { background: repeating-linear-gradient(90deg, #000 0 12px, #fff 12px 24px) !important; }
-      #page > * { visibility: hidden !important; }
-      .nav > a { color: transparent !important; } .nav > i { visibility: hidden !important; }`,
+    content: `.nav > a, .bead { visibility: hidden !important; }`,
   });
+  await layArt(
+    page,
+    '100%',
+    '<defs><pattern id="s" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="12" height="24"/><rect x="12" width="12" height="24" fill="#fff"/></pattern></defs><rect width="1280" height="3000" fill="url(#s)"/>',
+  );
   await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
   await expect(page.locator('html')).toHaveClass(/\blifted\b/);
   const contrast = async () => {
@@ -301,40 +325,29 @@ test('液态玻璃：底下的画面透得过来，没有被底色盖住或糊�
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  // 反差最大的画面：浅色模式垫全黑，深色模式垫全白。只盖住左边一截时玻璃不翻面，铺满时整块翻面，字都要看得清。
+  // 反差最大的画面：浅色模式垫全黑，深色模式垫全白。盖住左边一截和铺满时，画上画外的字都要看得清。
   for (const cover of ['40%', '100%']) {
-    test(`液态玻璃：${theme} 下底图占 ${cover} 时导航字看得清，铺满才翻面`, async ({ page }) => {
+    test(`液态玻璃：${theme} 下底图占 ${cover} 时，每个导航字都按底下的画面换色`, async ({ page }) => {
       test.skip(!site.features.glass, '没开液态玻璃');
       await page.emulateMedia({ colorScheme: theme });
       await page.goto('./');
-      await page.addStyleTag({
-        content: `#page > :not(#probe-art) { visibility: hidden !important; }
-          #probe-art { position: absolute; z-index: 9; left: 0; top: 0; width: ${cover}; max-width: none; height: 3000px; }
-          .nav a { -webkit-text-fill-color: transparent !important; } .nav i { visibility: hidden !important; }`,
-      });
-      await page.evaluate(
-        (fill) => {
-          const img = new Image();
-          img.id = 'probe-art';
-          img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1000"><rect width="400" height="1000" fill="${fill}"/></svg>`)}`;
-          const host = document.querySelector<HTMLElement>('#page')!;
-          host.style.cssText = 'position: relative; width: 100vw; max-width: none; margin: 0; padding-inline: 0';
-          host.prepend(img);
-          return img.decode();
-        },
-        theme === 'light' ? '#000' : '#fff',
-      );
+      await page.addStyleTag({ content: '.nav a, .bead-label { -webkit-text-fill-color: transparent !important; }' });
+      await layArt(page, cover, `<rect width="1280" height="3000" fill="${theme === 'light' ? '#000' : '#fff'}"/>`);
       await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
-      const flipped = theme === 'light' ? 'dark' : 'light';
-      await expect(page.locator('.nav')).toHaveAttribute('data-tone', cover === '100%' ? flipped : theme);
       await expect(page.locator('.nav')).toHaveAttribute('data-over', '');
       await expect
         .poll(() => page.locator('.nav').evaluate((el) => getComputedStyle(el, '::before').opacity))
         .toBe('1');
+      const edge = (await page.locator('#probe-art').boundingBox())!.width;
+      for (const link of await page.locator('.nav a').all()) {
+        const box = (await link.boundingBox())!;
+        if (box.x + box.width < edge)
+          await expect(link).toHaveAttribute('data-ink', theme === 'light' ? 'light' : 'dark');
+        else if (box.x > edge) await expect(link).not.toHaveAttribute('data-ink');
+      }
       const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
       const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
       const worst = async () => {
-        const edge = (await page.locator('#probe-art').boundingBox())!.width;
         const ratios: number[] = [];
         for (const link of await page.locator('.nav a').all()) {
           const box = (await link.boundingBox())!;
@@ -353,11 +366,45 @@ for (const theme of ['light', 'dark'] as const) {
         }
         return Math.min(...ratios);
       };
-      // 翻面有过渡，等颜色走完
+      // 换色有过渡，等颜色走完
       await expect.poll(worst).toBeGreaterThan(4.5);
     });
   }
 }
+
+test('液态玻璃：画面边缘正好切过一个字时，字沿边缘分成两色', async ({ page, isMobile }) => {
+  test.skip(isMobile || !site.features.glass, '用桌面宽度的导航量位置');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  const link = page.locator('.nav a').nth(2);
+  const text = (await link.locator('span:visible').first().boundingBox())!;
+  await layArt(page, `${text.x + text.width / 2}px`, '<rect width="1280" height="3000"/>');
+  await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+  await expect(link).toHaveAttribute('data-cut', /^linear-gradient\(90deg, #fff .+, var\(--page-ink\)/);
+  await expect(page.locator('.nav a').nth(1)).not.toHaveAttribute('data-cut');
+  await expect(page.locator('.nav a').nth(3)).not.toHaveAttribute('data-ink');
+});
+
+test('液态玻璃：图片署名滑到导航底下时隐去，离开后恢复', async ({ page }) => {
+  test.skip(!site.features.glass || site.portrait.mode !== 'pool', '没开液态玻璃或没有图池署名');
+  await page.goto('./');
+  const credit = page.locator('.proj .credit').first();
+  await credit.scrollIntoViewIfNeeded();
+  await expect(credit.locator('a').first()).toBeAttached();
+  await expect(credit).not.toHaveAttribute('data-behind');
+  // 把署名对到玻璃的正中；桌面上它在导航左边，挪过去再量
+  await credit.evaluate((el) => {
+    const nav = document.querySelector('.nav')!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    if (box.right < nav.left) el.style.translate = `${nav.left - box.left + 20}px 0`;
+    scrollBy({ top: box.top - nav.top - 8, behavior: 'instant' });
+  });
+  await expect(credit).toHaveAttribute('data-behind', '');
+  await expect(credit).toHaveCSS('opacity', '0');
+  await page.evaluate(() => scrollBy({ top: -200, behavior: 'instant' }));
+  await expect(credit).not.toHaveAttribute('data-behind');
+});
 
 test('选中态水滴：点导航后流到目标位置，停稳后收拢且字恢复原大小', async ({ page }) => {
   await page.goto('./');
@@ -378,11 +425,51 @@ test('选中态水滴：点导航后流到目标位置，停稳后收拢且字�
     return Math.abs(a.x - b.x) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height);
   };
   await expect.poll(gap).toBeLessThan(0.6);
+  if (site.features.glass) {
+    const [a, b] = [(await target.boundingBox())!, (await page.locator('.bead').boundingBox())!];
+    expect(Math.abs(a.x - b.x) + Math.abs(a.y - b.y) + Math.abs(a.width - b.width)).toBeLessThan(1);
+  }
   await expect.poll(() => pill.evaluate((el) => el.style.getPropertyValue('--flow'))).toBe('0.000');
   expect(Number(await pill.getAttribute('data-peak'))).toBeGreaterThan(0.2);
   expect(await page.locator('.nav a').evaluateAll((all) => all.every((a) => !(a as HTMLElement).style.scale))).toBe(
     true,
   );
+});
+
+test('玻璃滑块：按住会鼓起来，拖动松手后跳到最近的栏目', async ({ page, isMobile, browserName }) => {
+  test.skip(!site.features.glass, '没开液态玻璃');
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  const center = async (id: string) => {
+    const b = (await page.locator(`.nav a[data-id="${id}"]`).boundingBox())!;
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const bead = page.locator('.bead');
+  const scale = () => bead.evaluate((el) => Number(el.style.scale));
+  const [from, to] = [await center('about'), await center('projects')];
+  const steps = Array.from({ length: 8 }, (_, i) => ({ x: from.x + ((to.x - from.x) * (i + 1)) / 8, y: from.y }));
+  if (isMobile && browserName === 'chromium') {
+    const touch = await page.context().newCDPSession(page);
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+      touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+    await send('touchStart', [from]);
+    for (const p of steps) await send('touchMove', [p]);
+    await expect.poll(scale).toBeGreaterThan(1.2);
+    await send('touchEnd', []);
+  } else {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await expect.poll(scale).toBeGreaterThan(1.2);
+    // 按住滑块不动不会误开终端（长按字标才会）
+    await page.waitForTimeout(1500);
+    await expect(page.getByRole('dialog')).toBeHidden();
+    for (const p of steps) await page.mouse.move(p.x, p.y);
+    await page.mouse.up();
+  }
+  await expect(page).toHaveURL(/#projects$/);
+  await expect(page.locator('.nav a[data-id="projects"]')).toHaveAttribute('aria-current', '');
+  await expect.poll(scale).toBe(1);
+  await expect(page.getByRole('dialog')).toBeHidden();
 });
 
 test('液态玻璃：WebKit/Safari 干净回落到 Tier 3 纯 CSS 玻璃且无报错', async ({ page, browserName }) => {
@@ -522,7 +609,7 @@ for (const path of ['./', 'en/']) {
         });
         const heights = (selector: string) =>
           Array.from(document.querySelectorAll(selector), (el) => el.getBoundingClientRect().height).filter(Boolean);
-        const shells = heights('.top > *');
+        const shells = heights('.top > :not(.bead)');
         const buttons = heights('.top a, .top button, .nav i');
         const widths = Array.from(
           document.querySelectorAll('.lang-btn, #theme'),

@@ -20,9 +20,14 @@ All 11 visual effects share a small set of primitives instead of running indepen
 
 ## 3. Three-Tier Progressive Liquid Glass (`glass.ts` + `topbar.css`)
 
-1. **Tier 1 (Chromium, `.lg`)**: Offscreen Canvas generates a per-element convex bezel displacement map encoded in R/G channels; an inline SVG `<filter>` applies slightly offset R/G/B `feDisplacementMap` passes for subtle chromatic dispersion, bound directly via `backdrop-filter: url(#lg-*)`.
+1. **Tier 1 (Chromium, `.lg`)**: Offscreen Canvas generates a per-element convex bezel displacement map encoded in R/G channels; an inline SVG `<filter>` applies slightly offset R/G/B `feDisplacementMap` passes for subtle chromatic dispersion, bound directly via `backdrop-filter: url(#lg-*)`. The glass stays clear: there is no frosting, only a thin veil over body text.
 2. **Tier 2 (Firefox, `.lg-ff`)**: Firefox does not support `backdrop-filter: url()`, so each glass piece mounts a clipped `-moz-element(#page)` mirror layer with standard `filter: url(#lg-*)`. The mirror stays `hidden` while at the top of the page so it costs zero rendering overhead until scrolled past 48 px.
 3. **Tier 3 (Safari & others)**: Clean low-blur CSS glass with directional specular rim highlight (`--la`), thickness bevel shadows, and subtle prism edge tints.
+
+Two pieces sit on top of all three tiers:
+
+- **Legibility (`glass-tone.ts`)**: Samples the artwork under each label, picks white or black ink per glass piece, dims or lifts only the area around the text, and splits a label into two colours when an image edge cuts through it.
+- **Glass slider (`bead.ts` + `navpill.ts`)**: The active nav item is a small lens above the labels. It can be held and dragged; releasing it opens the nearest section. Tier 1 refracts the live backdrop; Tier 2 refracts a copy of the page mirror and labels; Tier 3 shows highlights only.
 
 ## 4. Testing Strategy & CI
 

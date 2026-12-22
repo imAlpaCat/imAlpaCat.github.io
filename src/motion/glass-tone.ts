@@ -1,13 +1,11 @@
 import { emitToneChange, isDark, onThemeChange, root } from './env';
-import { pickTone, type Tone } from './glass-math';
+import { type Ink, inkCost, pickInk } from './glass-math';
 
 const GRID = 24;
-/** 小于这个尺寸的图（正文里的标志、图标）不影响玻璃明暗 */
+/** 小于这个尺寸的图（正文里的标志、图标）不影响玻璃 */
 const MIN_ART = 120;
 
 interface Art {
-  img: HTMLImageElement;
-  /** 按显示裁切（object-fit: cover）缩成的 GRID × GRID 亮度表，0..1 */
   luma: Float32Array;
   ratio: number;
 }
@@ -35,15 +33,24 @@ function readLuma(img: HTMLImageElement, ratio: number): Float32Array | null {
 }
 
 /**
- * 玻璃随底下的画面翻面：滚动时估算每块玻璃底下的平均亮度，反差大就整块换成另一种明暗。
- * 只改元素上的 data-tone（CSS 里对应 color-scheme，字、滑块、描边一起换）和 data-over（底下有画面）。
+ * 清透玻璃的可读性：玻璃本身保持透明，只让每个字各自按底下的画面选黑或白，
+ * 并在字的附近局部压暗或提亮到刚好看得清。底下是正文时，只让正文淡下去，不模糊。
  */
-export function initGlassTone(els: HTMLElement[], onTone: (el: HTMLElement, tone: Tone) => void) {
+export function initGlassTone(els: HTMLElement[]) {
   const cache = new WeakMap<HTMLImageElement, Art | null>();
   let arts: HTMLImageElement[] = [];
-  const collect = () => {
-    arts = [...document.querySelectorAll<HTMLImageElement>('#page img')];
-  };
+  const bars = els.map((el) => {
+    const layer = (name: string) => {
+      const s = document.createElement('span');
+      s.className = name;
+      s.setAttribute('aria-hidden', 'true');
+      el.prepend(s);
+      return s;
+    };
+    const tint = layer('lg-tint');
+    const veil = layer('lg-veil');
+    return { el, tint, veil, items: [] as HTMLElement[], ink: null as Ink | null };
+  });
 
   function artOf(img: HTMLImageElement, box: DOMRect): Art | null {
     if (!img.complete || !img.naturalWidth) return null;
@@ -51,83 +58,173 @@ export function initGlassTone(els: HTMLElement[], onTone: (el: HTMLElement, tone
     const hit = cache.get(img);
     if (hit === null || (hit && Math.abs(hit.ratio - ratio) < 0.02)) return hit;
     const luma = readLuma(img, ratio);
-    const art = luma && { img, luma, ratio };
+    const art = luma && { luma, ratio };
     cache.set(img, art);
     return art;
   }
 
+  const written = new WeakMap<HTMLElement, Record<string, string>>();
+  const put = (el: HTMLElement, key: 'clipPath' | 'background', value: string) => {
+    const old = written.get(el) ?? {};
+    if (old[key] === value) return;
+    written.set(el, { ...old, [key]: value });
+    el.style[key] = value;
+  };
+
   let raf = 0;
   const update = () => {
     raf = 0;
-    const theme: Tone = isDark() ? 'dark' : 'light';
+    let changed = false;
+    // 切换语言会重建导航项，每次都现取
+    for (const bar of bars) bar.items = [...bar.el.querySelectorAll<HTMLElement>(':scope > a, :scope > button')];
+    const setInk = (item: HTMLElement, ink: Ink | null, cut = '') => {
+      if (item.dataset.cut !== (cut || undefined)) {
+        if (cut) item.dataset.cut = cut;
+        else delete item.dataset.cut;
+        item.style.setProperty('--cut', cut);
+      }
+      if ((item.dataset.ink ?? null) === ink) return;
+      if (ink) item.dataset.ink = ink;
+      else delete item.dataset.ink;
+      changed = true;
+    };
+    const credits = [...document.querySelectorAll<HTMLElement>('.credit')];
     if (!root.classList.contains('lifted')) {
-      let changed = false;
-      for (const el of els) {
-        changed ||= !!el.dataset.tone && el.dataset.tone !== theme;
-        delete el.dataset.tone;
-        delete el.dataset.over;
-        onTone(el, theme);
+      for (const c of credits) c.removeAttribute('data-behind');
+      for (const bar of bars) {
+        bar.ink = null;
+        bar.el.removeAttribute('data-over');
+        for (const item of bar.items) setInk(item, null);
       }
       if (changed) emitToneChange();
       return;
     }
-    const bars = els.map((el) => ({ el, b: el.getBoundingClientRect(), sum: 0, hits: 0, n: 0 }));
+    const boxes = bars.map(({ el, items }) => ({
+      b: el.getBoundingClientRect(),
+      its: items.map((i) => i.getBoundingClientRect()),
+      // 文字可以沿画面边缘分成两色；画布图标不行，只能整个换色
+      txt: items.map((i) =>
+        [...i.querySelectorAll(':scope > span:not(.theme-glyph)')]
+          .map((s) => s.getBoundingClientRect())
+          .find((r) => r.width),
+      ),
+    }));
     const under = arts
       .map((img) => ({ img, b: img.getBoundingClientRect() }))
       .filter(({ b }) => b.width >= MIN_ART && b.height >= MIN_ART / 2 && b.top < 80 && b.bottom > 0)
-      .map(({ img, b }) => ({ b, art: artOf(img, b) }));
-    const paper = theme === 'light' ? 1 : 0.06;
-    for (const bar of bars) {
-      const { b } = bar;
-      if (!b.width) continue;
-      const cols = Math.max(4, Math.round(b.width / 16));
-      for (let j = 0; j < 3; j++) {
-        for (let i = 0; i < cols; i++) {
-          const x = b.left + ((i + 0.5) / cols) * b.width;
-          const y = b.top + ((j + 0.5) / 3) * b.height;
-          let v = paper;
-          for (const { b: a, art } of under) {
-            if (!art || x < a.left || x >= a.right || y < a.top || y >= a.bottom) continue;
-            const gx = Math.floor(((x - a.left) / a.width) * GRID);
-            const gy = Math.floor(((y - a.top) / a.height) * GRID);
-            v = art.luma[gy * GRID + gx];
-            bar.hits++;
-            break;
-          }
-          bar.sum += v;
-          bar.n++;
+      .flatMap(({ img, b }) => {
+        const art = artOf(img, b);
+        return art ? [{ b, art }] : [];
+      });
+
+    // 图片署名滑到玻璃底下时隐去，不和导航字叠在一起
+    const behind = credits.map((c) => {
+      const r = c.getBoundingClientRect();
+      return boxes.some(
+        ({ b }) => b.width && r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top,
+      );
+    });
+    credits.forEach((c, i) => {
+      c.toggleAttribute('data-behind', behind[i]);
+    });
+
+    // 先量每个字底下的画面，再给每块玻璃定一种字色
+    const looks = bars.map((_, n) => {
+      const { b, its } = boxes[n];
+      return its.map((a) => {
+        const seen: number[] = [];
+        const rows = [0, 0, 0];
+        for (let k = 0; k < 18; k++) {
+          const px = a.left + (((k % 6) + 0.5) / 6) * a.width;
+          const py = b.top + (0.35 + 0.15 * Math.floor(k / 6)) * b.height;
+          const hit = under.find(({ b: r }) => px >= r.left && px < r.right && py >= r.top && py < r.bottom);
+          if (!hit) continue;
+          rows[Math.floor(k / 6)]++;
+          const gx = Math.floor(((px - hit.b.left) / hit.b.width) * GRID);
+          const gy = Math.floor(((py - hit.b.top) / hit.b.height) * GRID);
+          seen.push(hit.art.luma[gy * GRID + gx]);
         }
-      }
-    }
-    // 手机上字标隐藏，导航和控制两块几乎连着，当成一块来判断，免得一深一浅。
-    const joined = bars[1]?.b.width === 0;
-    const total = bars.reduce((t, b) => ({ sum: t.sum + b.sum, n: t.n + b.n }), { sum: 0, n: 0 });
-    let changed = false;
-    for (const { el, sum, n, hits } of bars) {
-      if (!n) continue;
-      const luma = joined ? total.sum / total.n : sum / n;
-      const now = (el.dataset.tone as Tone | undefined) ?? theme;
-      const tone = pickTone(luma, theme, now);
-      if (tone !== now) changed = true;
-      if (el.dataset.tone !== tone) el.dataset.tone = tone;
-      el.toggleAttribute('data-over', hits > 0);
-      onTone(el, tone);
-    }
+        seen.sort((p, q) => p - q);
+        const at = (f: number) => seen[Math.round((seen.length - 1) * f)];
+        return seen.length ? { most: rows.every((n) => n >= 3), cost: inkCost(at(0.12), at(0.88)) } : null;
+      });
+    });
+    // 手机上字标隐藏，导航和控制两块几乎连着，合在一起定字色
+    const joined = !boxes[1].b.width;
+    bars.forEach((bar, n) => {
+      const costs = (joined ? looks : [looks[n]]).flat().flatMap((l) => (l ? [l.cost] : []));
+      bar.ink = costs.length ? pickInk(costs, bar.ink) : null;
+    });
+
+    bars.forEach(({ el, tint, veil, items, ink }, n) => {
+      const { b, its, txt } = boxes[n];
+      if (!b.width) return;
+      const pageInk: Ink = isDark() ? 'light' : 'dark';
+      items.forEach((item, i) => {
+        const look = looks[n][i];
+        if (!look || !ink) {
+          setInk(item, null);
+          tint.style.setProperty(`--s${i}`, 'transparent');
+          return;
+        }
+        let use = ink;
+        let cut = '';
+        const t = txt[i];
+        if (t) {
+          // 画面边缘正好切过这个字：沿边缘分两色
+          const art = ink === 'light' ? '#fff' : '#111214';
+          for (const { b: r } of under) {
+            const xIn = r.left < t.right && r.right > t.left;
+            const yIn = r.top < t.bottom && r.bottom > t.top;
+            if (!xIn || !yIn) continue;
+            const split = (dir: string, first: string, second: string, px: number) =>
+              `linear-gradient(${dir}, ${first} ${px.toFixed(1)}px, ${second} ${px.toFixed(1)}px)`;
+            const page = 'var(--page-ink)';
+            if (r.top > t.top) cut = split('180deg', page, art, r.top - t.top);
+            else if (r.bottom < t.bottom) cut = split('180deg', art, page, r.bottom - t.top);
+            else if (r.left > t.left) cut = split('90deg', page, art, r.left - t.left);
+            else if (r.right < t.right) cut = split('90deg', art, page, r.right - t.left);
+          }
+        } else if (!look.most) use = pageInk;
+        setInk(item, use, cut);
+        tint.style.setProperty(
+          `--s${i}`,
+          `rgb(${use === 'light' ? '0 0 0' : '255 255 255'} / ${look.cost[use].toFixed(2)})`,
+        );
+      });
+      const mids = its.map((a, i) => `var(--s${i}) ${(((a.left + a.width / 2 - b.left) / b.width) * 100).toFixed(1)}%`);
+      put(tint, 'background', mids.length > 1 ? `linear-gradient(90deg, ${mids.join(', ')})` : 'var(--s0)');
+      el.toggleAttribute(
+        'data-over',
+        looks[n].some((l) => l),
+      );
+      // 两层严格按画面的边界分开：画面上只有局部压暗，画面外只有淡化正文的薄纱
+      const holes = (pad: number) =>
+        under
+          .filter(({ b: r }) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
+          .map(({ b: r }) => {
+            const [x1, y1, x2, y2] = [r.left - b.left, r.top - b.top, r.right - b.left, r.bottom - b.top].map((v) =>
+              (v - pad).toFixed(1),
+            );
+            return `M${x1} ${y1}H${x2}V${y2}H${x1}Z`;
+          })
+          .join('');
+      put(veil, 'clipPath', `path(evenodd, "M0 0H${b.width.toFixed(1)}V${b.height.toFixed(1)}H0Z${holes(0)}")`);
+      put(tint, 'clipPath', `path("${holes(5) || 'M0 0'}")`);
+    });
     if (changed) emitToneChange();
   };
   const queue = () => {
     if (!raf) raf = requestAnimationFrame(update);
   };
   const refresh = () => {
-    collect();
+    arts = [...document.querySelectorAll<HTMLImageElement>('#page img')];
     queue();
   };
 
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue);
-  // 图片的 load 不冒泡，用捕获阶段接住后加载的插画和横幅。
   document.addEventListener('load', (e) => e.target instanceof HTMLImageElement && refresh(), true);
-  // 主题切换要当场换好，否则过渡动画会拍到旧的明暗
   onThemeChange(update);
   refresh();
   return refresh;

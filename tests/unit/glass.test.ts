@@ -3,9 +3,9 @@ import {
   bezelDisplacement,
   elasticPull,
   encodeDisplacement,
-  flatWeight,
-  pickTone,
-  toneCurve,
+  inkCost,
+  pickInk,
+  refraction,
 } from '../../src/motion/glass-math';
 
 describe('液态玻璃凸透镜位移场 bezelDisplacement', () => {
@@ -36,29 +36,33 @@ describe('液态玻璃凸透镜位移场 bezelDisplacement', () => {
   });
 });
 
-describe('液态玻璃的调光与翻面', () => {
-  it('中间全部柔化，最外圈保持锐利', () => {
-    expect(flatWeight(100, 22, 200, 44, 22, 14)).toBe(1);
-    expect(flatWeight(100, 1, 200, 44, 22, 14)).toBe(0);
+describe('液态玻璃的折射剖面 refraction', () => {
+  it('平坦区不折射，越靠边缘折得越厉害且不超过 1', () => {
+    expect(refraction(1)).toBe(0);
+    const steps = [0.9, 0.6, 0.3, 0.1, 0].map(refraction);
+    for (let i = 1; i < steps.length; i++) expect(steps[i]).toBeGreaterThanOrEqual(steps[i - 1]);
+    expect(steps[0]).toBeGreaterThanOrEqual(0);
+    expect(steps.at(-1)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('玻璃上的字选黑还是白', () => {
+  it('暗画面上白字不用压暗，亮画面上黑字不用提亮', () => {
+    expect(inkCost(0, 0.2).light).toBe(0);
+    expect(inkCost(0.8, 1).dark).toBe(0);
+    expect(inkCost(0.8, 1).light).toBeGreaterThan(0.5);
+    expect(inkCost(0, 0.2).dark).toBeGreaterThan(0.5);
   });
 
-  it('浅色页面遇到暗画面翻成深色，深色页面遇到亮画面翻成浅色', () => {
-    expect(pickTone(0.2, 'light', 'light')).toBe('dark');
-    expect(pickTone(0.9, 'light', 'light')).toBe('light');
-    expect(pickTone(0.9, 'dark', 'dark')).toBe('light');
-    expect(pickTone(0.1, 'dark', 'dark')).toBe('dark');
+  it('整块玻璃选总代价小的一种', () => {
+    expect(pickInk([inkCost(0, 0.2), inkCost(0.1, 0.3)], null)).toBe('light');
+    expect(pickInk([inkCost(0.8, 1), inkCost(0.7, 0.9)], null)).toBe('dark');
   });
 
-  it('临界亮度附近保持当前状态，滚动时不会来回闪', () => {
-    expect(pickTone(0.5, 'light', 'light')).toBe('light');
-    expect(pickTone(0.5, 'light', 'dark')).toBe('dark');
-    expect(pickTone(0.55, 'dark', 'dark')).toBe('dark');
-    expect(pickTone(0.55, 'dark', 'light')).toBe('light');
-  });
-
-  it('调光曲线给两种玻璃都留出文字反差', () => {
-    expect(toneCurve(0).low).toBeGreaterThan(0.5);
-    expect(toneCurve(1).low + toneCurve(1).range).toBeLessThan(0.42);
+  it('两种差不多时保持当前颜色，滚动时不会来回闪', () => {
+    const even = [{ light: 0.3, dark: 0.3 }];
+    expect(pickInk(even, 'light')).toBe('light');
+    expect(pickInk(even, 'dark')).toBe('dark');
   });
 });
 

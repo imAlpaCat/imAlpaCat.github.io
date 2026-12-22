@@ -41,7 +41,7 @@ const href = (item: NavItem) =>
       <a href={href(s)} data-id={s.id}>
         {s.shortLabel ? (
           <><span class="nav-full">{s.label}</span><span class="nav-short">{s.shortLabel}</span></>
-        ) : s.label}
+        ) : <span>{s.label}</span>}
       </a>
     ))}
   </nav>
@@ -56,7 +56,7 @@ const href = (item: NavItem) =>
           data-lang-switch
           translate="no"
         >
-          {bundle.ui.switchLangText}
+          <span>{bundle.ui.switchLangText}</span>
         </a>
       )
     }

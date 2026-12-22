@@ -1,3 +1,4 @@
+import { initBead } from './bead';
 import { $, mqReduce, root } from './env';
 import { loop } from './loop';
 
@@ -5,8 +6,9 @@ import { loop } from './loop';
  * 顶栏导航：滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。
  * 首页上（section === 'follow'）从 DOM 动态发现导航项与区块，删减或重命名栏目不会崩溃；
  * 子页面上胶囊固定停在所属栏目，不属于任何栏目（如 404）就不显示。
+ * 开着液态玻璃时，选中滑块是一颗玻璃珠（bead.ts），可以按住左右拖，松手跳到最近的栏目。
  */
-export function initNavPill(section: 'follow' | string | null) {
+export function initNavPill(section: 'follow' | string | null, glass: boolean) {
   const follow = section === 'follow';
   const nav = $('.nav');
   const pill = nav.querySelector('i')!;
@@ -15,6 +17,13 @@ export function initNavPill(section: 'follow' | string | null) {
   let firstId = '';
   let lastId = '';
   let activeId = '';
+
+  const bead = glass ? initBead(nav) : null;
+  /** 按住程度：一根略带回弹的弹簧 */
+  const held = { x: 0, v: 0, to: 0 };
+  let drag: { id: number; from: number; grab: number; moved: boolean } | null = null;
+  /** 拖动松手后要去的栏目：页面滚到之前，珠子停在那里等，不跟着途经的栏目跑 */
+  let pinned = '';
 
   // 选中态是一滴水：左右两条边各挂一根弹簧，前沿快、后沿慢，移动时自然拉长，到位后收拢。
   const edges = [
@@ -31,7 +40,13 @@ export function initNavPill(section: 'follow' | string | null) {
     // 水滴经过时，像透镜一样把字略微放大
     for (const { a, from, width } of spots) {
       const overlap = Math.max(0, Math.min(r.x, from + width) - Math.max(l.x, from)) / width;
-      a.style.scale = flow && overlap ? (1 + 0.12 * flow * overlap).toFixed(3) : '';
+      const grow = bead ? (bead.magnifiesItself ? 0 : 0.26 * held.x + 0.1 * flow * (1 - held.x)) : 0.05 * flow;
+      a.style.scale = grow > 0.002 && overlap ? (1 + grow * overlap).toFixed(3) : '';
+    }
+    if (bead) {
+      const mid = (l.x + r.x) / 2;
+      const gap = Math.min(...spots.map(({ from, width }) => Math.abs(from + width / 2 - mid) / (width / 2)));
+      bead.paint(l.x, r.x - l.x, held.x, flow, Math.min(1, gap));
     }
   };
   const pour = loop(
@@ -43,8 +58,12 @@ export function initNavPill(section: 'follow' | string | null) {
           e.v += ((e.to - e.x) * e.k - e.v * e.c) * (dt / steps);
           e.x += e.v * (dt / steps);
         }
+        held.v += ((held.to - held.x) * 340 - held.v * 24) * (dt / steps);
+        held.x += held.v * (dt / steps);
       }
-      const still = edges.every((e) => Math.abs(e.to - e.x) < 0.1 && Math.abs(e.v) < 4);
+      const calm = Math.abs(held.to - held.x) < 0.003 && Math.abs(held.v) < 0.05;
+      if (calm) Object.assign(held, { x: held.to, v: 0 });
+      const still = calm && edges.every((e) => Math.abs(e.to - e.x) < 0.1 && Math.abs(e.v) < 4);
       if (still) for (const e of edges) Object.assign(e, { x: e.to, v: 0 });
       paint(still ? 0 : Math.min(1, (Math.abs(edges[0].v) + Math.abs(edges[1].v)) / 700));
       return !still;
@@ -64,6 +83,101 @@ export function initNavPill(section: 'follow' | string | null) {
     paint(0);
   }
 
+  if (bead) {
+    const near = (x: number) =>
+      links.reduce((p, a) =>
+        Math.abs(a.offsetLeft + a.offsetWidth / 2 - x) < Math.abs(p.offsetLeft + p.offsetWidth / 2 - x) ? a : p,
+      );
+    const inNav = (e: PointerEvent) => e.clientX - nav.getBoundingClientRect().left + nav.scrollLeft;
+    const squeeze = (to: number) => {
+      held.to = mqReduce.matches ? 0 : to;
+      pour();
+    };
+    let swallow = false;
+    nav.addEventListener('dragstart', (e) => e.preventDefault());
+    nav.addEventListener(
+      'click',
+      (e) => {
+        if (!swallow) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+      },
+      true,
+    );
+    nav.addEventListener('pointerdown', (e) => {
+      const a = (e.target as Element).closest('a');
+      if (drag || !e.isPrimary || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!a?.hasAttribute('aria-current')) return;
+      const x = inNav(e);
+      drag = { id: e.pointerId, from: x, grab: x - (edges[0].x + edges[1].x) / 2, moved: false };
+      spots = links.map((l) => ({ a: l, from: l.offsetLeft, width: l.offsetWidth }));
+      squeeze(1);
+    });
+    addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const x = inNav(e);
+      if (!drag.moved) {
+        // 与“长按首个栏目打开终端”的取消距离一致（shortcuts.ts），拖动时不会误开
+        if (Math.abs(x - drag.from) <= 10) return;
+        drag.moved = true;
+        nav.setPointerCapture(drag.id);
+        nav.classList.add('dragging');
+      }
+      const first = links[0];
+      const end = links[links.length - 1];
+      const half = near(x - drag.grab).offsetWidth / 2;
+      const mid = Math.min(end.offsetLeft + end.offsetWidth - half, Math.max(first.offsetLeft + half, x - drag.grab));
+      Object.assign(edges[0], { to: mid - half, k: 900, c: 48 });
+      Object.assign(edges[1], { to: mid + half, k: 900, c: 48 });
+      if (mqReduce.matches) for (const s of edges) Object.assign(s, { x: s.to, v: 0 });
+      pour();
+    });
+    const drop = (e: PointerEvent) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const { moved, grab } = drag;
+      drag = null;
+      squeeze(0);
+      if (!moved) return;
+      nav.classList.remove('dragging');
+      const target = e.type === 'pointerup' ? near(inNav(e) - grab) : links.find((l) => l.dataset.id === activeId);
+      if (!target) return;
+      flowTo(target.offsetLeft, target.offsetLeft + target.offsetWidth, true);
+      // 松手本身会带出一次点击，先吞掉，再按落点跳转
+      swallow = true;
+      setTimeout(() => {
+        swallow = false;
+        if (target.dataset.id === activeId) return;
+        if (follow) {
+          pinned = target.dataset.id!;
+          select(pinned);
+          rest(500);
+        }
+        target.click();
+      });
+    };
+    addEventListener('pointerup', drop);
+    addEventListener('pointercancel', drop);
+    let timer = 0;
+    const rest = (ms: number) => {
+      clearTimeout(timer);
+      if (pinned) timer = window.setTimeout(release, ms);
+    };
+    const release = () => {
+      if (!pinned) return;
+      pinned = '';
+      spy();
+    };
+    addEventListener('scroll', () => rest(180), { passive: true });
+    for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, release, { passive: true });
+    addEventListener('resize', () => bead.sync());
+    document.fonts.ready.then(() => bead.sync());
+    // 玻璃的薄纱层在滑块之后才建好，浮起时再对一次
+    new MutationObserver(() => bead.sync()).observe(root, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme'],
+    });
+  }
+
   function refresh() {
     links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
     firstId = links[0]?.dataset.id ?? '';
@@ -77,6 +191,7 @@ export function initNavPill(section: 'follow' | string | null) {
       }
     }
     spy();
+    bead?.sync();
   }
 
   function select(id: string) {
@@ -89,16 +204,19 @@ export function initNavPill(section: 'follow' | string | null) {
   }
 
   function spy() {
+    if (drag?.moved) return;
     if (!follow) {
       if (section) select(section);
       return;
     }
     if (!tracked.length) return;
-    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select(lastId);
+    if (!pinned && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select(lastId);
     let cur = firstId;
     for (const item of tracked) {
       if (item.el.getBoundingClientRect().top < innerHeight * 0.33) cur = item.navId;
     }
+    if (pinned && cur !== pinned) return;
+    pinned = '';
     select(cur);
   }
 

@@ -4,7 +4,7 @@ import { projectsInOrder, publishedPosts } from '../support/content';
 // 性能预算：打开一个页面要下载多少东西（未压缩口径；线上 gzip 后更小）。超预算直接失败，防止无意引入重型依赖。
 const BUDGET_KB = {
   document: 30, // 实测首页 ~13 KB
-  script: 64, // 全站动效合包实测 ~60 KB（gzip ~24 KB）
+  script: 72, // 全站动效合包实测 ~68 KB（gzip ~26 KB），含可拖动的玻璃滑块
   stylesheet: 160, // 含 @fontsource @font-face 声明约 127 KB；选 system 字体时仅 ~26 KB
   font: 1200, // 思源黑体按字符分片实测 ~0.9 MB；选 system 字体时 0 KB
   fetch: 110, // 精简后的图池清单 pool.json 约 75 KB（旧版含冗余字段达 210 KB）

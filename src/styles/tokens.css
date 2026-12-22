@@ -5,7 +5,38 @@
    COLOUR and TYPE: 白底炭黑字，一个深蓝强调色只给正文里的链接和导航选中态；全站一套无衬线：西文 Geist，中文思源黑体，层级靠字号和灰度
    LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
    SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
-/* 页面底色在根元素上就算成具体颜色再往下传，玻璃翻面时镜像的底色不跟着变 */
+/* 玻璃上每个字的局部压暗色：注册成颜色才能平滑过渡 */
+@property --s0 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --s1 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --s2 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --s3 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --s4 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+@property --s5 {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+/* 页面底色在根元素上就算成具体颜色再往下传，玻璃里镜像的底色和页面始终一致 */
 @property --paper {
   syntax: "<color>";
   inherits: true;
@@ -25,27 +56,26 @@
   --hover: light-dark(rgba(20, 22, 28, 0.04), rgba(255, 255, 255, 0.05));
   --surface: light-dark(#f2f3f5, #1a1c20);
   --glass: light-dark(rgba(255, 255, 255, 0.62), rgba(28, 30, 34, 0.58));
-  --glass-clear: light-dark(rgba(255, 255, 255, 0.44), rgba(24, 26, 30, 0.46));
   --glass-edge: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
   /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
   --edge: light-dark(rgba(23, 46, 70, 0.1), rgba(0, 0, 0, 0.5));
   --lift: light-dark(rgba(21, 36, 55, 0.09), rgba(0, 0, 0, 0.4));
   --glass-shadow: 0 0 0 1px var(--edge), 0 4px 16px var(--lift);
-  --sheen: light-dark(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.07));
+  --sheen: light-dark(rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.05));
   --rim: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12));
   --rim-low: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
-  --glint: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1));
-  /* 三块玻璃的明暗主要由滤镜里的调光曲线决定，这里只剩一层极薄的底色 */
-  --tint: light-dark(rgba(255, 255, 255, 0.06), rgba(20, 22, 26, 0.12));
+  --glint: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.12));
+  /* 玻璃本身不上色：veil 淡化底下的正文（中间比上下边缘更实），depth 是边缘的厚度 */
+  --veil: light-dark(rgba(255, 255, 255, 0.55), rgba(25, 28, 36, 0.55));
+  --veil-core: light-dark(rgba(255, 255, 255, 0.9), rgba(25, 28, 36, 0.9));
+  --rim-line: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.16));
+  --depth: light-dark(rgba(24, 44, 78, 0.26), rgba(0, 0, 0, 0.5));
   --hairline: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.45));
-  --cool: light-dark(rgba(96, 160, 255, 0.38), rgba(130, 185, 255, 0.3));
-  --warm: light-dark(rgba(255, 158, 110, 0.32), rgba(255, 180, 140, 0.24));
   --edge-dark: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.35));
   --inner-glow: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
-  --spec: light-dark(rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.5));
-  --spec2: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
-  --pill: light-dark(rgba(20, 24, 32, 0.075), rgba(255, 255, 255, 0.15));
-  --pill-rim: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.4));
+  --spec: light-dark(rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.75));
+  --spec2: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.4));
+  --pill: light-dark(#ffffff, rgba(255, 255, 255, 0.13));
   --wave: light-dark(#4f6f92, #7f9dc0);
   --t-xs: 13px;
   --t-s: 14px;

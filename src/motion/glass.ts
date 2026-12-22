@@ -1,5 +1,5 @@
-import { $, isDark, mqReduce, root } from './env';
-import { bezelDisplacement, elasticPull, encodeDisplacement, flatWeight, type Tone, toneCurve } from './glass-math';
+import { $, mqReduce, root } from './env';
+import { bezelDisplacement, elasticPull, encodeDisplacement } from './glass-math';
 import { initGlassTone } from './glass-tone';
 import { follow, loop } from './loop';
 
@@ -11,18 +11,27 @@ function isChromiumEngine(): boolean {
   return /(Chrome|Chromium|Edg)\//i.test(ua) && !/(Firefox|Seamonkey|CriOS|EdgiOS|FxiOS)/i.test(ua);
 }
 
+/** 哪种真折射可用：Chromium 的背景滤镜、Firefox 的页面镜像，或都不行。 */
+export function glassEngine(): 'chromium' | 'moz' | null {
+  if (isChromiumEngine() && CSS.supports('backdrop-filter', 'blur(1px)')) return 'chromium';
+  if (
+    document.getElementById('page') &&
+    CSS.supports('background-image', '-moz-element(#page)') &&
+    CSS.supports('filter', 'url(#lg-nav)')
+  )
+    return 'moz';
+  return null;
+}
+
 export function initGlass() {
   /* ---------- 液态玻璃的透镜（三级渐进） ----------
    - Tier 1（Chromium，.lg）：原生 backdrop-filter: url(#lg-*) + SVG 凸透镜位移与微色散；
    - Tier 2（Firefox，.lg-ff）：-moz-element(#page) 实时镜像正文 + 普通 filter: url(#lg-*)；顶部未浮起时休眠；
    - Tier 3（Safari 等其余浏览器）：topbar.css 里的清透低模糊 + 厚度切面高光兜底。 */
-  const nativeBackdrop = isChromiumEngine() && CSS.supports('backdrop-filter', 'blur(1px)');
+  const engine = glassEngine();
+  const nativeBackdrop = engine === 'chromium';
   const pageEl = document.getElementById('page');
-  const mozElement =
-    !nativeBackdrop &&
-    !!pageEl &&
-    CSS.supports('background-image', '-moz-element(#page)') &&
-    CSS.supports('filter', 'url(#lg-nav)');
+  const mozElement = engine === 'moz';
 
   const els = [['nav', $('.nav')] as const, ['mono', $('.mono')] as const, ['controls', $('.controls')] as const];
   const glassEls = els.map(([, el]) => el);
@@ -41,7 +50,6 @@ export function initGlass() {
     }
   };
   let onLiftedChange = (_lifted: boolean) => {};
-  let onToneTarget = (_el: HTMLElement, _tone: Tone) => {};
 
   if (nativeBackdrop || mozElement) {
     root.classList.add(nativeBackdrop ? 'lg' : 'lg-ff');
@@ -52,8 +60,10 @@ export function initGlass() {
     svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
     document.body.prepend(svg);
 
-    const S = 42;
-    const BEZEL = 14;
+    const S = 76;
+    const BEZEL = 22;
+    /** 位移图按 2 倍像素画：没有模糊遮掩，粗一点就能看到锯齿 */
+    const MAP = 2;
     const ffItems = mozElement
       ? els.map(([, el]) => {
           const clip = document.createElement('span');
@@ -71,26 +81,22 @@ export function initGlass() {
     let disps: SVGFEDisplacementMapElement[] = [];
     let k = 0;
     let kT = 0;
-    // 每块玻璃的明暗：0 浅色玻璃，1 深色玻璃；翻面时平滑过渡
-    const themeTone = isDark() ? 1 : 0;
-    const tones = new Map(els.map(([id, el]) => [el, { id, now: themeTone, to: themeTone }]));
 
     const mapURL = (w: number, h: number, r: number, B: number) => {
       const c = document.createElement('canvas');
-      c.width = w;
-      c.height = h;
+      c.width = w * MAP;
+      c.height = h * MAP;
       const x = c.getContext('2d')!;
-      const im = x.createImageData(w, h);
+      const im = x.createImageData(c.width, c.height);
       const d = im.data;
-      for (let j = 0; j < h; j++) {
-        for (let i = 0; i < w; i++) {
-          const [dx, dy] = bezelDisplacement(i + 0.5, j + 0.5, w, h, r, B);
+      for (let j = 0; j < c.height; j++) {
+        for (let i = 0; i < c.width; i++) {
+          const [dx, dy] = bezelDisplacement((i + 0.5) / MAP, (j + 0.5) / MAP, w, h, r, B);
           const [rx, gy] = encodeDisplacement(dx, dy);
-          const o = (j * w + i) * 4;
+          const o = (j * c.width + i) * 4;
           d[o] = rx;
           d[o + 1] = gy;
-          // 蓝色通道存中间平坦区的权重：滤镜用它把中间柔化、边缘保持锐利
-          d[o + 2] = 255 * flatWeight(i + 0.5, j + 0.5, w, h, r, B);
+          d[o + 2] = 128;
           d[o + 3] = 255;
         }
       }
@@ -142,17 +148,6 @@ export function initGlass() {
     const apply = () => {
       for (const d of disps) d.setAttribute('scale', (Number(d.dataset.s) * k).toFixed(2));
     };
-    const applyTone = () => {
-      for (const { id, now } of tones.values()) {
-        const { low, range, gamma } = toneCurve(now);
-        for (const fn of svg.querySelectorAll(`#lg-${id} feComponentTransfer > *`)) {
-          fn.setAttribute('amplitude', range.toFixed(3));
-          fn.setAttribute('exponent', gamma.toFixed(3));
-          fn.setAttribute('offset', low.toFixed(3));
-        }
-      }
-    };
-
     function build() {
       let defs = '';
       for (const [id, el] of els) {
@@ -161,22 +156,17 @@ export function initGlass() {
         const h = Math.round(b.height);
         if (!w || !h) continue;
         const r = Math.min(h / 2, w / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || h / 2);
-        const B = Math.min(BEZEL, Math.min(w, h) * 0.36);
+        const B = Math.min(BEZEL, Math.min(w, h) / 2);
         defs += `<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
         <feImage href="${mapURL(w, h, r, B)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
-        ${chan(0, S)}${chan(1, S * 1.05)}${chan(2, S * 1.1)}
+        ${chan(0, S)}${chan(1, S * 1.025)}${chan(2, S * 1.05)}
         <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/>
-        <feGaussianBlur in="rgb" stdDeviation="0.8"${blurEdge} result="rim"/><feGaussianBlur in="rgb" stdDeviation="2.4"${blurEdge} result="soft"/>
-        <feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="flat"/>
-        <feComposite in="soft" in2="flat" operator="in" result="core"/><feComposite in="core" in2="rim" operator="over"/>
-        <feColorMatrix type="saturate" values="2.1"/>
-        <feComponentTransfer><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter>`;
+<feGaussianBlur in="rgb" stdDeviation="0.3"${blurEdge}/><feColorMatrix type="saturate" values="1.3"/></filter>`;
         el.style.setProperty('--lgf', `url(#lg-${id})`);
       }
       svg.innerHTML = `<defs>${defs}</defs>`;
       disps = [...svg.querySelectorAll<SVGFEDisplacementMapElement>('feDisplacementMap')];
       apply();
-      applyTone();
       measure();
       syncSleep();
     }
@@ -189,23 +179,6 @@ export function initGlass() {
       if (k === 0 && kT === 0) syncSleep();
       return k !== kT;
     });
-    const wakeTone = loop((_, dt) => {
-      let moving = false;
-      for (const t of tones.values()) {
-        t.now += (t.to - t.now) * (mqReduce.matches ? 1 : follow(0.16, dt));
-        if (Math.abs(t.to - t.now) < 0.005) t.now = t.to;
-        else moving = true;
-      }
-      applyTone();
-      return moving;
-    });
-    onToneTarget = (el, tone) => {
-      const t = tones.get(el);
-      const to = tone === 'dark' ? 1 : 0;
-      if (!t || t.to === to) return;
-      t.to = to;
-      wakeTone();
-    };
 
     onLiftedChange = (lifted: boolean) => {
       kT = lifted ? 1 : 0;
@@ -226,7 +199,7 @@ export function initGlass() {
   }
 
   // 三档共用 lifted 状态监听：滚回页顶时（含 Tier 3）统一清理弹性变形，并同步透镜凝结
-  const refreshTone = initGlassTone(glassEls, (el, tone) => onToneTarget(el, tone));
+  const refreshTone = initGlassTone(glassEls);
   let lastLifted: boolean | null = null;
   const syncLifted = () => {
     const lifted = root.classList.contains('lifted');

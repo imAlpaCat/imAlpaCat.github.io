@@ -102,6 +102,9 @@ button {
   .doc-body pre {
     border: 1px solid CanvasText;
   }
+  .top > .bead {
+    display: none;
+  }
   .lifted :is(.nav, .mono, .controls) {
     background: Canvas;
     border: 1px solid CanvasText;

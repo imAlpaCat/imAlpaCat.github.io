@@ -161,7 +161,7 @@ test('触屏上小按钮的可点高度有 44px，外观尺寸不变', async ({ 
   await expect(page.locator('#shuffle')).toBeVisible();
   const small = await page.evaluate(() => {
     const out: string[] = [];
-    for (const el of document.querySelectorAll('.nav a, .controls > *, #shuffle, .ic, .mail')) {
+    for (const el of document.querySelectorAll('.nav a, .controls > :is(a, button), #shuffle, .ic, .mail')) {
       el.scrollIntoView({ block: 'center', behavior: 'instant' });
       const r = el.getBoundingClientRect();
       const x = r.left + r.width / 2;

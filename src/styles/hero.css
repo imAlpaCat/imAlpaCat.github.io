@@ -81,6 +81,10 @@
     transform 0.4s;
 }
 .shuffle[hidden],
+/* 滑到顶栏玻璃底下时先隐去，免得署名和导航字叠在一起（glass-tone.ts） */
+.credit[data-behind] {
+  opacity: 0 !important;
+}
 .credit[hidden] {
   display: none;
 }

@@ -77,6 +77,7 @@ draft: true
 <summary><strong>配置导航、图标、插画和分享卡片</strong></summary>
 
 - 在 [`src/site.config.ts`](./src/site.config.ts) 调整导航、栏目、社交链接、字体和动效。使用固定头像时，将图片放入 `public/`，设置 `portrait.mode` 为 `'static'`，`portrait.staticSrc` 为相对 `public/` 的路径。
+- 运行 `npm run pick`，打开 [127.0.0.1:5178/tools/pick.html](http://127.0.0.1:5178/tools/pick.html)，从图池里挑一张作为首图，编号会存进 `portrait.firstId`。留空则每次随机。
 - 在 [`public/logos/`](./public/logos/) 放置图标，在 [`src/lib/brands.ts`](./src/lib/brands.ts) 登记键名和网址。简介、近事和奖项标题支持 `[显示名称](键名)`。履迹的 `id` 必须匹配已登记的键名，可单独指定带字版标志。
 - 在 [`astro.config.mjs`](./astro.config.mjs) 设置站点网址和部署子路径。修改域名、姓名或身份后，运行 `npm run og` 更新中英文分享卡片。
 

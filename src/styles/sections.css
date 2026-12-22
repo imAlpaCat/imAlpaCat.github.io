@@ -123,8 +123,8 @@
 }
 .jobs > li {
   display: grid;
-  grid-template-columns: 48px minmax(0, 1fr) auto;
-  column-gap: 20px;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  column-gap: 24px;
   padding: 20px 0;
 }
 .jobs > li + li {

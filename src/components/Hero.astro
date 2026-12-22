@@ -2,7 +2,9 @@
 // 首屏：左边插画/头像和联系方式，右边名字、一句话身份和简介。
 import { withLogos } from '../lib/brands';
 import { getProfile } from '../lib/content';
+import { creditHtml } from '../lib/credit';
 import { type Locale, localeBundle, localePath } from '../lib/i18n';
+import { firstPortrait } from '../lib/portrait';
 import { url } from '../lib/url';
 import { type SocialLink, site } from '../site.config';
 
@@ -14,6 +16,9 @@ const bundle = localeBundle(lang);
 const me = await getProfile(lang);
 const chars = [...me.name];
 const isStaticPortrait = site.portrait.mode === 'static' && !!site.portrait.staticSrc;
+
+const first = firstPortrait();
+const firstCredit = first ? creditHtml(first, bundle.ui) : '';
 
 const resolveSocialHref = (s: SocialLink): string | null => {
   if (s.href) return s.href;
@@ -29,7 +34,7 @@ const socials = bundle.socials
 
 <section class="hero" id="about" aria-label={bundle.ui.aboutSectionLabel}>
   <aside>
-    <figure class="portrait" id="portrait" style="margin:0">
+    <figure class="portrait" id="portrait" style="margin:0" data-art={first?.id}>
       {
         isStaticPortrait ? (
           <img
@@ -40,6 +45,9 @@ const socials = bundle.socials
           />
         ) : (
           <>
+            {first && (
+              <img src={url(first.img!)} alt={bundle.ui.portraitAlt} decoding="async" fetchpriority="high" />
+            )}
             <div class="ph" aria-hidden="true">{chars[0]}</div>
             <button class="shuffle" type="button" id="shuffle" aria-label={bundle.ui.shuffleArtLabel} hidden>
               <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -52,8 +60,8 @@ const socials = bundle.socials
           </>
         )
       }
-      <figcaption class="credit" id="credit" hidden={!isStaticPortrait || !site.portrait.creditText}>
-        {isStaticPortrait ? site.portrait.creditText : ''}
+      <figcaption class="credit" id="credit" hidden={!(isStaticPortrait ? site.portrait.creditText : firstCredit)}>
+        {isStaticPortrait ? site.portrait.creditText : <Fragment set:html={firstCredit} />}
       </figcaption>
     </figure>
     <nav class="contact" aria-label={bundle.ui.socialNavLabel}>

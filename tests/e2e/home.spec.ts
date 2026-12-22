@@ -28,6 +28,50 @@ test('打开页面没有脚本报错，主地标、配图和内容都在', async
   expect(errors).toEqual([]);
 });
 
+test('指定了首图时，图和署名直接写在 HTML 里，换图和切换语言照常', async ({ page, request, isMobile }) => {
+  const { firstId } = site.portrait;
+  test.skip(site.portrait.mode !== 'pool' || !firstId, '没有指定首图');
+  const html = await (await request.get('./')).text();
+  expect(html).toContain(`art/img/${firstId}.webp`);
+  await page.goto('./');
+  const portrait = page.locator('#portrait');
+  await expect(portrait).toHaveAttribute('data-art', firstId);
+  await expect(portrait.locator('img')).toHaveCount(1);
+  await expect(portrait.locator('.ph')).toHaveCount(0);
+  await expect(page.locator('#credit a').first()).toHaveAttribute('href', new RegExp(firstId));
+  if (site.locales.length > 1) {
+    await page.locator('[data-lang-switch]').click();
+    await expect(page.locator('#credit')).toContainText(site.i18n.en.ui.creditPrefix.trim());
+  }
+  if (!isMobile) await portrait.hover();
+  await page.locator('#shuffle').click();
+  await expect(portrait).not.toHaveAttribute('data-art', firstId);
+});
+
+test('随机横幅左下角有署名，切换语言后跟着变，点署名不会进项目页', async ({ page }) => {
+  test.skip(site.portrait.mode !== 'pool' || !(await page.goto('./')));
+  const banner = page.locator('#proj .banner[data-random]').first();
+  test.skip(!(await page.locator('#proj .banner[data-random]').count()), '项目都有自己的配图');
+  const credit = banner.locator('.credit');
+  await expect(credit).toHaveCount(1);
+  await banner.scrollIntoViewIfNeeded();
+  await page.locator('#proj .proj').first().hover();
+  await expect(credit).toHaveCSS('opacity', '1');
+  await expect(credit).toContainText(site.i18n.zh.ui.creditPrefix);
+  const onTop = await credit
+    .locator('a')
+    .first()
+    .evaluate((a) => {
+      const r = a.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a;
+    });
+  expect(onTop).toBe(true);
+  if (site.locales.length > 1) {
+    await page.locator('[data-lang-switch]').click();
+    await expect(credit).toContainText(site.i18n.en.ui.creditPrefix.trim());
+  }
+});
+
 test('内容按顺序显示：近事按文件顺序，项目按 order，札记按最新数量', async ({ page }) => {
   await page.goto('./');
   const plain = (html: string) => html.replace(/<[^>]+>/g, '').replace(/\[([^\]]+)\]\([\w-]+\)/g, '$1');
@@ -365,7 +409,9 @@ for (const path of ['./', 'en/']) {
           document.querySelectorAll('.lang-btn, #theme'),
           (el) => el.getBoundingClientRect().width,
         );
+        const left = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().left;
         return {
+          columnGap: left('#jobs > li > div') - left('#news-list > li > span'),
           overflow: document.documentElement.scrollWidth - innerWidth,
           clipped,
           broken,
@@ -383,6 +429,8 @@ for (const path of ['./', 'en/']) {
       expect(layout.widths, label).toEqual([36, 36]);
       expect(layout.broken, label).toEqual([]);
       expect(Math.max(...layout.offsets), label).toBeLessThanOrEqual(1);
+      // 560px 以下近事改为单栏，履迹保留标志列，不要求对齐
+      if (width > 560) expect(Math.abs(layout.columnGap), label).toBeLessThanOrEqual(1);
     }
   });
 }

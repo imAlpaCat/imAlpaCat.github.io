@@ -1,17 +1,7 @@
+import { creditHtml, type PoolItem } from '../lib/credit';
 import type { LocaleBundle } from '../site.config';
-import { $, bus, esc, type PortraitReveal, safeUrl, shuffle } from './env';
+import { $, bus, type PortraitReveal, shuffle } from './env';
 
-/** public/art/pool.json 里的一张图（精简版只含页面用到的字段） */
-interface PoolItem {
-  id: string;
-  page?: string;
-  source?: string;
-  /** 本地缩小过的 WebP，相对网站根目录 */
-  img?: string;
-  /** 兼容旧版图池字段 */
-  full?: string;
-  thumb?: string;
-}
 interface Pool {
   portrait: PoolItem[];
   landscape: PoolItem[];
@@ -44,28 +34,15 @@ export function initPortrait(opts: PortraitOptions) {
   let tall: PoolItem[] = [];
   let ti = 0;
 
-  const credit = (x: PoolItem) => {
-    const ui = opts.ui();
-    const parts: string[] = [];
-    const pageUrl = x.page ? safeUrl(x.page) : '';
-    const srcUrl = x.source ? safeUrl(x.source) : '';
-    if (pageUrl) {
-      parts.push(
-        `<a href="${esc(pageUrl)}" target="_blank" rel="noopener noreferrer">${esc(ui.creditPrimaryLabel)}</a>`,
-      );
-    }
-    if (srcUrl) {
-      parts.push(`<a href="${esc(srcUrl)}" target="_blank" rel="noopener noreferrer">${esc(ui.creditSourceLabel)}</a>`);
-    }
-    return parts.length ? `${esc(ui.creditPrefix)}${parts.join(esc(ui.creditJoiner))}` : '';
-  };
+  const banners = new Map<HTMLElement, PoolItem>();
 
   function refresh() {
     const image = box!.querySelector('img');
     if (image) image.alt = opts.ui().portraitAlt;
+    for (const [el, x] of banners) el.innerHTML = creditHtml(x, opts.ui());
     if (!current) return;
     const creditEl = $('#credit');
-    const html = credit(current);
+    const html = creditHtml(current, opts.ui());
     creditEl.innerHTML = html;
     creditEl.hidden = !html;
   }
@@ -114,6 +91,21 @@ export function initPortrait(opts: PortraitOptions) {
     im.src = src;
   }
 
+  // 首图由 HTML 直出时已经在下载，这里只补取色和占位符；它加载失败就照旧随机抽一张。
+  const first = box.querySelector('img');
+  const firstReady = first
+    ? first.decode().then(
+        () => {
+          // 等待期间用户可能已经换过图
+          if (!first.isConnected || request) return true;
+          bus.tintFrom(first);
+          box.querySelector('.ph')?.remove();
+          return true;
+        },
+        () => !!request,
+      )
+    : Promise.resolve(false);
+
   if (opts.poolUrl) {
     fetch(opts.poolUrl)
       .then((r) => {
@@ -122,8 +114,14 @@ export function initPortrait(opts: PortraitOptions) {
       })
       .then((pool: Pool) => {
         if (pool.portrait?.length) {
-          tall = shuffle(pool.portrait);
-          showPortrait();
+          // 首图排到最后，换图时先看到别的
+          current = pool.portrait.find((x) => x.id === box!.dataset.art);
+          tall = shuffle(pool.portrait.filter((x) => x !== current));
+          if (current) tall.push(current);
+          refresh();
+          firstReady.then((ok) => {
+            if (!ok) showPortrait();
+          });
           const shuffleBtn = document.querySelector<HTMLButtonElement>('#shuffle');
           if (shuffleBtn) shuffleBtn.hidden = false;
         }
@@ -147,6 +145,13 @@ export function initPortrait(opts: PortraitOptions) {
             };
             im.src = s;
             b.prepend(im);
+            const mark = document.createElement('span');
+            mark.className = 'credit';
+            mark.innerHTML = creditHtml(x, opts.ui());
+            if (mark.innerHTML) {
+              b.append(mark);
+              banners.set(mark, x);
+            }
           });
         }
       })

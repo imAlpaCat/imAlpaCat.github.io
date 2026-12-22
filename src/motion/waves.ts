@@ -1,5 +1,5 @@
 import { $, bus, cssVar, isDark, mqReduce, onReduceMotionChange, onThemeChange, root } from './env';
-import { dominantHue, hsl, wave } from './field';
+import { canvasScale, dominantHue, hsl, wave } from './field';
 import { follow, loop } from './loop';
 
 export function initWaves() {
@@ -58,9 +58,9 @@ export function initWaves() {
   };
 
   function layout() {
-    const dpr = Math.min(devicePixelRatio || 1, lowFps ? 1.5 : 2);
     W = innerWidth;
     H = innerHeight;
+    const dpr = canvasScale(W, H, devicePixelRatio || 1, lowFps ? 1.5 : 2);
     GAP = W < 600 ? 18 : 16;
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
@@ -77,7 +77,7 @@ export function initWaves() {
         const e = Math.min(1, Math.max(0, (Math.abs(x - W / 2) - half + 80) / 220));
         pts[i++] = x;
         pts[i++] = y;
-        pts[i++] = soft ? 0.3 + 0.7 * e * e * (3 - 2 * e) : 0.42;
+        pts[i++] = soft ? 0.3 + 0.7 * e * e * (3 - 2 * e) : 0.24; // 窄屏没有留白，点全在正文底下，要比宽屏的正文区更淡
       }
     }
   }

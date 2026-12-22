@@ -71,6 +71,20 @@
   width: var(--bar-item);
   flex: none;
 }
+/* 触屏上外观仍是 36px，可点范围补到整条 44px 高；两个开关之间不重叠。 */
+@media (pointer: coarse) {
+  .controls > :is(a, button) {
+    position: relative;
+  }
+  .top :is(.mono, .nav, .controls) > :is(a, button)::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--bar-pad)) -1px;
+  }
+  .mono a {
+    position: relative;
+  }
+}
 .lang-btn {
   letter-spacing: 0.02em;
 }
@@ -158,8 +172,8 @@
     inset 0 0 10px var(--inner-glow),
     inset 1px 0 2px light-dark(rgba(120, 175, 240, 0.22), rgba(130, 185, 255, 0.16)),
     inset -1px 0 2px light-dark(rgba(255, 190, 150, 0.18), rgba(255, 180, 140, 0.12));
-  -webkit-backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
-  backdrop-filter: blur(7px) saturate(1.9) brightness(1.06) contrast(1.03);
+  -webkit-backdrop-filter: blur(12px) saturate(1.7) brightness(1.06);
+  backdrop-filter: blur(12px) saturate(1.7) brightness(1.06);
 }
 /* Tier 1（Chromium）与 Tier 2（Firefox）共用清透表面光影 */
 :is(.lg, .lg-ff) :is(.nav, .mono, .controls)::before {
@@ -167,9 +181,10 @@
     radial-gradient(80px circle at var(--gx, 50%) var(--gy, -30%), var(--glint), transparent 70%),
     linear-gradient(var(--sheen), transparent 55%), var(--tint);
 }
+/* 折射之后再模糊一层，正文从底下经过时不和导航字叠在一起。 */
 .lg :is(.nav, .mono, .controls)::before {
-  -webkit-backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
-  backdrop-filter: var(--lgf) saturate(1.9) brightness(1.06);
+  -webkit-backdrop-filter: var(--lgf) blur(6px) saturate(1.7) brightness(1.06);
+  backdrop-filter: var(--lgf) blur(6px) saturate(1.7) brightness(1.06);
 }
 .lg-ff :is(.nav, .mono, .controls)::before {
   -webkit-backdrop-filter: none;
@@ -205,7 +220,7 @@
   background-image: var(--lg-src);
   background-repeat: no-repeat;
   background-position: calc(var(--fx, 0px) - var(--ex, 0px)) calc(var(--fy, 0px) - var(--ey, 0px));
-  filter: var(--lgf) saturate(1.9) brightness(1.06);
+  filter: var(--lgf) saturate(1.7) brightness(1.06);
 }
 /* 亮边：斜向渐变 + 遮罩留下 1px 亮圈 */
 :is(.nav, .mono, .controls)::after {

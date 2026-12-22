@@ -152,3 +152,26 @@ test('触屏关闭页面快照时，明暗有过渡帧，双语切换保留原�
   await expect(page.locator('#theme')).toHaveAttribute('aria-label', site.i18n.en.ui.switchToLightLabel);
   await expect(page.locator('#portrait img').first()).toHaveAttribute('alt', site.i18n.en.ui.portraitAlt);
 });
+
+test('触屏上小按钮的可点高度有 44px，外观尺寸不变', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, '仅在触屏设备上运行');
+  // 关掉入场动画，否则头像还没完全展开时按钮会被裁掉一截
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await expect(page.locator('#shuffle')).toBeVisible();
+  const small = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll('.nav a, .controls > *, #shuffle, .ic, .mail')) {
+      el.scrollIntoView({ block: 'center', behavior: 'instant' });
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      let hits = 0;
+      for (let y = Math.floor(r.top) - 24; y < r.bottom + 24; y++)
+        if (document.elementFromPoint(x, y + 0.5)?.closest('a, button') === el) hits++;
+      // 位置可能落在半个像素上，允许差 1px
+      if (hits < 43) out.push(`${el.getAttribute('aria-label') ?? el.textContent}: ${hits}px`);
+    }
+    return out;
+  });
+  expect(small).toEqual([]);
+});

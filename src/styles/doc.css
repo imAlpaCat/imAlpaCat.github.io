@@ -165,6 +165,9 @@
   border-bottom: 1px solid var(--line);
   text-align: left;
 }
+.doc-body :is(th, td):last-child {
+  padding-right: 0;
+}
 .doc-body th {
   font-weight: 500;
   color: var(--muted);

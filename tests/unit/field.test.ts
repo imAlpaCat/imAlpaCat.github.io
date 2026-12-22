@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dominantHue, hsl, wave } from '../../src/motion/field';
+import { canvasScale, dominantHue, hsl, MAX_CANVAS_PIXELS, wave } from '../../src/motion/field';
 
 /** 一张 n 个像素的图，像素颜色依次取自 colors（循环） */
 const image = (colors: [number, number, number][], n = 24 * 32) =>
@@ -61,5 +61,25 @@ describe('hsl', () => {
     near(hsl(0, 1, 0.5), [255, 0, 0]);
     near(hsl((2 * Math.PI) / 3, 1, 0.5), [0, 255, 0]);
     near(hsl((4 * Math.PI) / 3, 1, 0.5), [0, 0, 255]);
+  });
+});
+
+describe('canvasScale', () => {
+  it('普通屏幕按屏幕倍率画，不超过给定上限', () => {
+    expect(canvasScale(1440, 900, 1, 2)).toBe(1);
+    expect(canvasScale(1440, 900, 2, 2)).toBe(2);
+    expect(canvasScale(390, 844, 3, 2)).toBe(2);
+    expect(canvasScale(390, 844, 3, 1.5)).toBe(1.5);
+  });
+
+  it('4K、5K 屏的画布总像素不超过上限', () => {
+    for (const [w, h, dpr] of [
+      [1920, 1080, 2],
+      [2560, 1440, 2],
+      [3840, 2160, 1],
+    ]) {
+      const k = canvasScale(w, h, dpr, 2);
+      expect(w * h * k * k).toBeLessThanOrEqual(MAX_CANVAS_PIXELS + 1);
+    }
   });
 });

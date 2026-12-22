@@ -1,0 +1,58 @@
+/* 打印：只留正文。固定用浅色，去掉背景点阵、导航和只在屏幕上有意义的控件。 */
+@media print {
+  @page {
+    margin: 18mm 16mm;
+  }
+  :root:not([data-theme]),
+  :root[data-theme] {
+    color-scheme: light;
+    --logo-filter: none;
+  }
+  #waves,
+  .top,
+  .totop,
+  .skip,
+  .ptr,
+  .shuffle,
+  .doc-pager,
+  #runner,
+  .shell {
+    display: none !important;
+  }
+  .page {
+    width: auto;
+    padding: 0;
+  }
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .portrait,
+  .proj {
+    box-shadow: none;
+    border: 1px solid var(--line);
+    backdrop-filter: none;
+  }
+  /* 页脚写明署名在插画左下角，屏幕上悬停才出现，纸上要一直显示 */
+  .credit {
+    opacity: 1;
+  }
+  .sec,
+  footer {
+    margin-top: 32px;
+  }
+  /* 纸上不能横向滚动，长代码改为换行 */
+  .doc-body pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  :is(h1, h2, h3) {
+    break-after: avoid;
+  }
+  .doc-body :is(pre, blockquote, img, tr),
+  .rows > li,
+  .jobs > li,
+  .proj {
+    break-inside: avoid;
+  }
+}

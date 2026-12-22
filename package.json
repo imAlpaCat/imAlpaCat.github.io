@@ -23,6 +23,7 @@
     "og": "node tools/og.mjs",
     "credits": "node tools/credits.mjs",
     "review": "node tools/serve.mjs",
+    "pick": "node tools/serve.mjs",
     "pool:build": "node tools/wallhaven-pool.mjs",
     "pool:webp": "node tools/make-webp.mjs",
     "pool:verify": "node tools/verify-pool.mjs"

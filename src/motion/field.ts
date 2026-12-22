@@ -55,3 +55,10 @@ export const hsl = (h: number, S: number, L: number) => {
   };
   return [f(0), f(8), f(4)];
 };
+
+/** 背景画布最多画这么多像素，约等于 1440×900 的 2 倍屏。4K、5K 屏按比例降低清晰度，否则静置时也会掉帧。 */
+export const MAX_CANVAS_PIXELS = 5_200_000;
+
+/** 背景画布每个 CSS 像素画几个实际像素：不超过屏幕倍率、给定上限和总像素上限。 */
+export const canvasScale = (w: number, h: number, dpr: number, cap: number) =>
+  Math.min(dpr, cap, Math.sqrt(MAX_CANVAS_PIXELS / Math.max(1, w * h)));

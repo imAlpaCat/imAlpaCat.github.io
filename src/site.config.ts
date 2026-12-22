@@ -113,6 +113,8 @@ export interface SiteConfig {
     mode: 'pool' | 'static';
     /** mode === 'pool' 时的图池清单路径（相对 public/） */
     poolUrl: string;
+    /** 每次打开页面先显示的竖图编号，用 npm run pick 挑选；留空则每次随机 */
+    firstId: string;
     /** mode === 'static' 时的图片路径（相对 public/，如 'avatar.webp'） */
     staticSrc?: string;
     /** mode === 'static' 时可选的左下角简短署名 */
@@ -143,6 +145,7 @@ export const site: SiteConfig = {
   portrait: {
     mode: 'pool',
     poolUrl: 'art/pool.json',
+    firstId: '8o9qo2',
   },
   features: {
     waves: true,
@@ -267,9 +270,9 @@ export const site: SiteConfig = {
         creditJoiner: ', ',
         creditPrimaryLabel: 'Wallhaven',
         creditSourceLabel: 'Source',
-        allPostsText: (count) => `All ${count} posts`,
+        allPostsText: (count) => (count === 1 ? '1 post' : `All ${count} posts`),
         writingDescription: 'All notes and essays, newest first.',
-        writingNotePrefix: (count) => `${count} posts in total — also available via `,
+        writingNotePrefix: (count) => `${count} ${count === 1 ? 'post' : 'posts'} in total — also available via `,
         writingNoteRssSuffix: '.',
         pagerLabel: 'Previous and next posts',
         olderPostLabel: 'Older',

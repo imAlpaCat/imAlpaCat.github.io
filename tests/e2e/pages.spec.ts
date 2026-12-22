@@ -132,3 +132,12 @@ test('中英文分享信息：每页有自己的标题、描述与对应语言�
   expect(await meta('og:image').getAttribute('content')).toBe(abs('og-en.png'));
   expect((await request.get('og-en.png')).status()).toBe(200);
 });
+
+test('打印时只留正文，深色主题也用浅色', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(`projects/${projects[0].id}/`);
+  await page.emulateMedia({ colorScheme: 'dark', media: 'print' });
+  for (const selector of ['#waves', '.top', '#runner', '#totop']) await expect(page.locator(selector)).toBeHidden();
+  await expect(page.locator('.doc-body')).toBeVisible();
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgb(255, 255, 255)');
+});

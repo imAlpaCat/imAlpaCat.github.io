@@ -88,6 +88,27 @@
   width: 15px;
   height: 15px;
 }
+/* 触屏上外观不变，可点范围补到 44px。 */
+@media (pointer: coarse) {
+  .shuffle::after,
+  .ic::before,
+  .mail::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  /* 图标下面紧挨邮箱，所以只向上扩 */
+  .ic::before {
+    inset: auto -2px 0;
+    height: 44px;
+  }
+  .mail {
+    position: relative;
+  }
+  .mail::after {
+    inset: 0 0 -21px;
+  }
+}
 .shuffle:active {
   transform: rotate(-90deg);
 }
@@ -116,7 +137,9 @@
 .portrait:hover .shuffle,
 .portrait:hover .credit,
 .portrait:focus-within .shuffle,
-.portrait:focus-within .credit {
+.portrait:focus-within .credit,
+.proj:hover .credit,
+.proj:focus-within .credit {
   opacity: 1;
 }
 @media (hover: none) {
@@ -234,7 +257,7 @@
 .prose p + p {
   margin-top: 14px;
 }
-:lang(zh) .prose {
+:lang(zh) :is(.role, .prose) {
   font-feature-settings: "palt";
   letter-spacing: 0.01em;
 }

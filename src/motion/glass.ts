@@ -132,7 +132,8 @@ export function initGlass() {
       if (active) syncPos();
     };
 
-    const blurEdge = mozElement ? ' edgeMode="duplicate"' : '';
+    // Chromium 的主要模糊在 topbar.css 里（CSS blur 的边缘处理更干净）；Firefox 没有那一层，全靠这里。
+    const blur = mozElement ? 'stdDeviation="6" edgeMode="duplicate"' : 'stdDeviation="2.2"';
     const apply = () => {
       for (const d of disps) d.setAttribute('scale', (Number(d.dataset.s) * k).toFixed(2));
     };
@@ -149,7 +150,7 @@ export function initGlass() {
         defs += `<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
         <feImage href="${mapURL(w, h, r, B)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
         ${chan(0, S)}${chan(1, S * 1.05)}${chan(2, S * 1.1)}
-        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"${blurEdge}/></filter>`;
+        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" ${blur}/></filter>`;
         el.style.setProperty('--lgf', `url(#lg-${id})`);
       }
       svg.innerHTML = `<defs>${defs}</defs>`;

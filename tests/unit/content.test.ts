@@ -47,6 +47,8 @@ describe('site.config.ts 与静态资源一致性', () => {
       rule?: unknown;
     };
     expect(pool.rule).toBeUndefined();
+    const { firstId } = site.portrait;
+    if (firstId) expect(pool.portrait.map((x) => x.id)).toContain(firstId);
     const all = [...pool.portrait, ...pool.landscape];
     expect(all.length).toBeGreaterThan(0);
     for (const x of all) {

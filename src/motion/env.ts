@@ -11,9 +11,6 @@ export const mqDark = matchMedia('(prefers-color-scheme: dark)');
 export const fine = matchMedia('(hover:hover) and (pointer:fine)');
 /** 当前是不是深色：手动选过就看选的，没选过跟随系统 */
 export const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : mqDark.matches);
-export const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-/** 仅允许 http/https 链接，避免数据异常时输出 javascript: 等协议 */
-export const safeUrl = (u: string) => (/^https?:\/\//i.test(u) ? u : '');
 export const shuffle = <T>(a: T[]): T[] => {
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));

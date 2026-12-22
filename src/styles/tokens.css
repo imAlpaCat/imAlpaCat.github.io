@@ -18,7 +18,7 @@
   --hover: light-dark(rgba(20, 22, 28, 0.04), rgba(255, 255, 255, 0.05));
   --surface: light-dark(#f2f3f5, #1a1c20);
   --glass: light-dark(rgba(255, 255, 255, 0.62), rgba(28, 30, 34, 0.58));
-  --glass-clear: light-dark(rgba(255, 255, 255, 0.44), rgba(24, 26, 30, 0.46));
+  --glass-clear: light-dark(rgba(255, 255, 255, 0.74), rgba(24, 26, 30, 0.76));
   --glass-edge: light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.08));
   /* light-dark() 只能用在颜色上，所以阴影拆成颜色变量 */
   --edge: light-dark(rgba(23, 46, 70, 0.1), rgba(0, 0, 0, 0.5));
@@ -28,7 +28,7 @@
   --rim: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12));
   --rim-low: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
   --glint: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.07));
-  --tint: light-dark(rgba(255, 255, 255, 0.34), rgba(22, 24, 28, 0.36));
+  --tint: light-dark(rgba(255, 255, 255, 0.72), rgba(22, 24, 28, 0.76));
   --edge-dark: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.35));
   --inner-glow: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
   --spec: light-dark(rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.5));

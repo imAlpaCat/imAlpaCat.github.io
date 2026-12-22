@@ -77,6 +77,7 @@ Write the post here.
 <summary><strong>Navigation, icons, artwork, and social previews</strong></summary>
 
 - Edit [`src/site.config.ts`](./src/site.config.ts) for navigation, section labels, social links, fonts, and motion. For a fixed portrait, put the image in `public/`, set `portrait.mode` to `'static'`, and set `portrait.staticSrc` to the path relative to `public/`.
+- Run `npm run pick` and open [127.0.0.1:5178/tools/pick.html](http://127.0.0.1:5178/tools/pick.html) to choose which pool image every visit starts with. The choice is saved as `portrait.firstId`; leave it empty for a random one.
 - Add icons to [`public/logos/`](./public/logos/) and register each key and URL in [`src/lib/brands.ts`](./src/lib/brands.ts). Use `[label](key)` in bios, news, and award titles. An experience entry’s `id` must match a registered key and can use a separate logo with a wordmark.
 - Set the site URL and base path in [`astro.config.mjs`](./astro.config.mjs). After changing the domain, name, or role, run `npm run og` to regenerate both social preview images.
 

@@ -15,15 +15,16 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
   let links: HTMLAnchorElement[];
   const tracked: { el: HTMLElement; navId: string }[] = [];
   let firstId = '';
-  let lastId = '';
   let activeId = '';
 
   const bead = glass ? initBead(nav) : null;
   /** 按住程度：一根略带回弹的弹簧 */
   const held = { x: 0, v: 0, to: 0 };
   let drag: { id: number; from: number; grab: number; moved: boolean } | null = null;
-  /** 拖动松手后要去的栏目：页面滚到之前，珠子停在那里等，不跟着途经的栏目跑 */
+  /** 点击或拖动选定的栏目：页面滚到之前停在那里等，不跟着途经的栏目跑 */
   let pinned = '';
+  /** 滚动停稳时的位置。目标太靠近页尾、到不了顶部时，继续停在用户选的栏目，直到他再滚动 */
+  let settledAt = -1;
 
   // 选中态是一滴水：左右两条边各挂一根弹簧，前沿快、后沿慢，移动时自然拉长，到位后收拢。
   const edges = [
@@ -144,28 +145,12 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
       setTimeout(() => {
         swallow = false;
         if (target.dataset.id === activeId) return;
-        if (follow) {
-          pinned = target.dataset.id!;
-          select(pinned);
-          rest(500);
-        }
         target.click();
       });
     };
     addEventListener('pointerup', drop);
     addEventListener('pointercancel', drop);
-    let timer = 0;
-    const rest = (ms: number) => {
-      clearTimeout(timer);
-      if (pinned) timer = window.setTimeout(release, ms);
-    };
-    const release = () => {
-      if (!pinned) return;
-      pinned = '';
-      spy();
-    };
-    addEventListener('scroll', () => rest(180), { passive: true });
-    for (const type of ['wheel', 'touchmove', 'keydown']) addEventListener(type, release, { passive: true });
+    nav.addEventListener('scroll', bead.follow, { passive: true });
     addEventListener('resize', () => bead.sync());
     document.fonts.ready.then(() => bead.sync());
     // 玻璃的薄纱层在滑块之后才建好，浮起时再对一次
@@ -175,10 +160,44 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
     });
   }
 
+  if (follow) {
+    let timer = 0;
+    const release = () => {
+      if (!pinned) return;
+      pinned = '';
+      spy();
+    };
+    const rest = (ms: number) => {
+      clearTimeout(timer);
+      if (!pinned) return;
+      timer = window.setTimeout(() => {
+        const top = document.getElementById(pinned)?.getBoundingClientRect().top ?? -1;
+        if (top < 0 || top > innerHeight) release();
+        else settledAt = scrollY;
+      }, ms);
+    };
+    nav.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('a[data-id]');
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      pinned = a.dataset.id!;
+      settledAt = -1;
+      select(pinned);
+      rest(500);
+    });
+    addEventListener(
+      'scroll',
+      () => {
+        if (settledAt >= 0 && Math.abs(scrollY - settledAt) > 40) release();
+        else rest(180);
+      },
+      { passive: true },
+    );
+    for (const type of ['wheel', 'touchmove']) addEventListener(type, release, { passive: true });
+  }
+
   function refresh() {
     links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
     firstId = links[0]?.dataset.id ?? '';
-    lastId = links.at(-1)?.dataset.id ?? firstId;
     tracked.length = 0;
     if (follow) {
       const validIds = new Set(links.map((link) => link.dataset.id));
@@ -198,6 +217,12 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
     activeId = id;
     if (!a.hasAttribute('aria-current')) for (const l of links) l.toggleAttribute('aria-current', l === a);
     flowTo(a.offsetLeft, a.offsetLeft + a.offsetWidth, moved);
+    // 字号大、屏幕窄时导航放不下，要横向滑动：让选中项始终露出来
+    if (nav.scrollWidth > nav.clientWidth)
+      nav.scrollTo({
+        left: a.offsetLeft + a.offsetWidth / 2 - nav.clientWidth / 2,
+        behavior: moved && !mqReduce.matches ? 'smooth' : 'instant',
+      });
   }
 
   function spy() {
@@ -206,14 +231,20 @@ export function initNavPill(section: 'follow' | string | null, glass: boolean) {
       if (section) select(section);
       return;
     }
-    if (!tracked.length) return;
-    if (!pinned && innerHeight + scrollY >= document.documentElement.scrollHeight - 4) return select(lastId);
+    if (!tracked.length || pinned) return;
+    // 区块顶端越过屏幕上方三分之一处就算读到它。页尾的区块可能滚到底也够不着这条线，
+    // 就让它们在最后一小段里依次轮到，末项留到真正滚到底。
+    const max = document.documentElement.scrollHeight - innerHeight;
+    let limit = max > 4 ? max - 4 : Number.POSITIVE_INFINITY;
     let cur = firstId;
-    for (const item of tracked) {
-      if (item.el.getBoundingClientRect().top < innerHeight * 0.33) cur = item.navId;
+    for (const { el, navId } of tracked.toReversed()) {
+      const start = el.getBoundingClientRect().top + scrollY - innerHeight * 0.33;
+      if (scrollY > Math.min(start, limit)) {
+        cur = navId;
+        break;
+      }
+      if (start > limit) limit -= 60;
     }
-    if (pinned && cur !== pinned) return;
-    pinned = '';
     select(cur);
   }
 

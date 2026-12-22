@@ -472,6 +472,48 @@ test('玻璃滑块：按住会鼓起来，拖动松手后跳到最近的栏目',
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
+test('液态玻璃：画面只剩一截在玻璃底下时，整块按白纸处理，字不会压在两种底色上', async ({ page }) => {
+  test.skip(!site.features.glass, '没开液态玻璃');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('./');
+  await layArt(page, '100%', '<rect width="1280" height="3000" fill="#141018"/>');
+  const nav = page.locator('.nav');
+  const cloak = nav.locator('> .lg-cloak');
+  const link = nav.locator('a').nth(1);
+  // 画面下缘停在导航条的某个高度（0 = 上沿，1 = 下沿）
+  const stop = (at: number) =>
+    page.evaluate((at) => {
+      const b = document.querySelector('.nav')!.getBoundingClientRect();
+      const art = document.querySelector('#probe-art')!.getBoundingClientRect();
+      scrollTo({ top: art.bottom + scrollY - b.top - b.height * at, behavior: 'instant' });
+    }, at);
+  await page.addStyleTag({ content: '#page { min-height: 5000px; }' });
+  await stop(1.2);
+  await expect(link).toHaveAttribute('data-ink', 'light');
+  await expect(cloak).toHaveCSS('opacity', '0');
+  for (const at of [0.65, 0.35]) {
+    await stop(at);
+    await expect(link).not.toHaveAttribute('data-ink');
+    await expect(cloak).toHaveCSS('opacity', '1');
+  }
+});
+
+test('屏幕很高时，点靠近页尾的栏目后停在该栏目，滚到底才轮到末项', async ({ page, isMobile }) => {
+  test.skip(isMobile, '手机屏幕够不到这种情况');
+  await page.setViewportSize({ width: 1330, height: 1300 });
+  await page.goto('./');
+  await page.evaluate(() => document.fonts.ready);
+  const current = page.locator('.nav a[aria-current]');
+  await page.locator('.nav a[data-id="writing"]').click();
+  await expect(page).toHaveURL(/#writing$/);
+  await page.waitForTimeout(1500);
+  await expect(current).toHaveAttribute('data-id', 'writing');
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(current).toHaveAttribute('data-id', 'about');
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await expect(current).toHaveAttribute('data-id', 'awards');
+});
+
 test('玻璃滑块：Firefox 的长按链接预览不打断拖动', async ({ page, browserName, baseURL }) => {
   test.skip(browserName !== 'firefox' || !site.features.glass, '只有 Firefox 有这个功能');
   // 预览只在 https 网址上触发，本地 http 测不出来：借一个 https 网址，内容仍取自被测站点

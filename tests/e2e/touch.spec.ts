@@ -179,3 +179,42 @@ test('触屏上小按钮的可点高度有 44px，外观尺寸不变', async ({ 
   });
   expect(small).toEqual([]);
 });
+
+test('手指从选中滑块上竖滑，页面照常滚动', async ({ page, hasTouch, browserName }) => {
+  test.skip(!hasTouch || browserName !== 'chromium' || !site.features.glass, '需要能发送真实触摸事件的浏览器');
+  await page.goto('./');
+  await page.evaluate(() => scrollTo({ top: 500, behavior: 'instant' }));
+  await expect(page.locator('html')).toHaveClass(/lifted/);
+  const box = (await page.locator('.bead').boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const touch = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number }[]) =>
+    touch.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  await send('touchStart', [{ x, y }]);
+  for (let i = 1; i <= 10; i++) await send('touchMove', [{ x, y: y + i * 20 }]);
+  await send('touchEnd', []);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeLessThan(400);
+});
+
+test('导航放不下要横滑时，选中项露在外面，滑块跟着一起走', async ({ page, hasTouch }) => {
+  test.skip(!hasTouch || !site.features.glass, '仅在触屏设备上运行');
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('./');
+  await page.addStyleTag({ content: '.nav a { font-size: 24px !important; }' });
+  await page.evaluate(() => dispatchEvent(new Event('resize')));
+  const gap = () =>
+    page.evaluate(() => {
+      const link = document.querySelector('.nav a[aria-current]')!.getBoundingClientRect();
+      const bead = document.querySelector('.bead')!.getBoundingClientRect();
+      return Math.abs(link.left + link.width / 2 - bead.left - bead.width / 2);
+    });
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  const last = page.locator('.nav a[data-id="awards"]');
+  await expect(last).toHaveAttribute('aria-current', '');
+  await expect(last).toBeInViewport({ ratio: 0.9 });
+  await expect.poll(gap).toBeLessThan(2);
+  await page.locator('.nav').evaluate((el) => el.scrollTo({ left: 20, behavior: 'instant' }));
+  await expect.poll(gap).toBeLessThan(2);
+});

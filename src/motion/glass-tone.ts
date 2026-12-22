@@ -4,6 +4,8 @@ import { type Ink, inkCost, pickInk } from './glass-math';
 const GRID = 24;
 /** 小于这个尺寸的图（正文里的标志、图标）不影响玻璃 */
 const MIN_ART = 120;
+/** 画面上下至少盖住玻璃高度的这个比例，才算“玻璃在画面上” */
+const FULL = 0.9;
 
 interface Art {
   luma: Float32Array;
@@ -47,9 +49,10 @@ export function initGlassTone(els: HTMLElement[]) {
       el.prepend(s);
       return s;
     };
+    const cloak = layer('lg-cloak');
     const tint = layer('lg-tint');
     const veil = layer('lg-veil');
-    return { el, tint, veil, items: [] as HTMLElement[], ink: null as Ink | null };
+    return { el, tint, veil, cloak, items: [] as HTMLElement[], ink: null as Ink | null };
   });
 
   function artOf(img: HTMLImageElement, box: DOMRect): Art | null {
@@ -116,6 +119,15 @@ export function initGlassTone(els: HTMLElement[]) {
         const art = artOf(img, b);
         return art ? [{ b, art }] : [];
       });
+    // 画面的上下边缘正从玻璃底下经过时，字会一半压着画面、一半压着白纸，怎么选色都难看。
+    // 这时整块按白纸处理，用一层薄纱把露出的那截画面盖淡（cloak，有过渡）。
+    const over = boxes.map(({ b }) => {
+      const hit = under.filter(
+        ({ b: r }) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top,
+      );
+      const full = hit.filter(({ b: r }) => Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) >= b.height * FULL);
+      return { full, part: hit.filter((h) => !full.includes(h)) };
+    });
 
     // 图片署名滑到玻璃底下时隐去，不和导航字叠在一起
     const behind = credits.map((c) => {
@@ -137,7 +149,7 @@ export function initGlassTone(els: HTMLElement[]) {
         for (let k = 0; k < 18; k++) {
           const px = a.left + (((k % 6) + 0.5) / 6) * a.width;
           const py = b.top + (0.35 + 0.15 * Math.floor(k / 6)) * b.height;
-          const hit = under.find(({ b: r }) => px >= r.left && px < r.right && py >= r.top && py < r.bottom);
+          const hit = over[n].full.find(({ b: r }) => px >= r.left && px < r.right && py >= r.top && py < r.bottom);
           if (!hit) continue;
           rows[Math.floor(k / 6)]++;
           const gx = Math.floor(((px - hit.b.left) / hit.b.width) * GRID);
@@ -156,8 +168,9 @@ export function initGlassTone(els: HTMLElement[]) {
       bar.ink = costs.length ? pickInk(costs, bar.ink) : null;
     });
 
-    bars.forEach(({ el, tint, veil, items, ink }, n) => {
+    bars.forEach(({ el, tint, veil, cloak, items, ink }, n) => {
       const { b, its, txt } = boxes[n];
+      const { full, part } = over[n];
       if (!b.width) return;
       const pageInk: Ink = isDark() ? 'light' : 'dark';
       items.forEach((item, i) => {
@@ -173,17 +186,13 @@ export function initGlassTone(els: HTMLElement[]) {
         if (t) {
           // 画面边缘正好切过这个字：沿边缘分两色
           const art = ink === 'light' ? '#fff' : '#111214';
-          for (const { b: r } of under) {
-            const xIn = r.left < t.right && r.right > t.left;
-            const yIn = r.top < t.bottom && r.bottom > t.top;
-            if (!xIn || !yIn) continue;
-            const split = (dir: string, first: string, second: string, px: number) =>
-              `linear-gradient(${dir}, ${first} ${px.toFixed(1)}px, ${second} ${px.toFixed(1)}px)`;
+          for (const { b: r } of full) {
+            if (r.left >= t.right || r.right <= t.left) continue;
+            const split = (first: string, second: string, px: number) =>
+              `linear-gradient(90deg, ${first} ${px.toFixed(1)}px, ${second} ${px.toFixed(1)}px)`;
             const page = 'var(--page-ink)';
-            if (r.top > t.top) cut = split('180deg', page, art, r.top - t.top);
-            else if (r.bottom < t.bottom) cut = split('180deg', art, page, r.bottom - t.top);
-            else if (r.left > t.left) cut = split('90deg', page, art, r.left - t.left);
-            else if (r.right < t.right) cut = split('90deg', art, page, r.right - t.left);
+            if (r.left > t.left) cut = split(page, art, r.left - t.left);
+            else if (r.right < t.right) cut = split(art, page, r.right - t.left);
           }
         } else if (!look.most) use = pageInk;
         setInk(item, use, cut);
@@ -199,9 +208,8 @@ export function initGlassTone(els: HTMLElement[]) {
         looks[n].some((l) => l),
       );
       // 两层严格按画面的边界分开：画面上只有局部压暗，画面外只有淡化正文的薄纱
-      const holes = (pad: number) =>
-        under
-          .filter(({ b: r }) => r.left < b.right && r.right > b.left && r.top < b.bottom && r.bottom > b.top)
+      const holes = (arts: typeof under, pad: number) =>
+        arts
           .map(({ b: r }) => {
             const [x1, y1, x2, y2] = [r.left - b.left, r.top - b.top, r.right - b.left, r.bottom - b.top].map((v) =>
               (v - pad).toFixed(1),
@@ -209,8 +217,22 @@ export function initGlassTone(els: HTMLElement[]) {
             return `M${x1} ${y1}H${x2}V${y2}H${x1}Z`;
           })
           .join('');
-      put(veil, 'clipPath', `path(evenodd, "M0 0H${b.width.toFixed(1)}V${b.height.toFixed(1)}H0Z${holes(0)}")`);
-      put(tint, 'clipPath', `path("${holes(5) || 'M0 0'}")`);
+      put(
+        veil,
+        'clipPath',
+        `path(evenodd, "M0 0H${b.width.toFixed(1)}V${b.height.toFixed(1)}H0Z${holes([...full, ...part], 0)}")`,
+      );
+      put(tint, 'clipPath', `path("${holes(full, 5) || 'M0 0'}")`);
+      // 上下都盖满：玻璃边缘会把画面折射到它实际边界之外
+      const columns = (part.length ? part : full)
+        .map(
+          ({ b: r }) =>
+            `M${(r.left - b.left).toFixed(1)} 0H${(r.right - b.left).toFixed(1)}V${b.height.toFixed(1)}H${(r.left - b.left).toFixed(1)}Z`,
+        )
+        .join('');
+      if (columns) put(cloak, 'clipPath', `path("${columns}")`);
+      const on = part.length ? '1' : '0';
+      if (cloak.style.getPropertyValue('--on') !== on) cloak.style.setProperty('--on', on);
     });
     if (changed) emitToneChange();
   };

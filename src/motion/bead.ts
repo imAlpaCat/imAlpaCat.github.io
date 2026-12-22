@@ -12,6 +12,8 @@ export interface Bead {
   el: HTMLElement;
   /** 画一帧：x / width 相对导航条；held 按住程度，flow 流动程度，off 偏离栏目中心的程度（都是 0..1，held 可略微过冲） */
   paint(x: number, width: number, held: number, flow: number, off: number): void;
+  /** 导航条自己横向滑动了，跟着挪 */
+  follow(): void;
   /** 导航项或尺寸变了，重新量一遍 */
   sync(): void;
   /** Firefox 里玻璃珠自带放大，其他浏览器要放大原来的字 */
@@ -88,6 +90,7 @@ ${chan(0, 1)}${chan(1, 1.05)}${chan(2, 1.1)}
   const feed = back && span('bead-feed', back);
   const veil = back && span('lg-veil', back);
   const tint = back && span('lg-tint', back);
+  const cloak = back && span('lg-cloak', back);
   if (lens) span('bead-fill', lens);
   const front = lens && span('bead-world', lens);
   let page = { x: 0, y: 0 };
@@ -101,8 +104,8 @@ ${chan(0, 1)}${chan(1, 1.05)}${chan(2, 1.1)}
       list.some((a) => a.hasAttribute('aria-current') && a.hasAttribute('data-ink')),
     );
     if (!front) return;
-    veil!.style.cssText = nav.querySelector<HTMLElement>(':scope > .lg-veil')?.style.cssText ?? '';
-    tint!.style.cssText = nav.querySelector<HTMLElement>(':scope > .lg-tint')?.style.cssText ?? '';
+    for (const layer of [veil!, tint!, cloak!])
+      layer.style.cssText = nav.querySelector<HTMLElement>(`:scope > .${layer.className}`)?.style.cssText ?? '';
     list.forEach((a, i) => {
       const copy = front.children[i] as HTMLElement | undefined;
       if (!copy) return;
@@ -150,7 +153,7 @@ ${chan(0, 1)}${chan(1, 1.05)}${chan(2, 1.1)}
           return s;
         }),
       );
-      for (const layer of nav.querySelectorAll(':scope > :is(.lg-veil, .lg-tint)')) {
+      for (const layer of nav.querySelectorAll(':scope > :is(.lg-veil, .lg-tint, .lg-cloak)')) {
         watch.observe(layer, { attributes: true, attributeFilter: ['style'] });
       }
       placeFeed();
@@ -186,5 +189,5 @@ ${chan(0, 1)}${chan(1, 1.05)}${chan(2, 1.1)}
   }
 
   if (moz) addEventListener('scroll', placeFeed, { passive: true });
-  return { el: bead, paint, sync, magnifiesItself: moz };
+  return { el: bead, paint, follow: () => paint(...last), sync, magnifiesItself: moz };
 }

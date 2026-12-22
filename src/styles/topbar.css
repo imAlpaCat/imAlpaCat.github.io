@@ -237,8 +237,9 @@
     opacity 0.45s ease,
     transform 0.5s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
-/* 底下是正文时，用和纸一样的颜色把正文淡下去，不模糊 */
-.lg-veil {
+/* 底下是正文时，用和纸一样的颜色把正文淡下去，不模糊。cloak 同理，盖住只露出一截的画面 */
+.lg-veil,
+.lg-cloak {
   position: absolute;
   inset: 0;
   z-index: -1;
@@ -253,6 +254,14 @@
 }
 .lifted :is(.lg-tint, .lg-veil) {
   opacity: 1;
+}
+.lg-cloak {
+  /* 整块画面比正文的笔画显眼得多，要盖得更实 */
+  background: light-dark(rgb(255 255 255 / 0.97), rgb(25 28 36 / 0.97));
+}
+.lifted .lg-cloak {
+  opacity: var(--on, 0);
+  transition-duration: 0.28s, 0.5s;
 }
 .lg :is(.nav, .mono, .controls)::before {
   -webkit-backdrop-filter: var(--lgf);
@@ -389,7 +398,8 @@
   border-radius: 999px;
   overflow: hidden;
   cursor: grab;
-  touch-action: none;
+  /* 横向归滑块，竖向仍交给页面滚动 */
+  touch-action: pan-y pinch-zoom;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -441,7 +451,7 @@
   inset: 0;
   background: var(--paper) var(--lg-src) no-repeat;
 }
-.bead-world :is(.lg-veil, .lg-tint) {
+.bead-world :is(.lg-veil, .lg-tint, .lg-cloak) {
   z-index: auto;
 }
 .has-bead .nav i,

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { bezelDisplacement, elasticPull, encodeDisplacement } from '../../src/motion/glass-math';
+import {
+  bezelDisplacement,
+  elasticPull,
+  encodeDisplacement,
+  flatWeight,
+  pickTone,
+  toneCurve,
+} from '../../src/motion/glass-math';
 
 describe('液态玻璃凸透镜位移场 bezelDisplacement', () => {
   it('胶囊中心平坦区偏移为 0（中间保持清透）', () => {
@@ -26,6 +33,32 @@ describe('液态玻璃凸透镜位移场 bezelDisplacement', () => {
     const [r, g] = encodeDisplacement(1, -1);
     expect(r).toBe(255);
     expect(g).toBe(1);
+  });
+});
+
+describe('液态玻璃的调光与翻面', () => {
+  it('中间全部柔化，最外圈保持锐利', () => {
+    expect(flatWeight(100, 22, 200, 44, 22, 14)).toBe(1);
+    expect(flatWeight(100, 1, 200, 44, 22, 14)).toBe(0);
+  });
+
+  it('浅色页面遇到暗画面翻成深色，深色页面遇到亮画面翻成浅色', () => {
+    expect(pickTone(0.2, 'light', 'light')).toBe('dark');
+    expect(pickTone(0.9, 'light', 'light')).toBe('light');
+    expect(pickTone(0.9, 'dark', 'dark')).toBe('light');
+    expect(pickTone(0.1, 'dark', 'dark')).toBe('dark');
+  });
+
+  it('临界亮度附近保持当前状态，滚动时不会来回闪', () => {
+    expect(pickTone(0.5, 'light', 'light')).toBe('light');
+    expect(pickTone(0.5, 'light', 'dark')).toBe('dark');
+    expect(pickTone(0.55, 'dark', 'dark')).toBe('dark');
+    expect(pickTone(0.55, 'dark', 'light')).toBe('light');
+  });
+
+  it('调光曲线给两种玻璃都留出文字反差', () => {
+    expect(toneCurve(0).low).toBeGreaterThan(0.5);
+    expect(toneCurve(1).low + toneCurve(1).range).toBeLessThan(0.42);
   });
 });
 

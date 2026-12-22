@@ -5,9 +5,16 @@
    COLOUR and TYPE: 白底炭黑字，一个深蓝强调色只给正文里的链接和导航选中态；全站一套无衬线：西文 Geist，中文思源黑体，层级靠字号和灰度
    LAYOUT: 880px 居中单栏。顶栏固定：左字标、中间胶囊导航、右深浅色切换。首屏两栏（插画 240px + 简介），其余各节同一套"左窄列 + 右正文"的对齐
    SCALE: 字号只用 13 / 14 / 15 / 16 / 20 / 30 / 40；间距都是 4 的倍数 */
+/* 页面底色在根元素上就算成具体颜色再往下传，玻璃翻面时镜像的底色不跟着变 */
+@property --paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
 :root {
   color-scheme: light dark;
   --bg: light-dark(#ffffff, #0f1012);
+  --paper: var(--bg);
   --ink: light-dark(#18191b, #ececea);
   --mark: light-dark(#2b2f36, #e2e5ea);
   --muted: light-dark(#55585f, #a4a7ad);
@@ -24,16 +31,21 @@
   --edge: light-dark(rgba(23, 46, 70, 0.1), rgba(0, 0, 0, 0.5));
   --lift: light-dark(rgba(21, 36, 55, 0.09), rgba(0, 0, 0, 0.4));
   --glass-shadow: 0 0 0 1px var(--edge), 0 4px 16px var(--lift);
-  --sheen: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.07));
+  --sheen: light-dark(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.07));
   --rim: light-dark(rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0.12));
   --rim-low: light-dark(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.05));
-  --glint: light-dark(rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0.07));
-  --tint: light-dark(rgba(255, 255, 255, 0.34), rgba(22, 24, 28, 0.36));
+  --glint: light-dark(rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.1));
+  /* 三块玻璃的明暗主要由滤镜里的调光曲线决定，这里只剩一层极薄的底色 */
+  --tint: light-dark(rgba(255, 255, 255, 0.06), rgba(20, 22, 26, 0.12));
+  --hairline: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.45));
+  --cool: light-dark(rgba(96, 160, 255, 0.38), rgba(130, 185, 255, 0.3));
+  --warm: light-dark(rgba(255, 158, 110, 0.32), rgba(255, 180, 140, 0.24));
   --edge-dark: light-dark(rgba(20, 30, 45, 0.1), rgba(0, 0, 0, 0.35));
   --inner-glow: light-dark(rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.06));
   --spec: light-dark(rgba(255, 255, 255, 1), rgba(255, 255, 255, 0.5));
   --spec2: light-dark(rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.18));
-  --pill: light-dark(#ffffff, rgba(255, 255, 255, 0.12));
+  --pill: light-dark(rgba(20, 24, 32, 0.075), rgba(255, 255, 255, 0.15));
+  --pill-rim: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.4));
   --wave: light-dark(#4f6f92, #7f9dc0);
   --t-xs: 13px;
   --t-s: 14px;

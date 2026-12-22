@@ -1,4 +1,5 @@
-import { $, root } from './env';
+import { $, mqReduce, root } from './env';
+import { loop } from './loop';
 
 /**
  * 顶栏导航：滚过 48px 顶栏浮起成玻璃；玻璃高光跟着鼠标。
@@ -14,6 +15,54 @@ export function initNavPill(section: 'follow' | string | null) {
   let firstId = '';
   let lastId = '';
   let activeId = '';
+
+  // 选中态是一滴水：左右两条边各挂一根弹簧，前沿快、后沿慢，移动时自然拉长，到位后收拢。
+  const edges = [
+    { x: 0, v: 0, to: 0, k: 0, c: 0 },
+    { x: 0, v: 0, to: 0, k: 0, c: 0 },
+  ];
+  // 各导航项的位置在出发时量一次，流动途中只写不读，不触发重排
+  let spots: { a: HTMLAnchorElement; from: number; width: number }[] = [];
+  const paint = (flow: number) => {
+    const [l, r] = edges;
+    pill.style.width = `${(r.x - l.x).toFixed(2)}px`;
+    pill.style.translate = `${l.x.toFixed(2)}px 0`;
+    pill.style.setProperty('--flow', flow.toFixed(3));
+    // 水滴经过时，像透镜一样把字略微放大
+    for (const { a, from, width } of spots) {
+      const overlap = Math.max(0, Math.min(r.x, from + width) - Math.max(l.x, from)) / width;
+      a.style.scale = flow && overlap ? (1 + 0.12 * flow * overlap).toFixed(3) : '';
+    }
+  };
+  const pour = loop(
+    (_, dt) => {
+      // 分小步积分，低帧率时弹簧也稳定
+      const steps = Math.max(1, Math.ceil(dt / 0.008));
+      for (let s = 0; s < steps; s++) {
+        for (const e of edges) {
+          e.v += ((e.to - e.x) * e.k - e.v * e.c) * (dt / steps);
+          e.x += e.v * (dt / steps);
+        }
+      }
+      const still = edges.every((e) => Math.abs(e.to - e.x) < 0.1 && Math.abs(e.v) < 4);
+      if (still) for (const e of edges) Object.assign(e, { x: e.to, v: 0 });
+      paint(still ? 0 : Math.min(1, (Math.abs(edges[0].v) + Math.abs(edges[1].v)) / 700));
+      return !still;
+    },
+    { maxDt: 0.034 },
+  );
+  function flowTo(left: number, right: number, animate: boolean) {
+    const [l, r] = edges;
+    if (l.to === left && r.to === right) return;
+    spots = links.map((a) => ({ a, from: a.offsetLeft, width: a.offsetWidth }));
+    const forward = left > l.x;
+    Object.assign(l, { to: left, k: forward ? 170 : 420, c: forward ? 23 : 31 });
+    Object.assign(r, { to: right, k: forward ? 420 : 170, c: forward ? 31 : 23 });
+    pill.style.opacity = '1';
+    if (animate && !mqReduce.matches) return pour();
+    for (const e of edges) Object.assign(e, { x: e.to, v: 0 });
+    paint(0);
+  }
 
   function refresh() {
     links = [...nav.querySelectorAll<HTMLAnchorElement>('a[data-id]')];
@@ -33,11 +82,10 @@ export function initNavPill(section: 'follow' | string | null) {
   function select(id: string) {
     const a = links.find((l) => l.dataset.id === id);
     if (!a) return;
+    const moved = activeId !== '' && activeId !== id;
     activeId = id;
-    for (const l of links) l.toggleAttribute('aria-current', l === a);
-    pill.style.width = `${a.offsetWidth}px`;
-    pill.style.translate = `${a.offsetLeft}px 0`;
-    pill.style.opacity = '1';
+    if (!a.hasAttribute('aria-current')) for (const l of links) l.toggleAttribute('aria-current', l === a);
+    flowTo(a.offsetLeft, a.offsetLeft + a.offsetWidth, moved);
   }
 
   function spy() {

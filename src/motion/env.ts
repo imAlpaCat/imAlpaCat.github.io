@@ -48,6 +48,13 @@ export function onThemeChange(fn: () => void): () => void {
   return () => themeListeners.delete(fn);
 }
 
+// 单块玻璃随底下画面翻成浅色或深色后，画在画布上的图标要重新取色
+const toneListeners = new Set<() => void>();
+export const onToneChange = (fn: () => void) => toneListeners.add(fn);
+export const emitToneChange = () => {
+  for (const cb of toneListeners) cb();
+};
+
 const reduceListeners = new Set<() => void>();
 let reduceWatching = false;
 export function onReduceMotionChange(fn: () => void): () => void {

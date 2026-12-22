@@ -238,7 +238,7 @@ test('液态玻璃：Firefox 上通过 -moz-element 实时折射，顶部休眠�
   await expect(page.locator('html')).toHaveClass(/\blg-ff\b/);
   for (const id of ['nav', 'mono', 'controls']) {
     await expect(page.locator(`filter#lg-${id}`)).toHaveCount(1);
-    await expect(page.locator(`filter#lg-${id} feGaussianBlur`)).toHaveAttribute('edgeMode', 'duplicate');
+    await expect(page.locator(`filter#lg-${id} feGaussianBlur[edgeMode="duplicate"]`)).toHaveCount(2);
   }
   await expect(page.locator('.nav')).toHaveCSS('--lgf', 'url(#lg-nav)');
   await expect(page.locator('.nav > .lg-clip')).toBeHidden();
@@ -298,6 +298,91 @@ test('液态玻璃：底下的画面透得过来，没有被底色盖住或糊�
     .toBeGreaterThan(41);
   const seen = await contrast();
   expect(seen).toBeGreaterThan(100);
+});
+
+for (const theme of ['light', 'dark'] as const) {
+  // 反差最大的画面：浅色模式垫全黑，深色模式垫全白。只盖住左边一截时玻璃不翻面，铺满时整块翻面，字都要看得清。
+  for (const cover of ['40%', '100%']) {
+    test(`液态玻璃：${theme} 下底图占 ${cover} 时导航字看得清，铺满才翻面`, async ({ page }) => {
+      test.skip(!site.features.glass, '没开液态玻璃');
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto('./');
+      await page.addStyleTag({
+        content: `#page > :not(#probe-art) { visibility: hidden !important; }
+          #probe-art { position: absolute; z-index: 9; left: 0; top: 0; width: ${cover}; max-width: none; height: 3000px; }
+          .nav a { -webkit-text-fill-color: transparent !important; } .nav i { visibility: hidden !important; }`,
+      });
+      await page.evaluate(
+        (fill) => {
+          const img = new Image();
+          img.id = 'probe-art';
+          img.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="400" height="1000"><rect width="400" height="1000" fill="${fill}"/></svg>`)}`;
+          const host = document.querySelector<HTMLElement>('#page')!;
+          host.style.cssText = 'position: relative; width: 100vw; max-width: none; margin: 0; padding-inline: 0';
+          host.prepend(img);
+          return img.decode();
+        },
+        theme === 'light' ? '#000' : '#fff',
+      );
+      await page.evaluate(() => scrollTo({ top: 600, behavior: 'instant' }));
+      const flipped = theme === 'light' ? 'dark' : 'light';
+      await expect(page.locator('.nav')).toHaveAttribute('data-tone', cover === '100%' ? flipped : theme);
+      await expect(page.locator('.nav')).toHaveAttribute('data-over', '');
+      await expect
+        .poll(() => page.locator('.nav').evaluate((el) => getComputedStyle(el, '::before').opacity))
+        .toBe('1');
+      const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      const lum = ([r, g, b]: number[]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+      const worst = async () => {
+        const edge = (await page.locator('#probe-art').boundingBox())!.width;
+        const ratios: number[] = [];
+        for (const link of await page.locator('.nav a').all()) {
+          const box = (await link.boundingBox())!;
+          if (box.x + box.width > page.viewportSize()!.width || (box.x < edge + 12 && box.x + box.width > edge - 12))
+            continue;
+          const clip = { x: box.x + box.width / 2 - 8, y: box.y + box.height / 2 - 5, width: 16, height: 10 };
+          const { channels } = await sharp(await page.screenshot({ clip })).stats();
+          const color = await link.evaluate((el) =>
+            getComputedStyle(el)
+              .color.match(/[\d.]+/g)!
+              .slice(0, 3)
+              .map(Number),
+          );
+          const [a, b] = [lum(channels.slice(0, 3).map((c) => c.mean)), lum(color)];
+          ratios.push((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05));
+        }
+        return Math.min(...ratios);
+      };
+      // 翻面有过渡，等颜色走完
+      await expect.poll(worst).toBeGreaterThan(4.5);
+    });
+  }
+}
+
+test('选中态水滴：点导航后流到目标位置，停稳后收拢且字恢复原大小', async ({ page }) => {
+  await page.goto('./');
+  const target = page.locator('.nav a[data-id="projects"]');
+  const pill = page.locator('.nav > i');
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>('.nav > i')!;
+    let peak = 0;
+    new MutationObserver(() => {
+      peak = Math.max(peak, Number(el.style.getPropertyValue('--flow')));
+      el.dataset.peak = String(peak);
+    }).observe(el, { attributes: true, attributeFilter: ['style'] });
+  });
+  await target.click();
+  await expect(target).toHaveAttribute('aria-current', '');
+  const gap = async () => {
+    const [a, b] = [(await target.boundingBox())!, (await pill.boundingBox())!];
+    return Math.abs(a.x - b.x) + Math.abs(a.width - b.width) + Math.abs(a.height - b.height);
+  };
+  await expect.poll(gap).toBeLessThan(0.6);
+  await expect.poll(() => pill.evaluate((el) => el.style.getPropertyValue('--flow'))).toBe('0.000');
+  expect(Number(await pill.getAttribute('data-peak'))).toBeGreaterThan(0.2);
+  expect(await page.locator('.nav a').evaluateAll((all) => all.every((a) => !(a as HTMLElement).style.scale))).toBe(
+    true,
+  );
 });
 
 test('液态玻璃：WebKit/Safari 干净回落到 Tier 3 纯 CSS 玻璃且无报错', async ({ page, browserName }) => {

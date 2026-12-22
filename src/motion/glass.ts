@@ -1,5 +1,6 @@
-import { $, mqReduce, root } from './env';
-import { bezelDisplacement, elasticPull, encodeDisplacement } from './glass-math';
+import { $, isDark, mqReduce, root } from './env';
+import { bezelDisplacement, elasticPull, encodeDisplacement, flatWeight, type Tone, toneCurve } from './glass-math';
+import { initGlassTone } from './glass-tone';
 import { follow, loop } from './loop';
 
 /** 识别 Chromium 内核：优先 User-Agent Client Hints，非 HTTPS 局域网环境回退到 UA 特征（排除 Safari/iOS WebKit/Firefox）。 */
@@ -40,6 +41,7 @@ export function initGlass() {
     }
   };
   let onLiftedChange = (_lifted: boolean) => {};
+  let onToneTarget = (_el: HTMLElement, _tone: Tone) => {};
 
   if (nativeBackdrop || mozElement) {
     root.classList.add(nativeBackdrop ? 'lg' : 'lg-ff');
@@ -69,6 +71,9 @@ export function initGlass() {
     let disps: SVGFEDisplacementMapElement[] = [];
     let k = 0;
     let kT = 0;
+    // 每块玻璃的明暗：0 浅色玻璃，1 深色玻璃；翻面时平滑过渡
+    const themeTone = isDark() ? 1 : 0;
+    const tones = new Map(els.map(([id, el]) => [el, { id, now: themeTone, to: themeTone }]));
 
     const mapURL = (w: number, h: number, r: number, B: number) => {
       const c = document.createElement('canvas');
@@ -84,7 +89,8 @@ export function initGlass() {
           const o = (j * w + i) * 4;
           d[o] = rx;
           d[o + 1] = gy;
-          d[o + 2] = 128;
+          // 蓝色通道存中间平坦区的权重：滤镜用它把中间柔化、边缘保持锐利
+          d[o + 2] = 255 * flatWeight(i + 0.5, j + 0.5, w, h, r, B);
           d[o + 3] = 255;
         }
       }
@@ -136,6 +142,16 @@ export function initGlass() {
     const apply = () => {
       for (const d of disps) d.setAttribute('scale', (Number(d.dataset.s) * k).toFixed(2));
     };
+    const applyTone = () => {
+      for (const { id, now } of tones.values()) {
+        const { low, range, gamma } = toneCurve(now);
+        for (const fn of svg.querySelectorAll(`#lg-${id} feComponentTransfer > *`)) {
+          fn.setAttribute('amplitude', range.toFixed(3));
+          fn.setAttribute('exponent', gamma.toFixed(3));
+          fn.setAttribute('offset', low.toFixed(3));
+        }
+      }
+    };
 
     function build() {
       let defs = '';
@@ -149,12 +165,18 @@ export function initGlass() {
         defs += `<filter id="lg-${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
         <feImage href="${mapURL(w, h, r, B)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/>
         ${chan(0, S)}${chan(1, S * 1.05)}${chan(2, S * 1.1)}
-        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/><feGaussianBlur in="rgb" stdDeviation="2.2"${blurEdge}/></filter>`;
+        <feBlend in="c0" in2="c1" mode="screen" result="rg"/><feBlend in="rg" in2="c2" mode="screen" result="rgb"/>
+        <feGaussianBlur in="rgb" stdDeviation="0.8"${blurEdge} result="rim"/><feGaussianBlur in="rgb" stdDeviation="2.4"${blurEdge} result="soft"/>
+        <feColorMatrix in="m" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0 0" result="flat"/>
+        <feComposite in="soft" in2="flat" operator="in" result="core"/><feComposite in="core" in2="rim" operator="over"/>
+        <feColorMatrix type="saturate" values="2.1"/>
+        <feComponentTransfer><feFuncR type="gamma"/><feFuncG type="gamma"/><feFuncB type="gamma"/></feComponentTransfer></filter>`;
         el.style.setProperty('--lgf', `url(#lg-${id})`);
       }
       svg.innerHTML = `<defs>${defs}</defs>`;
       disps = [...svg.querySelectorAll<SVGFEDisplacementMapElement>('feDisplacementMap')];
       apply();
+      applyTone();
       measure();
       syncSleep();
     }
@@ -167,6 +189,23 @@ export function initGlass() {
       if (k === 0 && kT === 0) syncSleep();
       return k !== kT;
     });
+    const wakeTone = loop((_, dt) => {
+      let moving = false;
+      for (const t of tones.values()) {
+        t.now += (t.to - t.now) * (mqReduce.matches ? 1 : follow(0.16, dt));
+        if (Math.abs(t.to - t.now) < 0.005) t.now = t.to;
+        else moving = true;
+      }
+      applyTone();
+      return moving;
+    });
+    onToneTarget = (el, tone) => {
+      const t = tones.get(el);
+      const to = tone === 'dark' ? 1 : 0;
+      if (!t || t.to === to) return;
+      t.to = to;
+      wakeTone();
+    };
 
     onLiftedChange = (lifted: boolean) => {
       kT = lifted ? 1 : 0;
@@ -187,6 +226,7 @@ export function initGlass() {
   }
 
   // 三档共用 lifted 状态监听：滚回页顶时（含 Tier 3）统一清理弹性变形，并同步透镜凝结
+  const refreshTone = initGlassTone(glassEls, (el, tone) => onToneTarget(el, tone));
   let lastLifted: boolean | null = null;
   const syncLifted = () => {
     const lifted = root.classList.contains('lifted');
@@ -194,6 +234,7 @@ export function initGlass() {
     lastLifted = lifted;
     if (!lifted) resetElastic();
     onLiftedChange(lifted);
+    refreshTone();
   };
   new MutationObserver(syncLifted).observe(root, { attributes: true, attributeFilter: ['class'] });
   syncLifted();

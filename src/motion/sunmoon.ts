@@ -1,4 +1,4 @@
-import { $, isDark, mqReduce, onReduceMotionChange, onThemeChange } from './env';
+import { $, isDark, mqReduce, onReduceMotionChange, onThemeChange, onToneChange } from './env';
 import { loop } from './loop';
 
 export function initSunMoon() {
@@ -132,6 +132,10 @@ export function initSunMoon() {
     kick();
   });
   onThemeChange(() => {
+    readCol();
+    kick();
+  });
+  onToneChange(() => {
     readCol();
     kick();
   });

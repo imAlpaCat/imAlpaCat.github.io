@@ -1,4 +1,4 @@
-import { $, bus, isDark, mqReduce, onReduceMotionChange, onThemeChange } from './env';
+import { $, bus, isDark, mqReduce, onReduceMotionChange, onThemeChange, onToneChange } from './env';
 import { loop } from './loop';
 import { type FaceName, resolveFace } from './mark-state';
 
@@ -377,6 +377,10 @@ export function initMark() {
     themeT = performance.now();
     readMark();
     touch(themeT);
+  });
+  onToneChange(() => {
+    readMark();
+    go();
   });
   onReduceMotionChange(go);
 
